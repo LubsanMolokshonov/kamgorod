@@ -48,6 +48,10 @@
 полного результата Яндекс ТОП-10 нет. Частотности и редакционные различия используются
 как исходное обоснование, без обещания роста позиций.
 
+Старая ссылка `/kursy/povyshenie-kvalifikatsii/srednyaya-starshaya-shkola/socialnaya-pedagogika/`
+ведёт с кодом 301 на `/kursy/povyshenie-kvalifikatsii/socialnaya-pedagogika/`.
+Подборка сохраняет те же семь программ. Параметры запроса передаются при переходе.
+
 ### Конкурсы
 
 Нормализованные выборки реализованы, но **COMPETITION_CATALOG_FACTS_ENABLED=false

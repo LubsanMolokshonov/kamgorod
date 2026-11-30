@@ -184,6 +184,14 @@ $routes = [
 ];
 
 // Redirect-only rules (301) that are useful to keep locally too.
+// Старая подборка КПК ведёт на действующую специализацию с исходными параметрами ссылки.
+if (preg_match('#^kursy/povyshenie-kvalifikatsii/srednyaya-starshaya-shkola/socialnaya-pedagogika/?$#D', $path)) {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $location = '/kursy/povyshenie-kvalifikatsii/socialnaya-pedagogika/';
+    header('Location: ' . $location . ($query === '' ? '' : '?' . $query), true, 301);
+    exit;
+}
+
 $redirects = [
     ["#^komanda/?$#", '/team'],
     ["#^kursyb(/.*)?$#", '/kursy$1'],

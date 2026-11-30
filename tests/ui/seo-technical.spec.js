@@ -74,3 +74,15 @@ test('границы и редиректы',async({request})=>{
   expect((await request.get('/kursy/perepodgotovka/does-not-exist/')).status()).toBe(404);
   expect((await request.get('/ajax/catalog.php?path=https://example.com/')).status()).toBe(400);
 });
+
+test('старая ссылка на КПК по социальной педагогике ведёт сразу на подборку', async ({request, baseURL}) => {
+  const root = '/kursy/povyshenie-kvalifikatsii/';
+  const oldPath = root + 'srednyaya-starshaya-shkola/socialnaya-pedagogika';
+  for (const suffix of ['/', '', '/?utm_source=catalog&utm_medium=link']) {
+    const source = new URL(oldPath + suffix, baseURL);
+    const target = new URL(root + 'socialnaya-pedagogika/' + source.search, baseURL);
+    const response = await request.get(source.href, {maxRedirects: 0});
+    expect(response.status()).toBe(301);
+    expect(new URL(response.headers().location, source).href).toBe(target.href);
+  }
+});

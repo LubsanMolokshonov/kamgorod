@@ -43,6 +43,7 @@ RewriteRule ^(dou|nachalnaya-shkola|srednyaya-starshaya-shkola|spo)/konkurs/([a-
 RewriteRule ^komanda/?$ %{ENV:SEO_ORIGIN}/team/ [R=301,L]
 RewriteRule ^kursyb/?$ %{ENV:SEO_ORIGIN}/kursy/ [R=301,L]
 RewriteRule ^kursyb/(.+?)/?$ %{ENV:SEO_ORIGIN}/kursy/$1/ [R=301,L]
+RewriteRule ^kursy/povyshenie-kvalifikatsii/srednyaya-starshaya-shkola/socialnaya-pedagogika/?$ %{ENV:SEO_ORIGIN}/kursy/povyshenie-kvalifikatsii/socialnaya-pedagogika/ [R=301,L]
 RewriteCond %{THE_REQUEST} \s/pages/competition-detail\.php
 RewriteCond %{QUERY_STRING} (?:^|&)slug=([a-z0-9-]+)(?:&|$)
 RewriteRule ^pages/competition-detail\.php$ %{ENV:SEO_ORIGIN}/konkursy/%1/ [R=301,L,QSD]
