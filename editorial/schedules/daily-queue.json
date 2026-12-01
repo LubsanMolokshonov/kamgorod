@@ -131,7 +131,13 @@
             "publish_at": "2026-11-12T09:00:00+03:00",
             "approved_sha256": "46cfd3f1f1a4f240086a5435759414fffbd741b5c1307cba023436972385522b",
             "inline_assets_sha256": []
+        },
+        {
+            "manifest": "editorial\/articles\/kak-vybrat-kurs-povysheniya-kvalifikatsii-vospitatelyu\/metadata.json",
+            "publish_at": "2026-12-02T09:00:00+03:00",
+            "approved_sha256": "429de9e04b60d4f3092866ef0cb2331ee6922a84eb5f185670ce24d77f1e4dc4",
+            "inline_assets_sha256": []
         }
     ],
-    "updated_at": "2026-10-16T07:37:44+00:00"
+    "updated_at": "2026-12-01T06:22:52+00:00"
 }
