@@ -173,3 +173,14 @@ https://github.com/VKCOM/vk-php-sdk/blob/master/src/VK/OAuth/User/DTO/Scopes.php
 Для обложек WebP PHP GD должен быть собран с `--with-webp` и библиотекой
 `libwebp-dev` (см. Dockerfile). Проверка перед включением: `gd_info()["WebP Support"]`
 должна возвращать `true`; иначе статья останется в очереди без отправки.
+
+Если GD работающего web-контейнера не поддерживает WebP, для задания VK можно
+собрать отдельный образ из его текущего PHP-образа по
+`scripts/docker/vk-blog.Dockerfile`, передав `BASE_IMAGE` из `docker inspect`.
+В сборку не передаются исходники и `.env`. Проверить `WebP Support` в одноразовом
+контейнере с `--network none`. В systemd drop-in заменить `ExecStart` на
+`docker run --rm --network pedagogy-platform_pedagogy_network --mount type=bind,source=/var/www/kamgorod,target=/var/www/html <проверенный-image-id> /var/www/html/cron/publish-blog-vk.php --send`.
+Команда использует PHP entrypoint образа и не запускает почтовый cron или Apache.
+Image ID и drop-in сохранять в закрытом журнале выпуска. При обновлении PHP или
+топологии Docker повторно собрать образ и проверить сеть. Основной web-контейнер
+для такого перехода не пересоздаётся.
