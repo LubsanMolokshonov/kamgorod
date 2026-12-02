@@ -86,7 +86,26 @@ final class VkBlogClient implements VkBlogGateway
         }
         $groups = $this->call('groups.getById', ['group_ids' => $this->groupId, 'fields' => 'can_post']);
         $group = $groups['groups'][0] ?? $groups[0] ?? [];
-        if ((int)($group['is_admin'] ?? 0) !== 1 || (int)($group['can_post'] ?? 0) !== 1) {
+        $allowed = (int)($group['is_admin'] ?? 0) === 1 && (int)($group['can_post'] ?? 0) === 1;
+        // VK ID может не возвращать is_admin и отдавать can_post=0 даже администратору.
+        // В этом случае подтверждаем роль текущего пользователя отдельным запросом.
+        if (!$allowed && !array_key_exists('is_admin', $group)) {
+            $users = $this->call('users.get');
+            $userId = (int)($users[0]['id'] ?? 0);
+            if ($userId > 0) {
+                $managers = $this->call('groups.getMembers', [
+                    'group_id' => $this->groupId, 'filter' => 'managers', 'count' => 1000,
+                ]);
+                foreach ($managers['items'] ?? [] as $manager) {
+                    if ((int)($manager['id'] ?? 0) === $userId &&
+                        in_array($manager['role'] ?? '', ['creator', 'administrator'], true)) {
+                        $allowed = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!$allowed) {
             throw new RuntimeException('Нет административного доступа к стене сообщества');
         }
         if (!$this->textOnly) { $this->call('photos.getWallUploadServer', ['group_id' => $this->groupId]); }

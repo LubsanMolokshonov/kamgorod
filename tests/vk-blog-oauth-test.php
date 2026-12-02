@@ -91,6 +91,39 @@ try {
     }, true);
     $wallClient->preflight();
     ok(!in_array('photos.getWallUploadServer', $wallMethods, true), 'Wall-only preflight does not upload or publish');
+
+    $role = 'administrator'; $managerId = 42; $groupFields = ['can_post' => 0]; $rights = 8196;
+    $roleMethods = [];
+    $roleClient = new VkBlogClient('secret-token', 200065283, null,
+        function (string $method) use (&$role, &$managerId, &$groupFields, &$rights, &$roleMethods): string {
+            $roleMethods[] = $method;
+            return json_encode(['response' => match ($method) {
+                'utils.resolveScreenName' => ['type' => 'group', 'object_id' => 200065283],
+                'account.getAppPermissions' => $rights,
+                'groups.getById' => ['groups' => [$groupFields]],
+                'users.get' => [['id' => 42]],
+                'groups.getMembers' => ['count' => 1, 'items' => [['id' => $managerId, 'role' => $role]]],
+                'photos.getWallUploadServer' => ['upload_url' => 'https://upload.vk.com/'],
+                'wall.get' => ['items' => []],
+                default => throw new RuntimeException('Unexpected API method'),
+            }]);
+        });
+    $roleClient->preflight();
+    ok(in_array('groups.getMembers', $roleMethods, true), 'Администратор подтверждён по списку руководителей без is_admin');
+    ok(!in_array('wall.post', $roleMethods, true) && !in_array('photos.saveWallPhoto', $roleMethods, true), 'Проверка роли ничего не публикует и не загружает');
+    $role = 'creator'; $roleClient->preflight();
+    ok(true, 'Владелец сообщества подтверждён по списку руководителей');
+    $role = 'editor';
+    rejected(fn() => $roleClient->preflight(), 'Роль редактора не подменяет подтверждение администратора');
+    $role = 'administrator'; $managerId = 99;
+    rejected(fn() => $roleClient->preflight(), 'Чужой администратор не подтверждает права текущего пользователя');
+    $managerId = 42; $groupFields = ['is_admin' => 0, 'can_post' => 0]; $roleMethods = [];
+    rejected(fn() => $roleClient->preflight(), 'Явный отказ is_admin не обходится');
+    ok(!in_array('groups.getMembers', $roleMethods, true), 'Список руководителей используется только при отсутствии is_admin');
+    $groupFields = ['can_post' => 0]; $rights = 8192; $roleMethods = [];
+    rejected(fn() => $roleClient->preflight(), 'Подтверждённая роль не заменяет право photos');
+    ok(!in_array('groups.getMembers', $roleMethods, true), 'Права токена проверяются до роли');
+
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) { unlink($file); }
     if (is_dir($directory)) { rmdir($directory); }

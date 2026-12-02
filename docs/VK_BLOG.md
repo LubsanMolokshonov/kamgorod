@@ -159,3 +159,13 @@ https://github.com/VKCOM/vk-php-sdk/blob/master/src/VK/OAuth/User/DTO/Scopes.php
 Тесты: `php tests/vk-blog-oauth-test.php` и
 `php -d extension=pdo_sqlite tests/vk-blog-publisher-test.php`.
 Авторизация и токены относятся только к VK; генератор статей и его расписание не меняются.
+
+## Проверка роли для VK ID
+
+Если `groups.getById` не возвращает `is_admin` (в том числе при `can_post=0`),
+проверяем ID текущего пользователя через `users.get` и его роль через
+`groups.getMembers` с `filter=managers`. Допускаются только `creator` и
+`administrator` с совпавшим ID пользователя. Явный `is_admin=0` не обходится;
+ошибка API или отсутствие подтверждённой роли останавливают отправку.
+Права токена `wall`/`photos`, чтение стены и сервер загрузки проверяются отдельно.
+Эта проверка не создаёт постов и не загружает фотографии.
