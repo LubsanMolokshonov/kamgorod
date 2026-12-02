@@ -176,7 +176,9 @@ https://github.com/VKCOM/vk-php-sdk/blob/master/src/VK/OAuth/User/DTO/Scopes.php
 
 Если GD работающего web-контейнера не поддерживает WebP, для задания VK можно
 собрать отдельный образ из его текущего PHP-образа по
-`scripts/docker/vk-blog.Dockerfile`, передав `BASE_IMAGE` из `docker inspect`.
+`scripts/docker/vk-blog.Dockerfile`. Сначала присвоить image ID из `docker inspect`
+локальный тег через `docker tag`, затем передать этот тег как `BASE_IMAGE`
+(сам `sha256:...` BuildKit воспринимает как имя репозитория).
 В сборку не передаются исходники и `.env`. Проверить `WebP Support` в одноразовом
 контейнере с `--network none`. В systemd drop-in заменить `ExecStart` на
 `docker run --rm --network pedagogy-platform_pedagogy_network --mount type=bind,source=/var/www/kamgorod,target=/var/www/html <проверенный-image-id> /var/www/html/cron/publish-blog-vk.php --send`.
