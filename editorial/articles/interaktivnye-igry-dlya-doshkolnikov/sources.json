@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1qgu_yEBwbzfHftHcYwflHt4D1jrRQ9_z",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "b99913327e3e3529552a1953ed11e3af6dc6a99aa10eb314eba0ec128ae7bdfa"
+  },
+  {
+    "id": "LINK-01",
+    "document": "СП 2.4.2.4283-26, пункт 22, подпункт 2",
+    "url": "https://cop.kimc.ms/fayly/sp_2.4.2.4283-26.pdf#page=22",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курс «Организация образовательного процесса в ДОУ по ФГОС ДО»",
+    "url": "https://fgos.pro/kursy/sovremennye-podhody-k-soderzhaniyu-i-organizatsii-obrazovatelnogo-protsessa-v-usloviyah-realizatsii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

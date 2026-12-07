@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Чтение во второй младшей группе — статья.md",
+    "url": "https://drive.google.com/drive/folders/1GlWmLeweELYoIyTucgArZNJT-_QSHGRt",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "cecf4975ea5a146997cb114fd429df2edd97b95ef63f52232f994ac724843719"
+  },
+  {
+    "id": "LINK-01",
+    "document": "Ленинградской областной детской библиотекой",
+    "url": "https://deti.spb.ru/books/proza/kur-rjaba",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "ФОП ДО, пункт 20.4.1, подпункт 6",
+    "url": "https://www.garant.ru/products/ipo/prime/doc/405942493/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Организация образовательного процесса в ДОУ по ФГОС ДО»",
+    "url": "https://fgos.pro/kursy/sovremennye-podhody-k-soderzhaniyu-i-organizatsii-obrazovatelnogo-protsessa-v-usloviyah-realizatsii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

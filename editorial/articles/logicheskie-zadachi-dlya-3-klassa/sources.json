@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1jdu33EbzmTvFhdF0BELU47mOi6P4Mep3",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "1ee8048aa3424aeb224104e90c048302e60cb70d4819bcc803b2a5a690dce8a3"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по математике",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_matematika_1-4.pdf#page=13",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курсу ФГОС ПРО по функциональной грамотности младших школьников",
+    "url": "https://fgos.pro/kursy/formirovanie-funktsionalnoy-gramotnosti-mladshih-shkolnikov-v-usloviyah-realizatsii-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

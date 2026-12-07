@@ -1,0 +1,35 @@
+УЧИТЕЛЬСКИЙ ЛИСТ. Авторская стартовая проба, английский, 7 класс
+Не официальный вариант ВПР. Ученический лист выдаётся отдельно. Скрипт и ключи ученикам до работы не показывать. На всю пробу предложено 25 минут, включая проверку; это авторское организационное решение. До начала объясните порядок работы. Не обучайте ответам во время выполнения. Дополнительное время/помощь фиксируйте, чтобы не сравнивать разные условия как одинаковые.
+
+АУДИРОВАНИЕ: прочитайте вопросы вместе с инструкцией, дайте 30 секунд на просмотр. Затем прочитайте скрипт целиком два раза в обычном отчётливом темпе, с паузой 20 секунд между чтениями. Не подчёркивайте голосом ответы. Это учительское чтение для короткой пробы, а не официальная аудиозапись.
+Script:
+Hello, everyone. Here is some news about our school nature club. We usually meet on Tuesday, but this week our meeting is on Thursday. The library is busy, so please come to Room twelve. We will plan a visit to the school garden, but we are not going outside today. Bring a notebook to write down your ideas. You do not need a camera or any food. The meeting starts at half past three. See you there!
+Keys: 1 C (Thursday), 2 B (Room 12), 3 B (notebook). Обсудите, почему Tuesday, library и garden звучат в тексте, но не отвечают на вопросы о текущей встрече. До разбора сначала попросите ученика назвать услышанное основание.
+
+READING keys: 1 B — "that room was closed" (room относится к car exhibition); 2 A — "They drew a map of their street"; 3 C — "she goes there every Friday". Первоначальная цель — машины; фактическое занятие — карты. Нельзя принимать совпадение одного слова за доказательство ответа.
+
+GRAMMAR keys: 1 A, 2 B, 3 C. Основания: usually — повторяющееся действие; yesterday — завершённое прошлое и форма bought; Look! и текущая ситуация — are making. После выбора предложите объяснить действие, а не только подчеркнуть указатель времени.
+
+WRITING: возможный ответ, не единственный образец. 82 слова по авторскому правилу единиц между пробелами:
+Hi Sam,
+Thanks for your message. I would like to join a photography club because I enjoy taking pictures of animals and plants. I often walk in the park with my sister, and we always find something interesting to photograph. Friday would be convenient for me because I have no other classes after school that day. I could bring my camera and show the other students some of my pictures. I hope your new club will be interesting too.
+Best wishes,
+Alex
+
+Оценивание письма в этой пробе — профиль наблюдения, без официальных баллов и порогов. Отметьте отдельно: выбран клуб; объяснён интерес; назван удобный день; есть уместные начало/завершение; смысл понятен; соблюдено авторское условие 80–90 слов. Если ответа на вопрос нет, работаем с содержанием; если ответ есть, но его трудно понять, разбираем конкретную языковую формулировку. Не считайте этот перечень официальными критериями ВПР.
+
+КАРТА УЧИТЕЛЯ (копируйте для класса):
+Ученик | Слух __/3 | Чтение __/3 | Грамматика __/3 | Письмо: клуб/почему/день | Основание ошибки | Следующий шаг | Повторная проба
+Не складывайте результаты разных частей в прогноз отметки ВПР. Выбор из трёх ответов допускает угадывание; верный ответ без объяснения — повод уточнить способ действия, не доказательство устойчивого умения.
+
+АДРЕСНЫЕ УПРАЖНЕНИЯ И ПОВТОРНАЯ ПРОВЕРКА:
+Слух: произнесите "We planned to meet on Monday, but now the meeting is on Friday." Ученик записывает planned — Monday; now — Friday. Затем новый контроль без подсказки: "The art room is closed. We will meet in the music room, not in the hall." Вопрос Where? Ответ: in the music room. Проверяем различение старой и актуальной информации.
+Чтение: "Ben wanted to borrow a book. The library was closed, so he went to a bookshop." Где оказался Ben? Ответ: at a bookshop; подтверждение — "he went to a bookshop". Перенос: "Anna planned to cycle, but it rained. She took the bus." How did Anna travel? By bus; "She took the bus".
+Грамматика: сопоставьте "Every Saturday, Kim visits her aunt" и "Last Saturday, Kim visited her aunt". Затем дайте "Yesterday, we ___ (go) to the park." Ответ went. Новая проверка текущего действия: "Listen! Someone ___ (sing)." Ответ is singing. Эти два ответа показывают только две проверенные формы, а не владение всей грамматикой.
+Письмо: сначала три смысловых ответа без вступления. Новое сообщение: "What sport do you enjoy? Why do you like it? When do you usually practise?" Для повторной проверки ученик пишет короткое связное сообщение и отмечает три ответа разными номерами. Оцените полноту самостоятельно, до саморазметки ученика; сравните. Не требуйте дословного совпадения с образцом.
+
+ПЛАН ТРЁХ БЛИЖАЙШИХ УРОКОВ (пример, не норматив):
+Урок 1: 25 минут стартовая проба; оставшееся время — самопроверка способа действия без выдачи ответов соседу. Учитель после урока заполняет карту.
+Урок 2: 5 минут общий разбор причины; 12 минут адресная работа по группам затруднений; 8 минут объяснение решений; остальное — тема текущего урока. Состав групп временный.
+Урок 3: 8–10 минут новые короткие задания по прежним затруднениям; сравнить самостоятельность/содержание ответов в одинаковых условиях. Не превращать все уроки в прогон проверочных вариантов.
+

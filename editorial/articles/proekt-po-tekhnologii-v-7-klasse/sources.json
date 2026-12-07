@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1uMLRWwQeVJ_LRnAFM2lLYM8pHdv8DHvX",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "a1adad1dff945996f8de1526c52938104d7ddd7208e73f21fb1c3702815f8310"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе «Труд (технология)», содержание седьмого класса, с. 13",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/06/20_frp_trud-tehnologiya-5-9-klassy_26062025_itog-na-sajt.pdf#page=13",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Формирование функциональной грамотности школьников: курс для учителей»",
+    "url": "https://fgos.pro/kursy/razvitie-professionalnoy-kompetentnosti-uchitelya-po-formirovaniyu-funktsionalnoy-gramotnosti-obuchayuschihsya/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Технология будущего: проекты и изобретения»",
+    "url": "https://fgos.pro/konkursy/tehnologiya-budushchego/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

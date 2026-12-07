@@ -1,0 +1,33 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Построение чертежа в САПР — статья.md",
+    "url": "https://drive.google.com/drive/folders/1weBkTas9Fzaz05jmbwccf0tVpAu8kRUW",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "3c737c9e34ddab816ba2494f8fa9c5ce677ae4c395b3774b0d293f3a0d2c330c"
+  },
+  {
+    "id": "LINK-01",
+    "document": "настройках чертежа LibreCAD",
+    "url": "https://docs.librecad.org/en/latest/ref/draw-prefs.html",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "руководстве по командной строке",
+    "url": "https://docs.librecad.org/en/latest/guides/cmdline.html",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Педагогическое образование. Труд (технология) в условиях реализации ФГОС»",
+    "url": "https://fgos.pro/kursy/pedagogicheskoe-obrazovanie-trud-tehnologiya-v-usloviyah-realizatsii-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "руководстве LibreCAD для версии 2.2.0",
+    "url": "https://docs.librecad.org/_/downloads/en/stable/pdf/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

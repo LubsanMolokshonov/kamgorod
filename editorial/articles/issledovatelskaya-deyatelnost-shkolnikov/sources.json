@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Статья — вопрос данные вывод.md",
+    "url": "https://drive.google.com/drive/folders/1q-BoHSh5VbWeLqZ7bv8nSxWsjGAQg95T",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "bb57bdbba204e37a189598b671c0913ef4a551cff3312296f68a3fd78b02547c"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по окружающему миру, редакция 2025 года",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_okruzhayushhij-mir_1-4.pdf#page=13",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Проектная деятельность в начальной школе по ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/proektnaya-deyatelnost-v-nachalnoy-shkole-v-usloviyah-realizatsii-obnovlennogo-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

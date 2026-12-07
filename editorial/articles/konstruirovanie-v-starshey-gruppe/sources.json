@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/13l8e9VrygKsxXW6vrV9KI5uh-5XoOh16",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "7a35b31453956f831348632da9169ba55d527a03e9a5e3f0018baa21d80fb4af"
+  },
+  {
+    "id": "LINK-01",
+    "document": "ФОП ДО, пункте 21.6.2.3",
+    "url": "https://dou75.spb.ru/wp-content/uploads/2025/06/%D0%A4%D0%9E%D0%9F-%D0%B4%D0%BE%D1%88%D0%BA%D0%BE%D0%BB%D1%8C%D0%BD%D0%BE%D0%B3%D0%BE-%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F.pdf#page=73",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Развивающая предметно-пространственная среда в ДОУ по ФГОС ДО»",
+    "url": "https://fgos.pro/kursy/igrovoe-prostranstvo-sozdanie-razvivayuschey-sredy-v-doo-v-sootvetstvii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Организация образовательного процесса в ДОУ по ФГОС ДО»",
+    "url": "https://fgos.pro/kursy/sovremennye-podhody-k-soderzhaniyu-i-organizatsii-obrazovatelnogo-protsessa-v-usloviyah-realizatsii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

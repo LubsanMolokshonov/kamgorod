@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/12FIcXih3i0cQo_EYNJbutbCGRRLRoler",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "93b9185d67892dd1d52138e78f0735b1c76fb4fd02c696dae19b931d5f7a3606"
+  },
+  {
+    "id": "LINK-01",
+    "document": "статьёй 152.1 ГК РФ",
+    "url": "https://www.consultant.ru/document/cons_doc_LAW_5142/14c6c3902cffa17ab26d330b2fd4fae28e5cd059/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "частями 1 и 8 статьи 10.1 закона № 152-ФЗ",
+    "url": "https://www.consultant.ru/document/cons_doc_LAW_61801/591acc70f577873c1ee54765eda110b7a0271eaf/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Организация внеурочной деятельности по ФГОС: повышение квалификации»",
+    "url": "https://fgos.pro/kursy/sovremennye-metody-organizatsii-vneurochnoy-deyatelnosti-v-obrazovatelnoy-organizatsii-v-sootvetstvii-s-trebovaniyami-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

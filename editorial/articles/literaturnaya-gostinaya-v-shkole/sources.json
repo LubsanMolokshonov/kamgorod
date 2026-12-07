@@ -1,0 +1,33 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/12ci-CK3W8CVUrobAKmhJ16NPHh4firT-",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "4330d55b7e2e901bd1039823f3ef64d38dd4924298f78de883591e9621206014"
+  },
+  {
+    "id": "LINK-01",
+    "document": "текст рассказа в библиотеке Алексея Комарова",
+    "url": "https://ilibrary.ru/text/464/p.1/index.html",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "федеральной рабочей программе по литературе, издание 2025 года",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_literatura_5-9.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Организация внеурочной деятельности по ФГОС»",
+    "url": "https://fgos.pro/kursy/sovremennye-metody-organizatsii-vneurochnoy-deyatelnosti-v-obrazovatelnoy-organizatsii-v-sootvetstvii-s-trebovaniyami-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "примечаниям академического собрания сочинений в РВБ",
+    "url": "https://rvb.ru/19vek/chekhov/pssp30/vol02/notes/0149.html",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

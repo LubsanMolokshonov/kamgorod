@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1XHsU7L7ATAucHmvk2aomFZZ5SPWEdbRK",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "698d824a9038d47b8247561daca0f50a6ea17dba3a400f0dd01e36bbabe59c3c"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по литературному чтению, пояснительная записка, с. 4–5",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_literaturnoe-chtenie_1-4.pdf#page=4",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Организация обучения в начальной школе по обновленному ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/organizatsiya-obrazovatelnogo-protsessa-v-sootvetstvii-s-obnovlennym-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "отправить авторский материал в журнал ФГОС.ПРО",
+    "url": "https://fgos.pro/opublikovat/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

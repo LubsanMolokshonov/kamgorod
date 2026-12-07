@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1lquJDeHdwY_U9DbaAXliXhDuHQYpoMJe",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "defcd04d5ee1fda2f3f75fa8fbe4138f224441cd3fca852fc9651e11a6dcfb8b"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе английского языка для 5–9 классов, 2025",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_angl_5-9.pdf#page=7",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курс «Формирование функциональной грамотности школьников: курс для учителей»",
+    "url": "https://fgos.pro/kursy/razvitie-professionalnoy-kompetentnosti-uchitelya-po-formirovaniyu-funktsionalnoy-gramotnosti-obuchayuschihsya/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

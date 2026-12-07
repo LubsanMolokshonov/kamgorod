@@ -1,0 +1,39 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/13we0oyNqUdOeZJ5CGaQ1siicPBWFDYK4",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "44ea26c7f00f701e39d9c18e0f8e1940ec9b9e1e26b656b3fecfdd60d291621d"
+  },
+  {
+    "id": "LINK-01",
+    "document": "странице ФИПИ об итоговом собеседовании",
+    "url": "https://fipi.ru/itogovoye-sobesedovaniye",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "спецификации 2027 года",
+    "url": "https://doc.fipi.ru/itogovoye-sobesedovaniye/RU-9_spec_itog_sobesedovanie_2027.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "демонстрационном варианте",
+    "url": "https://doc.fipi.ru/itogovoye-sobesedovaniye/RU-9_demo_itog_sobesedovanie_2027.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "материалам Виртуального музея истории РАН",
+    "url": "https://virtmus.arran.ru/?id=24D48C1F-89AC-4C09-9472-C51B5304F11E&q=ru/page",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-05",
+    "document": "курс «Формирование функциональной грамотности школьников: курс для учителей»",
+    "url": "https://fgos.pro/kursy/razvitie-professionalnoy-kompetentnosti-uchitelya-po-formirovaniyu-funktsionalnoy-gramotnosti-obuchayuschihsya/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

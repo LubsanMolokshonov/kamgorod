@@ -1,0 +1,39 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "ИКТ в работе педагога — статья.md",
+    "url": "https://drive.google.com/drive/folders/1o-3Y-ZYOnYWl2bocIMTcXM8y6e1mPf_r",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "b9423ca91dec4ac7392bc52403daf6aa3e72ada80521cea57bdf0fd4ea742fbd"
+  },
+  {
+    "id": "LINK-01",
+    "document": "рекомендациях EEF по цифровым технологиям",
+    "url": "https://d2tic4wvo1iusb.cloudfront.net/production/eef-guidance-reports/digital/EEF_Digital_Technology_Summary_of_Recommendations.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "официальной справке о вопросах",
+    "url": "https://www.yandex.ru/support/forms/ru/add-questions",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "справке по тестам",
+    "url": "https://www.yandex.ru/support/forms/ru/tests",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "справке о результатах",
+    "url": "https://www.yandex.ru/support/forms/ru/answers",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-05",
+    "document": "«Нейросети для педагогов: освоение цифровых инструментов в образовании»",
+    "url": "https://fgos.pro/kursy/sovremennye-tsifrovye-instrumenty-v-obrazovanii-osvoenie-servisov-neyrosetey/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Статья.md",
+    "url": "https://drive.google.com/drive/folders/1CG9pUUQMBLlF1udIc36EmEpJitl_ZjW7",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "4c791eb4e746118c6d503ac542a7ca91e1c01347ea49178f340e5a6f871fbd5a"
+  },
+  {
+    "id": "LINK-01",
+    "document": "методическом материале Carnegie Mellon University",
+    "url": "https://www.cmu.edu/teaching/assessment/assesslearning/rubrics.html",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Личностные и метапредметные результаты в начальной школе по ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/formirovanie-lichnostnyh-i-metapredmetnyh-rezultatov-u-obuchayuschihsya-v-sootvetstvii-s-trebovaniyami-obnovlennogo-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "обзоре рекомендаций EEF об обратной связи",
+    "url": "https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/feedback",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

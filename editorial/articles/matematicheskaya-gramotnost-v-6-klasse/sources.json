@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Математическая грамотность в 6 классе — статья.md",
+    "url": "https://drive.google.com/drive/folders/16vKNaVGa6feuX6URCXPt-4riEXcnZPLP",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "c3799aae47a3ea7202afa01d0c595695db7ad2ddf2a3d5bf96b7a9a15d495ce5"
+  },
+  {
+    "id": "LINK-01",
+    "document": "математической рамке PISA 2022 OECD",
+    "url": "https://www.oecd.org/en/publications/pisa-2022-assessment-and-analytical-framework_dfe0bf9c-en/full-report/component-3.html",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Формирование функциональной грамотности школьников»",
+    "url": "https://fgos.pro/kursy/razvitie-professionalnoy-kompetentnosti-uchitelya-po-formirovaniyu-funktsionalnoy-gramotnosti-obuchayuschihsya/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

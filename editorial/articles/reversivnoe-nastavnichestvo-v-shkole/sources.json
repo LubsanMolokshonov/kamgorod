@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Реверсивное наставничество в школе — статья.md",
+    "url": "https://drive.google.com/drive/folders/1DWPNyIAwhhRQKPiWhAAGfTMZhpLvjTGM",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "96967088814b2199bebd6389036863029ccea302f5c0dc00c650713904d30975"
+  },
+  {
+    "id": "LINK-01",
+    "document": "статье Bertram и соавторов",
+    "url": "https://link.springer.com/article/10.1007/s42010-023-00183-0",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Лидерство и управление персоналом в образовательной организации»",
+    "url": "https://fgos.pro/kursy/liderstvo-i-upravlenie-personalom-v-obrazovatelnoy-organizatsii/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

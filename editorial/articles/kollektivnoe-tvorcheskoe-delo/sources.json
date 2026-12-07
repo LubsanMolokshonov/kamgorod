@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1Zry6wgElBU11OKyElxLbunLa0FEPfTeW",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "90f7d4f6fb2905ca268be8a2eda9309a17a82d66710402cbbd3d50f8ec70cd56"
+  },
+  {
+    "id": "LINK-01",
+    "document": "подборке авторских определений И. П. Иванова на сайте «Коммунарство»",
+    "url": "https://kommunarstvo.ru/kontsep/konslo.html",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Повышение квалификации классного руководителя по ФГОС»",
+    "url": "https://fgos.pro/kursy/deyatelnost-klassnogo-rukovoditelya-v-oblasti-vospitaniya-obuchayuschihsya-v-sootvetstvii-s-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1bVsn-w1DwndxNndJhPI0rMskgZwbRM-i",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "a0216009c85cff0e75008d89239cec4f9f9d18bbf798748ffc07d4e713489410"
+  },
+  {
+    "id": "LINK-01",
+    "document": "полный текст Конвенции о правах ребёнка на сайте ЮНИСЕФ",
+    "url": "https://www.unicef.org/child-rights-convention/convention-text",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курса для классного руководителя по ФГОС",
+    "url": "https://fgos.pro/kursy/deyatelnost-klassnogo-rukovoditelya-v-oblasti-vospitaniya-obuchayuschihsya-v-sootvetstvii-s-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "программе «Реализация программы воспитания в школе по ФОП»",
+    "url": "https://fgos.pro/kursy/soderzhanie-i-usloviya-realizatsii-programmy-vospitaniya-v-usloviyah-realizatsii-fop/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Статья.md",
+    "url": "https://drive.google.com/drive/folders/1v-CUtl5YweXqMqk5ups_8IJrLTWMELQc",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "6f21058040629aa047da8317337c41c46560d72b8c4ad1a44eb4ecf51163681c"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по литературному чтению для 1–4 классов, редакция 2025 года",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_literaturnoe-chtenie_1-4.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "олицетворением",
+    "url": "https://feb-web.ru/feb/kps/kps-abc/kps/kps-1831.htm?cmd=p&istext=1",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Функциональная грамотность младших школьников по ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/formirovanie-funktsionalnoy-gramotnosti-mladshih-shkolnikov-v-usloviyah-realizatsii-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

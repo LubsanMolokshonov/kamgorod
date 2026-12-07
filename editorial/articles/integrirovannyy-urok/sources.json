@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Интегрированный урок — статья.md",
+    "url": "https://drive.google.com/drive/folders/11gZ1GiqrX-uT8rUonDGRHHvxVgd1bjkO",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "b32b9099f08f5e9eac75cf9453aa1e7dd97cac4eb451bb5f733a9abb0f9164ad"
+  },
+  {
+    "id": "LINK-01",
+    "document": "«Формирование функциональной грамотности школьников»",
+    "url": "https://fgos.pro/kursy/razvitie-professionalnoy-kompetentnosti-uchitelya-po-formirovaniyu-funktsionalnoy-gramotnosti-obuchayuschihsya/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "руководстве MetOffice по наблюдениям",
+    "url": "https://weather.metoffice.gov.uk/guides/observations/latest-weather-observations-guide",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

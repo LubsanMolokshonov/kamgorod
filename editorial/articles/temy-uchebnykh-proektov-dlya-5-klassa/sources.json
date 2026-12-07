@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/17xMR4QLhbvOvc4UOtMu8kJHnGJbbQFZS",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "9d9d67f424802b57439a87287fddc6bf59c6dc31f879934b8b3b4b64ea622ff7"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программы по биологии, с. 5",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/06/16_frp_biologiya_5-9-klassy_baza_23062025_itog-na-sajt.pdf#page=5",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Организация внеурочной деятельности по ФГОС: повышение квалификации»",
+    "url": "https://fgos.pro/kursy/sovremennye-metody-organizatsii-vneurochnoy-deyatelnosti-v-obrazovatelnoy-organizatsii-v-sootvetstvii-s-trebovaniyami-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

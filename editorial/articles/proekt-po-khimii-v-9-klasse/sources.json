@@ -1,0 +1,51 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Проект по химии в 9 классе — статья.md",
+    "url": "https://drive.google.com/drive/folders/1OChFvJXrG2DFE8nbHXggwK9TVt1o5Xsg",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "6969ad96fd32ae2131e06200e7d6915202df6a99f47d578d97292616b752cc9d"
+  },
+  {
+    "id": "LINK-01",
+    "document": "«Формирование естественно-научной грамотности школьников»",
+    "url": "https://fgos.pro/kursy/obespechenie-tehnologicheskogo-suvereniteta-rossiyskoy-federatsii-formirovanie-i-razvitie-estestvennonauchnoy-gramotnost/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "пищевую соду",
+    "url": "https://sodaplant.ru/products/soda_bikorbonate/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "кальцинированную соду",
+    "url": "https://sodaplant.ru/products/soda/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "разделе 3.2 учебника OpenStax Chemistry 2e",
+    "url": "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-05",
+    "document": "аргон",
+    "url": "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Ar",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-06",
+    "document": "калий",
+    "url": "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=K",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-07",
+    "document": "кальций",
+    "url": "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Ca",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

@@ -1,0 +1,33 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1IG6Vqv6Il8P-ULvFzvnaukn9pUMuaY6I",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "e9977cc5669f746f66297f4346e1487317c2042da436f21583ed50b2f5c0b788"
+  },
+  {
+    "id": "LINK-01",
+    "document": "положении одной из школ",
+    "url": "https://71lsy.uralschool.ru/file/card?id=1680",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курса «Организация внеурочной деятельности по ФГОС»",
+    "url": "https://fgos.pro/kursy/sovremennye-metody-organizatsii-vneurochnoy-deyatelnosti-v-obrazovatelnoy-organizatsii-v-sootvetstvii-s-trebovaniyami-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "методическом письме по литературе",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/08/literatura.pdf#page=34",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "карточка «Школьные инициативы»",
+    "url": "https://fgos.pro/konkursy/shkolnye-initsiativy/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

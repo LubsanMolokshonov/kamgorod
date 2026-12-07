@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1A3-viikKNMa3AUxO7HIn3ZzoP-s1ttFV",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "a57f6572ab853523e5f5bced65b89cb6ed83651195ef22a76ce21ed8476e61c9"
+  },
+  {
+    "id": "LINK-01",
+    "document": "Института коррекционной педагогики о сопровождении дошкольников с нарушениями речи",
+    "url": "https://ikp-rao.ru/metodicheskie-rekomendacii/soderzhanie-8/8-4/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Коррекция речевых нарушений у дошкольников и младших школьников»",
+    "url": "https://fgos.pro/kursy/osnovy-logopedicheskoy-teorii-i-praktiki-korrektsiya-rechevyh-narusheniy-detey-doshkolnogo-i-mladshego-shkolnogo-vozrast/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

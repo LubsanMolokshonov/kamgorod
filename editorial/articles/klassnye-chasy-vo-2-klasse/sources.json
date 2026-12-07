@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1EikM1v9vsDaOonB70XiHZJIYlKAGauxr",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "eab1720ef5f7b249982496587a30a9049fc71e59f255209233de0dfe1f2f9917"
+  },
+  {
+    "id": "LINK-01",
+    "document": "«Воспитание в современной школе: от программы к действиям»",
+    "url": "https://djvu.online/file/lqIPQwD5AIKOu",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курса для классного руководителя по ФГОС",
+    "url": "https://fgos.pro/kursy/deyatelnost-klassnogo-rukovoditelya-v-oblasti-vospitaniya-obuchayuschihsya-v-sootvetstvii-s-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "программе «Реализация программы воспитания в школе по ФОП»",
+    "url": "https://fgos.pro/kursy/soderzhanie-i-usloviya-realizatsii-programmy-vospitaniya-v-usloviyah-realizatsii-fop/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

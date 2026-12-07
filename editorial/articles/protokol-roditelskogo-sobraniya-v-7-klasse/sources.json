@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1BT9Sr-wwPnsVGYrTxd7z-K8lshh68crt",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "64568784b3a4fe535d6bb0a577421561ae948724255dbcfe7bda1ec56ed79d2f"
+  },
+  {
+    "id": "LINK-01",
+    "document": "Части 2, 4 и 5 статьи 5 закона № 152-ФЗ",
+    "url": "https://www.consultant.ru/document/cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Взаимодействие семьи и школы: повышение квалификации классного руководителя»",
+    "url": "https://fgos.pro/kursy/rabota-klassnogo-rukovoditelya-po-organizatsii-vzaimodeystviya-semi-i-shkoly/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

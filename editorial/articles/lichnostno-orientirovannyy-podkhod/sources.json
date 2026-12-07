@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1Hv9d4RI8ahpIWukDSixY-jd1WTWKUe5D",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "5c0bc802409af88ce37435eed2160989d9cb3e44fa30920e8d52f4071e2a8c3a"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по математике, предметные результаты третьего класса, с. 23",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_matematika_1-4.pdf#page=23",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "рекомендациях CAST о выборе и самостоятельности",
+    "url": "https://udlguidelines.cast.org/engagement/interests-identities/choice-autonomy/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Индивидуализация образовательного процесса: курс для педагогов»",
+    "url": "https://fgos.pro/kursy/individualizatsiya-v-strukture-organizatsii-obrazovatelnogo-protsessa/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

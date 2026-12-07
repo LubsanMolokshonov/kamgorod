@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1BwuadxJrUKyfmUwf5djID9axE2gsi6Vd",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "5092988a2886633888202ea41a0abe37e5e9e214cb5bc2ff6a10529219711506"
+  },
+  {
+    "id": "LINK-01",
+    "document": "электронную карточку Красной книги Пермского края «Венерин башмачок настоящий»",
+    "url": "https://redbook.permecology.ru/Main.aspx?p=57",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "региональным перечнем на том же сайте",
+    "url": "https://redbook.permecology.ru/Table_KK.aspx",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Проектная деятельность в начальной школе по ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/proektnaya-deyatelnost-v-nachalnoy-shkole-v-usloviyah-realizatsii-obnovlennogo-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

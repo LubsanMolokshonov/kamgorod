@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">
+<rect width="210" height="297" fill="white"/>
+<text x="15" y="20" font-family="Arial" font-size="7.4083" font-weight="700" fill="#203D4A">Кубик вопросов к «Репке»</text>
+<text x="15" y="30" font-family="Arial" font-size="3.8806" font-weight="400" fill="#203D4A">Шесть слов-действий. Вопрос читает взрослый.</text>
+<text x="15" y="40" font-family="Arial" font-size="3.5278" font-weight="400" fill="#203D4A">Печатайте 100%: сторона грани — 4 см. Собирает взрослый.</text>
+<polygon points="85,60 90.0,54.0 120.0,54.0 125,60" fill="#E7ECE8"/>
+<line x1="85" y1="60" x2="90.0" y2="54.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="90.0" y1="54.0" x2="120.0" y2="54.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="120.0" y1="54.0" x2="125" y2="60" stroke="#203D4A" stroke-width="0.25"/>
+<polygon points="125,60 131.0,65.0 131.0,95.0 125,100" fill="#E7ECE8"/>
+<line x1="125" y1="60" x2="131.0" y2="65.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="131.0" y1="65.0" x2="131.0" y2="95.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="131.0" y1="95.0" x2="125" y2="100" stroke="#203D4A" stroke-width="0.25"/>
+<polygon points="85,100 79.0,95.0 79.0,65.0 85,60" fill="#E7ECE8"/>
+<line x1="85" y1="100" x2="79.0" y2="95.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="79.0" y1="95.0" x2="79.0" y2="65.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="79.0" y1="65.0" x2="85" y2="60" stroke="#203D4A" stroke-width="0.25"/>
+<polygon points="85,140 80.0,146.0 50.0,146.0 45,140" fill="#E7ECE8"/>
+<line x1="85" y1="140" x2="80.0" y2="146.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="80.0" y1="146.0" x2="50.0" y2="146.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="50.0" y1="146.0" x2="45" y2="140" stroke="#203D4A" stroke-width="0.25"/>
+<polygon points="45,140 39.0,135.0 39.0,105.0 45,100" fill="#E7ECE8"/>
+<line x1="45" y1="140" x2="39.0" y2="135.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="39.0" y1="135.0" x2="39.0" y2="105.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="39.0" y1="105.0" x2="45" y2="100" stroke="#203D4A" stroke-width="0.25"/>
+<polygon points="165,100 171.0,105.0 171.0,135.0 165,140" fill="#E7ECE8"/>
+<line x1="165" y1="100" x2="171.0" y2="105.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="171.0" y1="105.0" x2="171.0" y2="135.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="171.0" y1="135.0" x2="165" y2="140" stroke="#203D4A" stroke-width="0.25"/>
+<polygon points="165,140 160.0,146.0 130.0,146.0 125,140" fill="#E7ECE8"/>
+<line x1="165" y1="140" x2="160.0" y2="146.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="160.0" y1="146.0" x2="130.0" y2="146.0" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="130.0" y1="146.0" x2="125" y2="140" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="125" y1="100" x2="85" y2="100" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="85" y1="100" x2="85" y2="140" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="125" y1="100" x2="125" y2="140" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="125" y1="140" x2="85" y2="140" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="125" y1="180" x2="85" y2="180" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="85" y1="60" x2="125" y2="60" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="125" y1="60" x2="125" y2="100" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="85" y1="100" x2="85" y2="60" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="45" y1="100" x2="85" y2="100" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="85" y1="140" x2="45" y2="140" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="45" y1="140" x2="45" y2="100" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="125" y1="100" x2="165" y2="100" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="165" y1="100" x2="165" y2="140" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="165" y1="140" x2="125" y2="140" stroke="#176D70" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+<line x1="125" y1="140" x2="125" y2="180" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="85" y1="180" x2="85" y2="140" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="125" y1="180" x2="125" y2="220" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="125" y1="220" x2="85" y2="220" stroke="#203D4A" stroke-width="0.25"/>
+<line x1="85" y1="220" x2="85" y2="180" stroke="#203D4A" stroke-width="0.25"/>
+<text x="96.07117377387152" y="82" font-family="Arial" font-size="4.9389" font-weight="700" fill="#203D4A">Назови</text>
+<text x="53.92970241970486" y="122" font-family="Arial" font-size="4.9389" font-weight="700" fill="#203D4A">Объясни</text>
+<text x="93.61378716362847" y="122" font-family="Arial" font-size="4.9389" font-weight="700" fill="#203D4A">Расставь</text>
+<text x="135.8071072048611" y="122" font-family="Arial" font-size="4.9389" font-weight="700" fill="#203D4A">Сравни</text>
+<text x="95.18251139322916" y="162" font-family="Arial" font-size="4.9389" font-weight="700" fill="#203D4A">Выбери</text>
+<text x="92.53943413628473" y="202" font-family="Arial" font-size="4.9389" font-weight="700" fill="#203D4A">Придумай</text>
+<text x="15" y="244" font-family="Arial" font-size="3.8806" font-weight="400" fill="#203D4A">Сплошная линия — разрез. Пунктир — сгиб.</text>
+<text x="15" y="253" font-family="Arial" font-size="3.5278" font-weight="400" fill="#203D4A">Серые клапаны — для склеивания. Вырежьте внешний контур,</text>
+<text x="15" y="260" font-family="Arial" font-size="3.5278" font-weight="400" fill="#203D4A">согните грани и клапаны, затем соедините края кубика.</text>
+<text x="15" y="272" font-family="Arial" font-size="3.5278" font-weight="400" fill="#203D4A">На странице 2 — картинки героев для заданий с порядком.</text>
+</svg>

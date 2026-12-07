@@ -1,0 +1,33 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1iLWCZKxLE2XDJt7u_Q9rH4uyp0XlU939",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "05d15c9e2921c8f8f218084680a6c7c5e7bb9ceb2f2ea4b1d5fb8c20f1d5934a"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по литературному чтению, раздел результатов 2 класса",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_literaturnoe-chtenie_1-4.pdf#page=29",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "методическом письме об обучении в начальной школе в 2026/27 году",
+    "url": "https://edsoo.ru/wp-content/uploads/2026/08/nachalnoe-obshhee-obrazovanie.pdf#page=20",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "курс ФГОС ПРО об организации обучения в начальной школе",
+    "url": "https://fgos.pro/kursy/organizatsiya-obrazovatelnogo-protsessa-v-sootvetstvii-s-obnovlennym-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "генератор учебных материалов ФГОС ПРО",
+    "url": "https://fgos.pro/material-generator/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

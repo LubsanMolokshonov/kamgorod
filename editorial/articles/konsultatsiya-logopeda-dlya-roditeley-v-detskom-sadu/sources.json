@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Статья.md",
+    "url": "https://drive.google.com/drive/folders/1FDmnJoLOYPPopDQFNXPs-IVqKbZ35NLF",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "1c7ba9f668a07caa60e0586a9d0902606d7729a8cc53f4b320170121b145df2b"
+  },
+  {
+    "id": "LINK-01",
+    "document": "ФОП ДО, утверждённой приказом Минпросвещения № 1028 от 25 ноября 2022 года",
+    "url": "https://www.garant.ru/products/ipo/prime/doc/405942493/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Взаимодействие с родителями в ДОУ по ФОП ДО»",
+    "url": "https://fgos.pro/kursy/organizatsiya-vzaimodeystviya-s-roditelyami-detey-doshkolnogo-vozrasta-v-sootvetstvii-s-fop-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1UdsVxJyQRQxfcSugF2ZD-qcABkAGj36a",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "22491861c98e5386449ab15c365ae4e1b0381b2cb8913b0cfac63fc54f563d4c"
+  },
+  {
+    "id": "LINK-01",
+    "document": "официальном канале программы",
+    "url": "https://t.me/s/orlyata_rus?before=4679",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "новость программы от 1 октября 2026 года",
+    "url": "https://orlyatarussia.ru/news/kalendar-sobytiy-na-oktyabr-2026-goda/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Организация внеурочной деятельности по ФГОС: повышение квалификации»",
+    "url": "https://fgos.pro/kursy/sovremennye-metody-organizatsii-vneurochnoy-deyatelnosti-v-obrazovatelnoy-organizatsii-v-sootvetstvii-s-trebovaniyami-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

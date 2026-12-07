@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1BVQ436NJYDDGSCqN7bN6vh2u6ZPnnbWU",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "9b8727cb857616bd53f98a321a58251afcec56b26bfb25537b3be8e76c416df2"
+  },
+  {
+    "id": "LINK-01",
+    "document": "ФГОС ДО, утверждённый приказом № 1155, пункт 2.6",
+    "url": "https://do.tgl.ru/files/standart/fgos2022.pdf#page=3",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "ФОП ДО",
+    "url": "https://media.siteedu.ru/sub/3303/documents/Federalnoj-obrazovatelnoj-programmy-doshkolnogo-obrazovaniya.pdf#page=3",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "курсе по организации образовательного процесса в ДОУ по ФГОС ДО",
+    "url": "https://fgos.pro/kursy/sovremennye-podhody-k-soderzhaniyu-i-organizatsii-obrazovatelnogo-protsessa-v-usloviyah-realizatsii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

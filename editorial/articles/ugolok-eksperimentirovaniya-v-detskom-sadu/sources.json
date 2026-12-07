@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Статья — уголок экспериментирования.md",
+    "url": "https://drive.google.com/drive/folders/1-5_3WCyyaOr1FabVRYWiZ4sV3nRsL5we",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "473f5bff01ae6e5dec2461fa4081283ca4ee8946281c9d148e471169060386a9"
+  },
+  {
+    "id": "LINK-01",
+    "document": "ФОП ДО, утверждённой приказом Минпросвещения № 1028 от 25 ноября 2022 года",
+    "url": "https://www.garant.ru/products/ipo/prime/doc/405942493/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Развивающая предметно-пространственная среда в ДОУ по ФГОС ДО»",
+    "url": "https://fgos.pro/kursy/igrovoe-prostranstvo-sozdanie-razvivayuschey-sredy-v-doo-v-sootvetstvii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

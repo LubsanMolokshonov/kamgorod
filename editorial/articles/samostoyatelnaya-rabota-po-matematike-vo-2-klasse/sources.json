@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1uIwuXXIaEl14fAT2A-r1Wz_7DsVZTz0Y",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "893dfcb078a4b00d1404a0ac7286c64f72c5f77557c3d20fb24a730630c76560"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программой по математике для 1–4 классов",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_matematika_1-4.pdf#page=8",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курс об организации образовательного процесса по обновлённому ФГОС НОО",
+    "url": "https://fgos.pro/kursy/organizatsiya-obrazovatelnogo-protsessa-v-sootvetstvii-s-obnovlennym-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "онлайн-олимпиаду ФГОС ПРО «Решение текстовых задач» для 2 класса",
+    "url": "https://fgos.pro/olimpiady/reshenie-tekstovyh-zadach/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

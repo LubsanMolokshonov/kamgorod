@@ -1,0 +1,33 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/19uGjcRbDgGV24YsaUU7Q3xAdyOMlRJ_q",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "67b66e10a7ac5038ccac5a7d632118c36210234fe4f40644fa722b0d6d7911b4"
+  },
+  {
+    "id": "LINK-01",
+    "document": "обзоре Дэвида Кратвола",
+    "url": "https://chemnet.edu.au/sites/default/files/files/Blooms_taxonomy_2002_Krathwohl.pdf#page=2",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "центр преподавания Washington University",
+    "url": "https://ctl.wustl.edu/resources/asking-questions-to-improve-learning/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "сервис адаптации материала",
+    "url": "https://fgos.pro/material-adapter/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "курс «Индивидуализация образовательного процесса: курс для педагогов»",
+    "url": "https://fgos.pro/kursy/individualizatsiya-v-strukture-organizatsii-obrazovatelnogo-protsessa/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

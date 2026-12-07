@@ -1,0 +1,33 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1bDo-vMDn0eHVZlNzE8-kLUzEYTCVhhje",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "5c5a78b0e59f1dfa6820f0d7d6405f24ae90557980f2e06ffc2bbf5567491d0b"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программой по математике для 1–4 классов",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_matematika_1-4.pdf#page=25",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Функциональная грамотность младших школьников по ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/formirovanie-funktsionalnoy-gramotnosti-mladshih-shkolnikov-v-usloviyah-realizatsii-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "по организации обучения в начальной школе",
+    "url": "https://fgos.pro/kursy/organizatsiya-obrazovatelnogo-protsessa-v-sootvetstvii-s-obnovlennym-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "генератор учебных материалов ФГОС ПРО",
+    "url": "https://fgos.pro/material-generator/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

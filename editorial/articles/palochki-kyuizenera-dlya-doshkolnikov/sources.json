@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1bHIdLHE-TxeCGQS-s5dLfJnpAGeo9Ubw",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "098096aadc1c825fc2a41ff5d27e61cec9a5a10b1ccbe5964a0fecfbbe2d54eb"
+  },
+  {
+    "id": "LINK-01",
+    "document": "руководстве hand2mind, раздел About Cuisenaire Rods",
+    "url": "https://www.hand2mind.com/amfile/file/download/file/165/product/20211/#page=3",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "деревянного комплекта hand2mind",
+    "url": "https://www.hand2mind.com/item/wood-cuisenaire-rods-starter-set",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Организация образовательного процесса в ДОУ по ФГОС ДО»",
+    "url": "https://fgos.pro/kursy/sovremennye-podhody-k-soderzhaniyu-i-organizatsii-obrazovatelnogo-protsessa-v-usloviyah-realizatsii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

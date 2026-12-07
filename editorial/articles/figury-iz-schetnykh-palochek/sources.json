@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1XIU_z5PRuOLfTvZBQ-LV_uWdBnDLtZVW",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "fff2ecda65ba5b39fb52e360f85b8180169ddc507390b8cfac7c9f086290bf22"
+  },
+  {
+    "id": "LINK-01",
+    "document": "DREME Стэнфордского университета",
+    "url": "https://preschoolmath.stanford.edu/toolkit/shapes-at-a-glance/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "NAEYC о формах и пространстве в дошкольном возрасте",
+    "url": "https://www.naeyc.org/node/658",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Математическое и естественно-научное развитие дошкольников в ДОУ»",
+    "url": "https://fgos.pro/kursy/prostaya-nauka-formirovanie-elementarnyh-matematicheskih-i-estestvenno-nauchnyh-predstavleniy-u-doshkolnikov-v-usloviyah-doo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

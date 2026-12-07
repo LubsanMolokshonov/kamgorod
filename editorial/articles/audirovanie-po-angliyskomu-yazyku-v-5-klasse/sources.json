@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1npQrDBDzCWpkLWhhnfZObhLBv1KrCZ61",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "9158a27a78db6ebba3a6dc11d54ed545281618fb9820c0caf1c89239e1d7a024"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по английскому языку, раздел 5 класса, с. 8",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_angl_5-9.pdf#page=8",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Формирование функциональной грамотности школьников: курс для учителей»",
+    "url": "https://fgos.pro/kursy/razvitie-professionalnoy-kompetentnosti-uchitelya-po-formirovaniyu-funktsionalnoy-gramotnosti-obuchayuschihsya/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "олимпиады по аудированию для учителей английского языка 5 класса",
+    "url": "https://fgos.pro/olimpiady/audirovanie-i-ponimanie-angliyskoy-rechi-dlya-5-klassa/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

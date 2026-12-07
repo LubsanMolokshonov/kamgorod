@@ -1,0 +1,33 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1mBuc7ffrO9FKGYRwCMK1QFppBVhtDLnc",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "22630ecfc1758347944e6eeb9d343f8238754089990a054870dd63526e8cb7ab"
+  },
+  {
+    "id": "LINK-01",
+    "document": "опубликованном на сайте детского сада",
+    "url": "https://rodnichok4.tvoysadik.ru/site/pub?id=166",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "опубликованном тексте ФОП ДО 2022 года",
+    "url": "https://www.garant.ru/products/ipo/prime/doc/405942493/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "курсе «Гибкое планирование образовательной деятельности в ДОУ»",
+    "url": "https://fgos.pro/kursy/sovremennye-podhody-k-realizatsii-obrazovatelnoy-programmy-v-dou-tehnologiya-gibkogo-planirovaniya/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "курс об образовательном процессе в ДОУ по ФГОС ДО",
+    "url": "https://fgos.pro/kursy/sovremennye-podhody-k-soderzhaniyu-i-organizatsii-obrazovatelnogo-protsessa-v-usloviyah-realizatsii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

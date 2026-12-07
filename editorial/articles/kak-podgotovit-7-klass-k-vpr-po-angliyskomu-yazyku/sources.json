@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1yQBgO5CDK-cJ8JC2e3GKuzqjKgidJ2PY",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "34a14ec48ef129bd45f0c7f497604e2508bef42d3b0d10a93dbcd8c960c224b1"
+  },
+  {
+    "id": "LINK-01",
+    "document": "описании контрольных измерительных материалов по английскому языку для 7 класса на 2027 год",
+    "url": "https://fioco.ru/Media/Default/Documents/%D0%92%D0%A0_2027/VPR_EN-7_Opisanie_2027.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "странице ФИОКО",
+    "url": "https://fioco.ru/obraztsi_i_opisaniya_vpr",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "курс «Формирование функциональной грамотности школьников: курс для учителей»",
+    "url": "https://fgos.pro/kursy/razvitie-professionalnoy-kompetentnosti-uchitelya-po-formirovaniyu-funktsionalnoy-gramotnosti-obuchayuschihsya/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

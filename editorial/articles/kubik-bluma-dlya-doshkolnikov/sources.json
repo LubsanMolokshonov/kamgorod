@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1AiOqG0YL3avh8uCq7J73z6-JQBAeyH2g",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "846168461cd79a77e85688c0322c86f27da8f661f1fdbe7af20a7195c45baf74"
+  },
+  {
+    "id": "LINK-01",
+    "document": "«Репке» учебного проекта ИРЯиК МГУ",
+    "url": "https://skazki.irlc.msu.ru/russkie-narodnyie-skazki/repka",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "обзоре пересмотренной таксономии Дэвида Кратвола",
+    "url": "https://cmapspublic2.ihmc.us/rid=1Q2PTM7HL-26LTFBX-9YN8/Krathwohl%202002.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«ТРИЗ в детском саду: организация и проведение занятий»",
+    "url": "https://fgos.pro/kursy/innovatsionnye-metodiki-triz-v-doshkolnom-obrazovanii-organizatsiya-i-provedenie-zanyatiy/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

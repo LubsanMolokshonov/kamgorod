@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Статья.md",
+    "url": "https://drive.google.com/drive/folders/1x0SZTk4t__eqJ-0TrKn9uB_bdvTrWXoz",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "0a87ae02e4a9ff46eb7d56810611f06142916352c8e1720ec74f00918d6bb09c"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по труду для 1–4 классов",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_trud_1-4.pdf#page=6",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Методика преподавания труда (технологии) в начальной школе по ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/metodika-prepodavaniya-predmeta-trud-tehnologiya-v-sootvetstvii-s-obnovlennym-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

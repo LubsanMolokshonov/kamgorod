@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1oseSagYKaxzz4IWMMsWBlOa5caZBcTBL",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "8a60597bbd671775e8c21e60df495f58533f489be5da8a315ef1934a729d903a"
+  },
+  {
+    "id": "LINK-01",
+    "document": "информационно-методическом письме ЭДСОО на 2025/2026 год",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/08/noo.pdf#page=63",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курс «Функциональная грамотность младших школьников по ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/formirovanie-funktsionalnoy-gramotnosti-mladshih-shkolnikov-v-usloviyah-realizatsii-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

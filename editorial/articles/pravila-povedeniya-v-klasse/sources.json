@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1KxOKyqNm3IfSRYCrvg-SODWDVPRJNxl8",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "214fc4cec8017a6c3e24ccf7e61258901bfcd9b899b8889b5792a32b511f8707"
+  },
+  {
+    "id": "LINK-01",
+    "document": "пункте 9 части 1 статьи 34 закона об образовании",
+    "url": "https://www.consultant.ru/document/cons_doc_LAW_140174/6b08530edad66747252fe4b34361d250e7af65ac/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "UNICEF по согласованию правил группы",
+    "url": "https://www.unicef.org/adolescentkit/activity-box/activity/agreeing-group-rules",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Повышение квалификации классного руководителя по ФГОС»",
+    "url": "https://fgos.pro/kursy/deyatelnost-klassnogo-rukovoditelya-v-oblasti-vospitaniya-obuchayuschihsya-v-sootvetstvii-s-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

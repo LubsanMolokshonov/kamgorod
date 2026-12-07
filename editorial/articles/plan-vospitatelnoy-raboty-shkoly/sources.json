@@ -1,0 +1,33 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1yawQ5ZQm6Ea3YAKpyxN_20G3s5DmFKeQ",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "c39911e20a62d7be189c8ee64d6a8acef26659fd13b0d95ff8b13bc935c39f7e"
+  },
+  {
+    "id": "LINK-01",
+    "document": "календарном плане ОАНО «СОГЛАСИЕ» на 2026/27 год",
+    "url": "https://soglasie.uralschool.ru/file/card?id=1293",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Воспитание в современной школе: от программы к действиям»",
+    "url": "https://edsoo.ru/2023/08/07/vospitanie-v-sovremennoj-shkole-ot-programmy-k-dejstviyam-2020-g/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "программу повышения квалификации классного руководителя по ФГОС",
+    "url": "https://fgos.pro/kursy/deyatelnost-klassnogo-rukovoditelya-v-oblasti-vospitaniya-obuchayuschihsya-v-sootvetstvii-s-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "курс «Реализация программы воспитания в школе по ФОП»",
+    "url": "https://fgos.pro/kursy/soderzhanie-i-usloviya-realizatsii-programmy-vospitaniya-v-usloviyah-realizatsii-fop/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

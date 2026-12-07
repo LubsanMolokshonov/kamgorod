@@ -1,0 +1,33 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1c18xZrm88_52aOLLxPDN9fTMcD_uWBIN",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "5eea461cdc3392cdd6d8e0b08862c3b74c2a930facfe3005ea9bc348a55e015e"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по биологии 2025 года",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_biologiya_5-9_baza.pdf#page=7",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "Учебник OpenStax",
+    "url": "https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "лабораторном руководстве Biology I",
+    "url": "https://courses.lumenlearning.com/biolabs1/chapter/cells/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-04",
+    "document": "курс «Формирование естественно-научной грамотности школьников»",
+    "url": "https://fgos.pro/kursy/obespechenie-tehnologicheskogo-suvereniteta-rossiyskoy-federatsii-formirovanie-i-razvitie-estestvennonauchnoy-gramotnost/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1UYsCgBgUlYNIHcYN6Im6Lz93HnY4YdVe",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "bc2593fa8a1e6c34eae8cc8fc0a39936f5744e081dcef1cb41ec49f404d1876f"
+  },
+  {
+    "id": "LINK-01",
+    "document": "СП 2.4.2.4283-26, пункт 22, подпункт 3",
+    "url": "https://cop.kimc.ms/fayly/sp_2.4.2.4283-26.pdf#page=22",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курс «Организация обучения в начальной школе по обновлённому ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/organizatsiya-obrazovatelnogo-protsessa-v-sootvetstvii-s-obnovlennym-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

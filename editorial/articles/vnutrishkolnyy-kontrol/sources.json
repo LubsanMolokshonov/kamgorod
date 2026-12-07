@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Статья — внутришкольный контроль.md",
+    "url": "https://drive.google.com/drive/folders/1LIVtig8y4lAkwPNR4ZqqoPnyrCMqibKd",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "fa6f483f0430a9b846eecdd8f085e476787967b468229f17dfb8d73c6034cded"
+  },
+  {
+    "id": "LINK-01",
+    "document": "Статья 28 закона № 273-ФЗ «Об образовании в Российской Федерации»",
+    "url": "https://www.consultant.ru/document/cons_doc_LAW_140174/552097cad5942f36c9484dbde7ebf92db1f783f3/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курс «Реализация ФГОС: повышение квалификации руководителей образовательных организаций»",
+    "url": "https://fgos.pro/kursy/protsess-realizatsii-fgos-v-sovremennoy-obrazovatelnoy-organizatsii-deyatelnost-rukovoditelya/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

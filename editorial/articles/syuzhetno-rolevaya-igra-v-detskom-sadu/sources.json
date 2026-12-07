@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1cZQ28x9_X13rQntfECNnDZC0qCrp2-bd",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "1f213c06ecea80b2e785d09a023dc47bb26f4ff1967da1165677e2e86696e3f2"
+  },
+  {
+    "id": "LINK-01",
+    "document": "Е. О. Смирновой «Игровая компетентность воспитателя»",
+    "url": "https://sdo-practice.ru/news/106-journals/chit2022/1006-chit0022.html",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "обзоре Ю. А. Токарчук о подходах к сюжетно-ролевой игре",
+    "url": "https://psyjournals.ru/journals/chp/archive/2022_n3/Tokarchuk",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "программа курса «Организация образовательного процесса в ДОУ по ФГОС ДО»",
+    "url": "https://fgos.pro/kursy/sovremennye-podhody-k-soderzhaniyu-i-organizatsii-obrazovatelnogo-protsessa-v-usloviyah-realizatsii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/14Kba4VsPjVLZYWkW9DX_90sFbxIBBI-Y",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "039b8800e2cbfd4445eb255723762c7c826df0ec595087002ea32aa13994a391"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по русскому языку для 1–4 классов",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_russkij-yazyk_1-4.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "объёмная лента из методической разработки Ксении Нечаевой",
+    "url": "https://urok.1sept.ru/publication/205889",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "«Организация обучения в начальной школе по обновленному ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/organizatsiya-obrazovatelnogo-protsessa-v-sootvetstvii-s-obnovlennym-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

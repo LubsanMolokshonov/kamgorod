@@ -1,0 +1,21 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "Статья.md",
+    "url": "https://drive.google.com/drive/folders/1aUFoRDyYfTfvv1qbAnPqixrS4IKM99-u",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "d36b6aac05ca5dd4c6bbf2587d085615d66c060deb1b2f9082ea4d201679af0b"
+  },
+  {
+    "id": "LINK-01",
+    "document": "рекомендациях EEF по профессиональному развитию",
+    "url": "https://d2tic4wvo1iusb.cloudfront.net/production/eef-guidance-reports/effective-professional-development/EEF-Effective-PD-Recommendations-Poster.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Повышение квалификации классного руководителя по ФГОС»",
+    "url": "https://fgos.pro/kursy/deyatelnost-klassnogo-rukovoditelya-v-oblasti-vospitaniya-obuchayuschihsya-v-sootvetstvii-s-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

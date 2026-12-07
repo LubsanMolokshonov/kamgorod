@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1qESVIJ-ZJLnDbmDP0VntiTnPgt9ixrcS",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "feabaf411f1240e8f1b2775c1334eabcff6598a162a5fb911501295e27cfc117"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по биологии, издание 2025 года",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/06/16_frp_biologiya_5-9-klassy_baza_23062025_itog-na-sajt.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Формирование естественно-научной грамотности школьников»",
+    "url": "https://fgos.pro/kursy/obespechenie-tehnologicheskogo-suvereniteta-rossiyskoy-federatsii-formirovanie-i-razvitie-estestvennonauchnoy-gramotnost/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "OpenStax Biology 2e, раздел «Leaves»",
+    "url": "https://openstax.org/books/biology-2e/pages/30-4-leaves",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

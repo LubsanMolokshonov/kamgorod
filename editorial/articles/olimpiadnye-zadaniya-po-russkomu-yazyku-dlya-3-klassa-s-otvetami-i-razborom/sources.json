@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1PblpFKbNhz2-77lzlKDQWRxFqnwealFa",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "9183fbd6cfce3441246cb568c85b754be60ab937f20241345e303ffe308262e6"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по русскому языку",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_russkij-yazyk_1-4.pdf",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "онлайн-тест «Части речи в русском языке» для 3 класса",
+    "url": "https://fgos.pro/olimpiady/chasti-rechi-v-russkom-yazyke-2/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "курс «Организация обучения в начальной школе по обновленному ФГОС НОО»",
+    "url": "https://fgos.pro/kursy/organizatsiya-obrazovatelnogo-protsessa-v-sootvetstvii-s-obnovlennym-fgos-noo/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

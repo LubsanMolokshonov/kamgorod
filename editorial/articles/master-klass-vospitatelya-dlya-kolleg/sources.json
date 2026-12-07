@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/19kttB6bRw_270jhsa6zNykUDWbEG8s76",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "7556f9d55353c8222ed3c4b934bd0182fc4586cd9d1d78c83c3d56b9539af9fb"
+  },
+  {
+    "id": "LINK-01",
+    "document": "руководством EEF о развитии педагогов, раздел о показе, репетиции и обратной связи, с. 22",
+    "url": "https://d2tic4wvo1iusb.cloudfront.net/production/eef-guidance-reports/effective-professional-development/EEF-Effective-Professional-Development-Guidance-Report.pdf#page=22",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "«Организация образовательного процесса в ДОУ по ФГОС ДО»",
+    "url": "https://fgos.pro/kursy/sovremennye-podhody-k-soderzhaniyu-i-organizatsii-obrazovatelnogo-protsessa-v-usloviyah-realizatsii-fgos-do/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "конкурсов для педагогов",
+    "url": "https://fgos.pro/konkursy/metodika/pedagogi/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]

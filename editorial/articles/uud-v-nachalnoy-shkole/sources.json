@@ -1,0 +1,27 @@
+[
+  {
+    "id": "DRIVE-ARTICLE",
+    "document": "final.md",
+    "url": "https://drive.google.com/drive/folders/1h1I9FqZUh0nFO7bT0AxUFwi_xadedp-l",
+    "scope": "Переданный авторский исходник для переноса",
+    "sha256": "95138e6e63f5a68bb3297b2cff2702c8c6b39db06d2cbebe65b73fee5d00614c"
+  },
+  {
+    "id": "LINK-01",
+    "document": "федеральной рабочей программе по математике",
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_matematika_1-4.pdf#page=19",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-02",
+    "document": "курс ФГОС ПРО о личностных и метапредметных результатах в начальной школе",
+    "url": "https://fgos.pro/kursy/formirovanie-lichnostnyh-i-metapredmetnyh-rezultatov-u-obuchayuschihsya-v-sootvetstvii-s-trebovaniyami-obnovlennogo-fgos/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  },
+  {
+    "id": "LINK-03",
+    "document": "генератор учебных материалов ФГОС ПРО",
+    "url": "https://fgos.pro/material-generator/",
+    "scope": "Ссылка, приведённая в оригинальном тексте"
+  }
+]
