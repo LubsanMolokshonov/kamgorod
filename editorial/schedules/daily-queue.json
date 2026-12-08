@@ -993,7 +993,7 @@
         {
             "manifest": "editorial\/articles\/kak-podgotovit-metodicheskuyu-razrabotku-k-konkursu\/metadata.json",
             "publish_at": "2027-02-23T09:00:00+03:00",
-            "approved_sha256": "a2adc7ca6d0352066b2c9ab838840ed2d19e7585f73d849945a028c099039bd6",
+            "approved_sha256": "a26d17bbc358b558b5a1fcc98e59c3f25e5092607a9ec082f466083c0a4ccfa3",
             "inline_assets_sha256": []
         },
         {
@@ -1005,7 +1005,7 @@
         {
             "manifest": "editorial\/articles\/tehnologicheskaya-karta-i-konspekt-uroka-otlichiya\/metadata.json",
             "publish_at": "2027-02-25T09:00:00+03:00",
-            "approved_sha256": "0f6d6a04cae5c9112c227d2cad05938dc43f67d731eadaac2f2f92fe87ee028e",
+            "approved_sha256": "f7fa517cc5e38c3c39fc040385fa403319f6e766da2d90b0205027a4fd56a0ef",
             "inline_assets_sha256": []
         }
     ],
