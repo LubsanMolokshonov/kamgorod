@@ -1,4 +1,4 @@
-# fgos.pro: постоянная очередь блога, ежедневно в 09:00 Europe/Moscow по ISO8601.
+# fgos.pro: постоянная очередь блога, слоты 09:00, 13:00 и 19:00 Asia/Tomsk по ISO8601.
 # Установка на host: /etc/cron.d/fgos-blog-daily-queue, root:root 0644.
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

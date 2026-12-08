@@ -3,6 +3,9 @@
 if (php_sapi_name() !== 'cli') { http_response_code(403); die('CLI only'); }
 require_once __DIR__ . '/blog-schedule.php';
 
+const BLOG_QUEUE_TIMEZONE = 'Asia/Tomsk';
+const BLOG_QUEUE_PUBLISH_TIMES = ['09:00', '13:00', '19:00'];
+
 function blogQueueDate($value): DateTimeImmutable {
     if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/D', $value)) {
         throw new InvalidArgumentException('Дата очереди должна содержать UTC offset.');
@@ -14,16 +17,22 @@ function blogQueueDate($value): DateTimeImmutable {
     return $date;
 }
 
-/** Один календарный день на статью, общий хвост учитывает прежние расписания. */
+/** Ближайшее время выпуска после текущего момента и хвоста всех расписаний. */
 function blogQueueNextDate(array $dates, DateTimeImmutable $now): DateTimeImmutable {
-    $tz = new DateTimeZone('Europe/Moscow');
-    $slot = $now->setTimezone($tz)->setTime(9, 0, 0);
-    if ($slot <= $now) { $slot = $slot->modify('+1 day'); }
+    $latest = $now;
     foreach ($dates as $date) {
-        $after = $date->setTimezone($tz)->modify('+1 day')->setTime(9, 0, 0);
-        if ($after > $slot) { $slot = $after; }
+        if ($date > $latest) {
+            $latest = $date;
+        }
     }
-    return $slot;
+    $day = $latest->setTimezone(new DateTimeZone(BLOG_QUEUE_TIMEZONE));
+    foreach (BLOG_QUEUE_PUBLISH_TIMES as $time) {
+        $slot = $day->modify($time);
+        if ($slot > $latest) {
+            return $slot;
+        }
+    }
+    return $day->modify('+1 day')->modify(BLOG_QUEUE_PUBLISH_TIMES[0]);
 }
 
 function blogQueueInlineAssets(string $root, array $package): array {
@@ -81,8 +90,11 @@ function blogQueueAppend(string $root, string $manifest, DateTimeImmutable $now,
             }
         }
         $dates = []; $existing = null;
-        $data = ['version' => 1, 'timezone' => 'Europe/Moscow', 'publish_time' => '09:00',
-            'approval' => 'Готовые комплекты добавляются по поручению пользователя от 16.10.2026.', 'entries' => []];
+        $data = [
+            'version' => 1,
+            'approval' => 'Готовые комплекты добавляются по поручению пользователя от 16.10.2026.',
+            'entries' => [],
+        ];
         foreach (glob($scheduleRoot . '/*.json') as $file) {
             if (is_link($file)) { throw new RuntimeException('Расписание не должно быть символической ссылкой.'); }
             $schedule = json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
@@ -110,6 +122,9 @@ function blogQueueAppend(string $root, string $manifest, DateTimeImmutable $now,
         if ($existing !== null) { return $existing; }
         if (count($data['entries']) >= 1000) { throw new RuntimeException('Очередь достигла 1000 записей; требуется архивирование.'); }
         $when = blogQueueNextDate($dates, $now)->format(DATE_ATOM);
+        $data['timezone'] = BLOG_QUEUE_TIMEZONE;
+        $data['publish_times'] = BLOG_QUEUE_PUBLISH_TIMES;
+        unset($data['publish_time']);
         $data['entries'][] = ['manifest' => $manifest, 'publish_at' => $when,
             'approved_sha256' => $package['sha256'], 'inline_assets_sha256' => $assets];
         $data['updated_at'] = $now->format(DATE_ATOM);

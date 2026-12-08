@@ -1,7 +1,11 @@
 {
     "version": 1,
-    "timezone": "Europe\/Moscow",
-    "publish_time": "09:00",
+    "timezone": "Asia\/Tomsk",
+    "publish_times": [
+        "09:00",
+        "13:00",
+        "19:00"
+    ],
     "approval": "Готовые комплекты добавляются по поручению пользователя от 16.10.2026.",
     "entries": [
         {
@@ -173,7 +177,7 @@
         },
         {
             "manifest": "editorial\/articles\/vnutrishkolnyy-kontrol\/metadata.json",
-            "publish_at": "2026-12-11T09:00:00+03:00",
+            "publish_at": "2026-12-10T19:00:00+07:00",
             "approved_sha256": "4c03623433261224ae44bb40c4ce4259a2e98b7b4b5850212fd0e8459f43f3de",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/vnutrishkolnyy-kontrol\/01-cover.png": "3db5cbcc771e3275fb0ce6e25310af255f9dd7686edb0b3c817d338a8c724b9f",
@@ -184,7 +188,7 @@
         },
         {
             "manifest": "editorial\/articles\/postroenie-chertezha-v-sapr-na-uroke-tekhnologii-v-8-klasse\/metadata.json",
-            "publish_at": "2026-12-12T09:00:00+03:00",
+            "publish_at": "2026-12-11T09:00:00+07:00",
             "approved_sha256": "7401b728cfb661614ba5106c10422c84095c2707315daa070c3f14ae50c1fb5f",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/postroenie-chertezha-v-sapr-na-uroke-tekhnologii-v-8-klasse\/01-plate-dimensions.png": "c08f6f52c336e24f607c31e4b0f2f190d29b75567095ade53cfd6ce6d9695786",
@@ -195,7 +199,7 @@
         },
         {
             "manifest": "editorial\/articles\/frazovyy-konstruktor-dlya-doshkolnikov\/metadata.json",
-            "publish_at": "2026-12-13T09:00:00+03:00",
+            "publish_at": "2026-12-11T13:00:00+07:00",
             "approved_sha256": "df332ceb91feb017df329192091c7ec92d2d1bcba4a731e0a04a6697679d6893",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/frazovyy-konstruktor-dlya-doshkolnikov\/01-phrase.png": "cc48678bc599e44ce70e2f9c7fc45f6c168a31882b28d01cc3c92e15b44b51b2",
@@ -206,7 +210,7 @@
         },
         {
             "manifest": "editorial\/articles\/issledovatelskaya-deyatelnost-shkolnikov\/metadata.json",
-            "publish_at": "2026-12-14T09:00:00+03:00",
+            "publish_at": "2026-12-11T19:00:00+07:00",
             "approved_sha256": "ae12d6c04f7bcce50f670219b2ed81e49cd35f083f9a3f520f99e9c03d483e0e",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/issledovatelskaya-deyatelnost-shkolnikov\/01-cover.png": "861c8c470ee66cf5016de2de16fb786eec2d0cd35260b00da4077064e301f75b",
@@ -218,7 +222,7 @@
         },
         {
             "manifest": "editorial\/articles\/integrirovannyy-urok\/metadata.json",
-            "publish_at": "2026-12-15T09:00:00+03:00",
+            "publish_at": "2026-12-12T09:00:00+07:00",
             "approved_sha256": "8cbb8673df243b96caf7e610e4bd1457eacd2b53ac55d3daf1e01a7585c33de2",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/integrirovannyy-urok\/01-weather-map.png": "2259ae70fe79432d42fa540d3a21e771d7735784422db0ff2bb4ba73b0f5d7a8",
@@ -229,7 +233,7 @@
         },
         {
             "manifest": "editorial\/articles\/ugolok-eksperimentirovaniya-v-detskom-sadu\/metadata.json",
-            "publish_at": "2026-12-16T09:00:00+03:00",
+            "publish_at": "2026-12-12T13:00:00+07:00",
             "approved_sha256": "83e562b72aacf78226cc72e244e45f95d9750e3cc717454b88d604f5424f2d89",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/ugolok-eksperimentirovaniya-v-detskom-sadu\/01-cover.png": "dad317536d2ec543c2011f0910a32e885944d75d55c7f66222a6be87189d7db5",
@@ -240,7 +244,7 @@
         },
         {
             "manifest": "editorial\/articles\/proekt-po-khimii-v-9-klasse\/metadata.json",
-            "publish_at": "2026-12-17T09:00:00+03:00",
+            "publish_at": "2026-12-12T19:00:00+07:00",
             "approved_sha256": "a653a008981a4cb7975e0697e8474004248030cf64a97984037bb985606c0ee9",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/proekt-po-khimii-v-9-klasse\/01-evidence-paths.png": "c57e30ac6428619d2afa831764611424b0cf544192f750532f41e125285f2eb5",
@@ -251,7 +255,7 @@
         },
         {
             "manifest": "editorial\/articles\/konsultatsiya-logopeda-dlya-roditeley-v-detskom-sadu\/metadata.json",
-            "publish_at": "2026-12-18T09:00:00+03:00",
+            "publish_at": "2026-12-13T09:00:00+07:00",
             "approved_sha256": "9c800e887bd8f8470841841e00ef2dc880fb206ec26521ab66228651f62c034a",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/konsultatsiya-logopeda-dlya-roditeley-v-detskom-sadu\/01-cover.png": "b907dd98968b3d31d9ff25b152ed83ecaaec6f528e773c5fc23ec96ed52c8762",
@@ -262,7 +266,7 @@
         },
         {
             "manifest": "editorial\/articles\/chtenie-vo-vtoroy-mladshey-gruppe\/metadata.json",
-            "publish_at": "2026-12-19T09:00:00+03:00",
+            "publish_at": "2026-12-13T13:00:00+07:00",
             "approved_sha256": "15be588755d84b96d93dbf1a18a8c544d10caaf417f2bfdb03f6544f3aaecfb1",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/chtenie-vo-vtoroy-mladshey-gruppe\/01-story-changes.png": "654f1cb59b17aa5465f01a3d207068f2f82e3059cb44c2f8a22095233705be15",
@@ -273,7 +277,7 @@
         },
         {
             "manifest": "editorial\/articles\/teatralizovannaya-deyatelnost-v-sredney-gruppe\/metadata.json",
-            "publish_at": "2026-12-20T09:00:00+03:00",
+            "publish_at": "2026-12-13T19:00:00+07:00",
             "approved_sha256": "fc7f8ccc103f62562fd0dfb4935c09f7618ae367c1a68110707abeaa93a96812",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/teatralizovannaya-deyatelnost-v-sredney-gruppe\/01-cover.png": "3eea8ee03efb4dd5dd61fffd2fa138288cfc0499404d6977bfadd3499acc5e65",
@@ -284,7 +288,7 @@
         },
         {
             "manifest": "editorial\/articles\/reversivnoe-nastavnichestvo-v-shkole\/metadata.json",
-            "publish_at": "2026-12-21T09:00:00+03:00",
+            "publish_at": "2026-12-14T09:00:00+07:00",
             "approved_sha256": "6a826acec0f0c714a142570ba9987cb1df90cec228d8edff29bdb77c57e1d29e",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/reversivnoe-nastavnichestvo-v-shkole\/01-reciprocal-work.png": "84167951fb9c6aabae24f951948088728783c8b125036f546717206057356f40",
@@ -295,7 +299,7 @@
         },
         {
             "manifest": "editorial\/articles\/samoanaliz-otkrytogo-uroka-po-fgos\/metadata.json",
-            "publish_at": "2026-12-22T09:00:00+03:00",
+            "publish_at": "2026-12-14T13:00:00+07:00",
             "approved_sha256": "905048f8ce7775d156f5596ddb383ee6b2ede1de70d7019aa48d80cdbb408f2f",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/samoanaliz-otkrytogo-uroka-po-fgos\/01-cover.png": "197bab93a911ec4ff381bb95cd92520ba34f5002ca1412eeba440eeab7bbfab4",
@@ -306,7 +310,7 @@
         },
         {
             "manifest": "editorial\/articles\/matematicheskaya-gramotnost-v-6-klasse\/metadata.json",
-            "publish_at": "2026-12-23T09:00:00+03:00",
+            "publish_at": "2026-12-14T19:00:00+07:00",
             "approved_sha256": "8c78154628d9a7ce1488056bc8dbafaaf9334029193a6f15a565754d0d7ee742",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/matematicheskaya-gramotnost-v-6-klasse\/01-three-criteria.png": "b1d175a205f91d649b798d2c81fa6bde29931eb913a8cffafd4454291171601c",
@@ -317,7 +321,7 @@
         },
         {
             "manifest": "editorial\/articles\/sredstva-vyrazitelnosti-vo-2-klasse\/metadata.json",
-            "publish_at": "2026-12-24T09:00:00+03:00",
+            "publish_at": "2026-12-15T09:00:00+07:00",
             "approved_sha256": "ddc91277e9d2f6b6634c24c814abd240b3f1ab1df831050766e1781fdce16728",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/sredstva-vyrazitelnosti-vo-2-klasse\/01-cover.png": "9e6790989fe7b3dd5661f780967e362e2761ea216584ef02fb79ccda5918a445",
@@ -328,7 +332,7 @@
         },
         {
             "manifest": "editorial\/articles\/didakticheskie-igry-po-matematike-v-podgotovitelnoy-gruppe\/metadata.json",
-            "publish_at": "2026-12-25T09:00:00+03:00",
+            "publish_at": "2026-12-15T13:00:00+07:00",
             "approved_sha256": "187b0019fd4ed836c30e4e9e1640b02e6a6f10a7edae7cd9c3b13689d41e5a30",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/didakticheskie-igry-po-matematike-v-podgotovitelnoy-gruppe\/01-same-quantity.png": "010143bd36b4c645ddd371ea780f30a412a8ee93208008bba9b1f310d0d1cd47",
@@ -339,7 +343,7 @@
         },
         {
             "manifest": "editorial\/articles\/rukovoditel-shmo-klassnykh-rukovoditeley\/metadata.json",
-            "publish_at": "2026-12-26T09:00:00+03:00",
+            "publish_at": "2026-12-15T19:00:00+07:00",
             "approved_sha256": "c2492e14910b2aaf3d7e4c38f195bee76276c436b55f7067ed563485eec042be",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/rukovoditel-shmo-klassnykh-rukovoditeley\/01-cover.png": "e750df96d3500a5b47c53b614dac95c3bfec35177b37fde7d55c511d87d173b9",
@@ -350,7 +354,7 @@
         },
         {
             "manifest": "editorial\/articles\/figury-iz-schetnykh-palochek\/metadata.json",
-            "publish_at": "2026-12-27T09:00:00+03:00",
+            "publish_at": "2026-12-16T09:00:00+07:00",
             "approved_sha256": "67d0be70c6260d7013efd9908b8f8acf4d820337b9234a0f0a468c169dee8bdb",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/figury-iz-schetnykh-palochek\/01-shared-side.png": "4690e19813b779500d595e7447d467fca07f0a150ca9a611feb3d68b45dce1bb",
@@ -361,7 +365,7 @@
         },
         {
             "manifest": "editorial\/articles\/metapredmetnye-rezultaty-v-nachalnoy-shkole\/metadata.json",
-            "publish_at": "2026-12-28T09:00:00+03:00",
+            "publish_at": "2026-12-16T13:00:00+07:00",
             "approved_sha256": "54b241b902cbb99f17c5cdaa8d1620c78a675e8824bcff9d0a933c0c4becddde",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/metapredmetnye-rezultaty-v-nachalnoy-shkole\/01-cover.png": "e9b943d2ab2160dc87c383ae750b20dfba707b97619493467644a330aba0346a",
@@ -372,7 +376,7 @@
         },
         {
             "manifest": "editorial\/articles\/kubik-bluma-dlya-doshkolnikov\/metadata.json",
-            "publish_at": "2026-12-29T09:00:00+03:00",
+            "publish_at": "2026-12-16T19:00:00+07:00",
             "approved_sha256": "6fb9bfe24d7cea7cb7e93bdcb98c508f269e0e67387016ab3b408ad5101bce45",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/kubik-bluma-dlya-doshkolnikov\/01-story-cube.png": "cbc60e0f4ef6a1a5218900d8e8b02bdb950b7882d3396d7bbd29be4efb842f48",
@@ -383,7 +387,7 @@
         },
         {
             "manifest": "editorial\/articles\/pedagogicheskoe-kredo-vospitatelya-dlya-professionalnogo-konkursa\/metadata.json",
-            "publish_at": "2026-12-30T09:00:00+03:00",
+            "publish_at": "2026-12-17T09:00:00+07:00",
             "approved_sha256": "23b37fd7688d1bb3b9178040db9fa41b28c50f3a66683168e6a458de68afb7d8",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/pedagogicheskoe-kredo-vospitatelya-dlya-professionalnogo-konkursa\/01-cover.png": "dac7522ea3bb6d1d551c0457c51206a1dfd95178f89c13e99d9a644d516b6a8d",
@@ -394,7 +398,7 @@
         },
         {
             "manifest": "editorial\/articles\/protokol-roditelskogo-sobraniya-v-7-klasse\/metadata.json",
-            "publish_at": "2026-12-31T09:00:00+03:00",
+            "publish_at": "2026-12-17T13:00:00+07:00",
             "approved_sha256": "1e9edf5c6a0276484f7be2f60dfd88bc4655b1922dd1e8cdd4909ffb87878618",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/protokol-roditelskogo-sobraniya-v-7-klasse\/01-action-record.png": "e38808e39ab2152490cf1461fbe47e84308959738fc02059a59f8db612ac44b6",
@@ -405,7 +409,7 @@
         },
         {
             "manifest": "editorial\/articles\/ikt-v-rabote-pedagoga\/metadata.json",
-            "publish_at": "2027-01-01T09:00:00+03:00",
+            "publish_at": "2026-12-17T19:00:00+07:00",
             "approved_sha256": "22100e1f13c50bd2f977b36ecf424076d8fd7b9821d7a89e32b8308d0b54b571",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/ikt-v-rabote-pedagoga\/01-cover.png": "3da8583b349a603aaa1279e5aa298173f15127d5bcf98085f26066f85e0c38d6",
@@ -418,7 +422,7 @@
         },
         {
             "manifest": "editorial\/articles\/pravila-povedeniya-v-klasse\/metadata.json",
-            "publish_at": "2027-01-02T09:00:00+03:00",
+            "publish_at": "2026-12-18T09:00:00+07:00",
             "approved_sha256": "984a1ed652645d66d1139b6a01b44db04afd32f045ce5061cfc68c595a135a91",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/pravila-povedeniya-v-klasse\/01-working-agreement.png": "509accec81fe9ec2a059d0b058222dcc85ebca3af6fae67b173d83f04e68ed53",
@@ -429,7 +433,7 @@
         },
         {
             "manifest": "editorial\/articles\/nedelya-nachalnykh-klassov\/metadata.json",
-            "publish_at": "2027-01-03T09:00:00+03:00",
+            "publish_at": "2026-12-18T13:00:00+07:00",
             "approved_sha256": "4f00197795bb36c60184ed5410e827d6ea3f59a1230081a98240155b35a21bb4",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/nedelya-nachalnykh-klassov\/01-cover.png": "519db13597921b0e74db05319be2aa9ae5676d0fdd157d01774c98f211e1a87b",
@@ -441,7 +445,7 @@
         },
         {
             "manifest": "editorial\/articles\/mediatsentr-v-shkole\/metadata.json",
-            "publish_at": "2027-01-04T09:00:00+03:00",
+            "publish_at": "2026-12-18T19:00:00+07:00",
             "approved_sha256": "00fbc5cb8ee7d7812762e8755921d932ce8524bfb232a724de93dc520f626887",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/mediatsentr-v-shkole\/01-first-issue.png": "f92ca572f9d05ce79511eb544133f9bdbbc536aac38fddfe4d6fea36ce74df67",
@@ -452,7 +456,7 @@
         },
         {
             "manifest": "editorial\/articles\/tekhnika-bezopasnosti-na-uroke-tekhnologii\/metadata.json",
-            "publish_at": "2027-01-05T09:00:00+03:00",
+            "publish_at": "2026-12-19T09:00:00+07:00",
             "approved_sha256": "bf762e789938d37d64b8c17ea82268c04ad5bb35b5c1701afbfaec5dbab3e1d2",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/tekhnika-bezopasnosti-na-uroke-tekhnologii\/01-cover.png": "29f303639a7ba256a25b33f99ebb38275c94b1397d50cd7c66f10b8b5cb0f2f3",
@@ -464,7 +468,7 @@
         },
         {
             "manifest": "editorial\/articles\/master-klass-dlya-roditeley-v-detskom-sadu\/metadata.json",
-            "publish_at": "2027-01-06T09:00:00+03:00",
+            "publish_at": "2026-12-19T13:00:00+07:00",
             "approved_sha256": "d293c30c010fec5c05745ff8a8d2c28292201864b1be1f2d9ea3125c2b74b471",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/master-klass-dlya-roditeley-v-detskom-sadu\/01-cover.png": "f7a073a277adc466ba2b8de62e9b6648341670ed5ba239e91d47386b3c1421ef",
@@ -475,7 +479,7 @@
         },
         {
             "manifest": "editorial\/articles\/kriterialnoe-otsenivanie\/metadata.json",
-            "publish_at": "2027-01-07T09:00:00+03:00",
+            "publish_at": "2026-12-19T19:00:00+07:00",
             "approved_sha256": "da9a5e4736c22bcf092a7d95c6ebfa97c43e92b8d8ad6e1d5891e8360cac4069",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/kriterialnoe-otsenivanie\/01-cover.png": "aa7e96ccc1e23c986d68025dcc3a7e59e95e1346279d3736597ca0e68aa0fff9",
@@ -487,7 +491,7 @@
         },
         {
             "manifest": "editorial\/articles\/rabochaya-programma-orlyata-rossii\/metadata.json",
-            "publish_at": "2027-01-08T09:00:00+03:00",
+            "publish_at": "2026-12-20T09:00:00+07:00",
             "approved_sha256": "5559c933784cbcfd0e3b9d68d62c14db1333f3e380a8cd4c6dc04796e5fd4b13",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/rabochaya-programma-orlyata-rossii\/01-cover.png": "b504ab2c10d7b9fae159a3971123380adc987d757e261637751e55478ee0245c",
@@ -499,7 +503,7 @@
         },
         {
             "manifest": "editorial\/articles\/proekt-po-tekhnologii-v-7-klasse\/metadata.json",
-            "publish_at": "2027-01-09T09:00:00+03:00",
+            "publish_at": "2026-12-20T13:00:00+07:00",
             "approved_sha256": "93c3c541c8e47a3b7993ac247e2b13b1a080d326c711ae3c58e95ac047b37020",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/proekt-po-tekhnologii-v-7-klasse\/01-cover.png": "60bcf55fbd463992526fdcd1136d7b92767fc5ae6a0314fba96fde619b19eaac",
@@ -512,7 +516,7 @@
         },
         {
             "manifest": "editorial\/articles\/utrenniy-krug-v-starshey-gruppe\/metadata.json",
-            "publish_at": "2027-01-10T09:00:00+03:00",
+            "publish_at": "2026-12-20T19:00:00+07:00",
             "approved_sha256": "f9fc28f3583c50d3289b5fde1dbe69f6dd8549c05fa1b9800fec5729e08113ba",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/utrenniy-krug-v-starshey-gruppe\/01-books-place-plan.png": "12ba07f39fe242b30ea9323f9bc8acb64a871393dae921adf63891e863257d63",
@@ -523,7 +527,7 @@
         },
         {
             "manifest": "editorial\/articles\/kak-obyasnit-detyam-prava-rebenka\/metadata.json",
-            "publish_at": "2027-01-11T09:00:00+03:00",
+            "publish_at": "2026-12-21T09:00:00+07:00",
             "approved_sha256": "587a298e3bfc8c1666fd58249323c3a7079ccaa613c361cb8b5895d4afd37074",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/kak-obyasnit-detyam-prava-rebenka\/01-learning-next-step.png": "961fe38f135ee31fedb7ae855659dbf9b6910b00d8f35a03009e4d521ce8d74e",
@@ -534,7 +538,7 @@
         },
         {
             "manifest": "editorial\/articles\/proekt-krasnaya-kniga-vo-2-klasse\/metadata.json",
-            "publish_at": "2027-01-12T09:00:00+03:00",
+            "publish_at": "2026-12-21T13:00:00+07:00",
             "approved_sha256": "f16ad9b169b72d9c3de197c20e22e1894c07fe0528b2cf03f9eba83b2f32acb2",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/proekt-krasnaya-kniga-vo-2-klasse\/01-cover.png": "4d03fa1df6b53cd3d25f7195125de4e1dcfd996aa0e4dcbb880db262fefa5394",
@@ -545,7 +549,7 @@
         },
         {
             "manifest": "editorial\/articles\/kollektivnoe-tvorcheskoe-delo\/metadata.json",
-            "publish_at": "2027-01-13T09:00:00+03:00",
+            "publish_at": "2026-12-21T19:00:00+07:00",
             "approved_sha256": "66f3c78828a29ce88ffaf161ecfd8494a837d1a36aa476abf1ff4c6b3e579ca5",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/kollektivnoe-tvorcheskoe-delo\/01-cover.png": "c3c4736a87e3a7d37ba96f7d1f3db949370ceef423cbe4fdc5e35bafbebc0837",
@@ -556,7 +560,7 @@
         },
         {
             "manifest": "editorial\/articles\/klassnye-chasy-vo-2-klasse\/metadata.json",
-            "publish_at": "2027-01-14T09:00:00+03:00",
+            "publish_at": "2026-12-22T09:00:00+07:00",
             "approved_sha256": "1f3045a72b78aa7c6a08fcdbbce6ff0a4faf2cd0ccc3105d0543834354b326da",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/klassnye-chasy-vo-2-klasse\/01-shared-poster.png": "588eddc29ac3d1a1b37cd2d2c9b0ca2a8920789f22c642cdc5925d8c918ee91a",
@@ -567,7 +571,7 @@
         },
         {
             "manifest": "editorial\/articles\/lichnostno-orientirovannyy-podkhod\/metadata.json",
-            "publish_at": "2027-01-15T09:00:00+03:00",
+            "publish_at": "2026-12-22T13:00:00+07:00",
             "approved_sha256": "ee2e3744af733138ec4edd126399b6f2125cf2b3acec51c0009a816d233c3fb9",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/lichnostno-orientirovannyy-podkhod\/01-cover.png": "9c96fa97100cc2902cf082f175b039a82b517cc209b079112188cfa12ba9c1f0",
@@ -578,7 +582,7 @@
         },
         {
             "manifest": "editorial\/articles\/audirovanie-po-angliyskomu-yazyku-v-5-klasse\/metadata.json",
-            "publish_at": "2027-01-16T09:00:00+03:00",
+            "publish_at": "2026-12-22T19:00:00+07:00",
             "approved_sha256": "790c168dec45fd68f45ee8f542e0c7be875274180dfaa2d69a639b6b8bc427e3",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/audirovanie-po-angliyskomu-yazyku-v-5-klasse\/01-cover.png": "ea61646e73987d806ec34f497721e256eab3c29fb663170ff093bfad8603888f",
@@ -589,7 +593,7 @@
         },
         {
             "manifest": "editorial\/articles\/didakticheskaya-igra-v-mladshey-gruppe\/metadata.json",
-            "publish_at": "2027-01-17T09:00:00+03:00",
+            "publish_at": "2026-12-23T09:00:00+07:00",
             "approved_sha256": "710c8f6417959110df32709bb56b9756adf900911961c48a2a9c2fdbd93b0bc4",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/didakticheskaya-igra-v-mladshey-gruppe\/01-two-color-materials.png": "2a9d85d939480d144507e66b2e9ef7b9663f0247eab29f76357c2bbd69c0897c",
@@ -600,7 +604,7 @@
         },
         {
             "manifest": "editorial\/articles\/master-klass-vospitatelya-dlya-kolleg\/metadata.json",
-            "publish_at": "2027-01-18T09:00:00+03:00",
+            "publish_at": "2026-12-23T13:00:00+07:00",
             "approved_sha256": "eaab62b0cb722c7ac48b3119577666a4dae69d9456061967b01f42c629252716",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/master-klass-vospitatelya-dlya-kolleg\/01-cover.png": "337e23c6f3453376d2562d1ac2d4c714ef10c3a548c51ecf05197e852e0a3eb8",
@@ -611,7 +615,7 @@
         },
         {
             "manifest": "editorial\/articles\/smyslovoe-chtenie-vo-2-klasse\/metadata.json",
-            "publish_at": "2027-01-19T09:00:00+03:00",
+            "publish_at": "2026-12-23T19:00:00+07:00",
             "approved_sha256": "904d854fab0286bcf377e53578139e50514a5efeab45e6add2d9ed814949e4fa",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/smyslovoe-chtenie-vo-2-klasse\/01-cover.png": "5173cbd954481b36acdce9efe2ac5829501521db863dd10784f8f58431734860",
@@ -622,7 +626,7 @@
         },
         {
             "manifest": "editorial\/articles\/literaturnaya-gostinaya-v-shkole\/metadata.json",
-            "publish_at": "2027-01-20T09:00:00+03:00",
+            "publish_at": "2026-12-24T09:00:00+07:00",
             "approved_sha256": "f489f151b1afda47611eae7ffba8cac811810c4e96865b7a025873c6fac610e3",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/literaturnaya-gostinaya-v-shkole\/01-meeting-rhythm.png": "f839ba225556a9b150833999d5e67d58b87a8bd1b0983ab7df6e0e4ab3b7fceb",
@@ -633,7 +637,7 @@
         },
         {
             "manifest": "editorial\/articles\/rechevye-razminki-dlya-literaturnogo-chteniya-vo-2-klasse\/metadata.json",
-            "publish_at": "2027-01-21T09:00:00+03:00",
+            "publish_at": "2026-12-24T13:00:00+07:00",
             "approved_sha256": "02f37e3c14358f6ed7fb9b5798061a311c4aa05eec62ab47ae29a8b259a098c3",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/rechevye-razminki-dlya-literaturnogo-chteniya-vo-2-klasse\/01-cover.png": "d2a87a83e1fefaa0f662448268f3158e9b2318e7d305290fec5ce2dea00b13ee",
@@ -644,7 +648,7 @@
         },
         {
             "manifest": "editorial\/articles\/laboratornaya-rabota-po-biologii-v-5-klasse\/metadata.json",
-            "publish_at": "2027-01-22T09:00:00+03:00",
+            "publish_at": "2026-12-24T19:00:00+07:00",
             "approved_sha256": "14d49557bd20adaa739dbabb31e571bc2308df27d14bf08b190c1cca25345ee9",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/laboratornaya-rabota-po-biologii-v-5-klasse\/01-leaf-parts.png": "1b02e83a7187e4865e34de5f918b32cc1e8fe792f6c4adff2e253e4521acdddb",
@@ -655,7 +659,7 @@
         },
         {
             "manifest": "editorial\/articles\/palochki-kyuizenera-dlya-doshkolnikov\/metadata.json",
-            "publish_at": "2027-01-23T09:00:00+03:00",
+            "publish_at": "2026-12-25T09:00:00+07:00",
             "approved_sha256": "374727d887084cdebc5a1d07bd57a078bc5bcadd7ebcc8da0f26eaa5c41f9ee7",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/palochki-kyuizenera-dlya-doshkolnikov\/01-cover.png": "0c9efb6544e6910289e7a62ba0a7ba868ead3f38ce5c22e4713d87d44561f0b9",
@@ -666,7 +670,7 @@
         },
         {
             "manifest": "editorial\/articles\/zanyatie-po-matematike-v-sredney-gruppe\/metadata.json",
-            "publish_at": "2027-01-24T09:00:00+03:00",
+            "publish_at": "2026-12-25T13:00:00+07:00",
             "approved_sha256": "183414c83d0d65175cd959143a42f4ce449bbc53ba8e44e511387ddc70eaf777",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/zanyatie-po-matematike-v-sredney-gruppe\/01-cover.png": "93d4f292490b64f86390d7bedfcb2ad06921f5a9091c9ba79cabb0c95f0b784d",
@@ -677,7 +681,7 @@
         },
         {
             "manifest": "editorial\/articles\/konstruirovanie-v-podgotovitelnoy-gruppe\/metadata.json",
-            "publish_at": "2027-01-25T09:00:00+03:00",
+            "publish_at": "2026-12-25T19:00:00+07:00",
             "approved_sha256": "0cbb223d977a7a7d05464a3351c894c149a17f4a3431b50593e7319f9f7ef5bf",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/konstruirovanie-v-podgotovitelnoy-gruppe\/01-test-space.png": "1f943c4fcc53dc644656fc2ef46cff55bb1fb9e855fe07309cf1afe1ea582cf8",
@@ -688,7 +692,7 @@
         },
         {
             "manifest": "editorial\/articles\/uud-v-nachalnoy-shkole\/metadata.json",
-            "publish_at": "2027-01-26T09:00:00+03:00",
+            "publish_at": "2026-12-26T09:00:00+07:00",
             "approved_sha256": "dd532849fe93839d5cde5a57107a7935a23f6b4db26aa5c03412252a9e221827",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/uud-v-nachalnoy-shkole\/01-cover.png": "3d455e383d9adff76b7c3d47c678538ccb284420dd0fc625fb1a2507cf823907",
@@ -699,7 +703,7 @@
         },
         {
             "manifest": "editorial\/articles\/logicheskie-zadachi-dlya-3-klassa\/metadata.json",
-            "publish_at": "2027-01-27T09:00:00+03:00",
+            "publish_at": "2026-12-26T13:00:00+07:00",
             "approved_sha256": "a45e52ac3e8d7d4ae2f2ad034169f793ff34d1d2b38f03fb4cfa907df60f3cb7",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/logicheskie-zadachi-dlya-3-klassa\/01-cover.png": "04a0a5b7f5ca05aa3615a06dd73433a834a48a82f133f13aeb67e0a8dfa0d44d",
@@ -711,7 +715,7 @@
         },
         {
             "manifest": "editorial\/articles\/temy-uchebnykh-proektov-dlya-5-klassa\/metadata.json",
-            "publish_at": "2027-01-28T09:00:00+03:00",
+            "publish_at": "2026-12-26T19:00:00+07:00",
             "approved_sha256": "9e2395b7de60abaa79a3f0a6fec21264a30d4417ae4e2a3215c3a9d77f95d457",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/temy-uchebnykh-proektov-dlya-5-klassa\/01-cover.png": "e6bbbb67697cbcf579c8f20e9773ddbfeb19159279296170c5ba9bad5c24f61d",
@@ -722,7 +726,7 @@
         },
         {
             "manifest": "editorial\/articles\/syuzhetno-rolevaya-igra-v-detskom-sadu\/metadata.json",
-            "publish_at": "2027-01-29T09:00:00+03:00",
+            "publish_at": "2026-12-27T09:00:00+07:00",
             "approved_sha256": "3c15e89b4b74bd5c5babac32826afc0caa878fca336827f85839faeebec32c34",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/syuzhetno-rolevaya-igra-v-detskom-sadu\/01-bus-possibilities.png": "2eb2dc9452bef9d35ebca0f90f1ed85906d44e339c3bb65b74f3481ed793671e",
@@ -733,7 +737,7 @@
         },
         {
             "manifest": "editorial\/articles\/proverochnaya-rabota-po-russkomu-yazyku-v-1-klasse\/metadata.json",
-            "publish_at": "2027-01-30T09:00:00+03:00",
+            "publish_at": "2026-12-27T13:00:00+07:00",
             "approved_sha256": "0b9a324f63a061ffaa543d5bd040647cb88cbcd36d50cc367da461348c33772d",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/proverochnaya-rabota-po-russkomu-yazyku-v-1-klasse\/01-cover.png": "c6c7b4585c9b7f4b6e020f09c73aabd6596ad62c0d1a1b06bd403e70874c1ba0",
@@ -744,7 +748,7 @@
         },
         {
             "manifest": "editorial\/articles\/pravila-raboty-v-pare-na-uroke\/metadata.json",
-            "publish_at": "2027-01-31T09:00:00+03:00",
+            "publish_at": "2026-12-27T19:00:00+07:00",
             "approved_sha256": "de959bfc08c8bf0a00adac3964017219967d7daa8b09c0af3435feeff2399243",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/pravila-raboty-v-pare-na-uroke\/01-roles.png": "6762e8284624ccba4d0a876ec1e2c46054f3109f13de2322360d8a10ea4068f4",
@@ -755,7 +759,7 @@
         },
         {
             "manifest": "editorial\/articles\/chislovye-domiki-v-1-klasse\/metadata.json",
-            "publish_at": "2027-02-01T09:00:00+03:00",
+            "publish_at": "2026-12-28T09:00:00+07:00",
             "approved_sha256": "a46108879cd8131cf781588498fce3f8eff6d05b74b68550126eb7286830e8f1",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/chislovye-domiki-v-1-klasse\/01-cover.png": "f22cc22922f98130a96e57f7f6c875a356f6835407be54b3d37128f307f947d9",
@@ -766,7 +770,7 @@
         },
         {
             "manifest": "editorial\/articles\/tekst-dlya-chteniya-v-1-klasse\/metadata.json",
-            "publish_at": "2027-02-02T09:00:00+03:00",
+            "publish_at": "2026-12-28T13:00:00+07:00",
             "approved_sha256": "04085ea58ad8c32de5c0b11670d8de2936dc0beedd30224272e70a736dd853d2",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/tekst-dlya-chteniya-v-1-klasse\/01-cover.png": "215e563f26041e29cbc1d97193beb2e13de2689a34a727d5505995894970b0fe",
@@ -777,7 +781,7 @@
         },
         {
             "manifest": "editorial\/articles\/tekhnika-chteniya-vo-2-klasse\/metadata.json",
-            "publish_at": "2027-02-03T09:00:00+03:00",
+            "publish_at": "2026-12-28T19:00:00+07:00",
             "approved_sha256": "b4de62a521b819e9b86686294d11a09c32cee1969262fe0af8ebf5b61bc481f5",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/tekhnika-chteniya-vo-2-klasse\/01-cover.png": "0c392c77ae208b1eeb3f99f1982bd6847c84126dc53703732b9615d9e888580b",
@@ -788,7 +792,7 @@
         },
         {
             "manifest": "editorial\/articles\/papka-peredvizhka-dlya-roditeley\/metadata.json",
-            "publish_at": "2027-02-04T09:00:00+03:00",
+            "publish_at": "2026-12-29T09:00:00+07:00",
             "approved_sha256": "8f359959271871361cee92fbae58790e48a84e6e89067cb6c1b3cf6c2fe9a3ef",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/papka-peredvizhka-dlya-roditeley\/01-cover.png": "17686c3d694016e5555ad9e1ad6d0c994ba96f1b44f7a051d2d9962791416eac",
@@ -799,7 +803,7 @@
         },
         {
             "manifest": "editorial\/articles\/konstruirovanie-v-starshey-gruppe\/metadata.json",
-            "publish_at": "2027-02-05T09:00:00+03:00",
+            "publish_at": "2026-12-29T13:00:00+07:00",
             "approved_sha256": "b42388c875d1d19a6cc8789b47708a704fc6b09f3331b6e579f9c936519e1563",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/konstruirovanie-v-starshey-gruppe\/01-cover.png": "2511692fd4d27aeb8a7e53dd09f18ac9e748b1d6d778300ca52cf7da4f8959f7",
@@ -810,7 +814,7 @@
         },
         {
             "manifest": "editorial\/articles\/samostoyatelnaya-rabota-po-matematike-vo-2-klasse\/metadata.json",
-            "publish_at": "2027-02-06T09:00:00+03:00",
+            "publish_at": "2026-12-29T19:00:00+07:00",
             "approved_sha256": "e7495a5d6ac804417c8b2faaceeaab75e6e62fb08b2f1fc89bf6908e5806964c",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/samostoyatelnaya-rabota-po-matematike-vo-2-klasse\/01-cover.png": "2fbff64ece4b9fbd677e82dfc71798616afb722b504afbee0f1c44e4cc357a1b",
@@ -821,7 +825,7 @@
         },
         {
             "manifest": "editorial\/articles\/sotsialno-kommunikativnoe-razvitie-doshkolnikov\/metadata.json",
-            "publish_at": "2027-02-07T09:00:00+03:00",
+            "publish_at": "2026-12-30T09:00:00+07:00",
             "approved_sha256": "fa858f61b0f39fba4c371a0490f1b07735fbf33b3634b5d34f6f9b9318731845",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/sotsialno-kommunikativnoe-razvitie-doshkolnikov\/01-cover.png": "1db52401f42f7f69b529562c88ad7c5ab1665426d8f63832537327ea36f41caa",
@@ -832,7 +836,7 @@
         },
         {
             "manifest": "editorial\/articles\/plan-vospitatelnoy-raboty-shkoly\/metadata.json",
-            "publish_at": "2027-02-08T09:00:00+03:00",
+            "publish_at": "2026-12-30T13:00:00+07:00",
             "approved_sha256": "e41b6b9b36c1524f709b5e39e40294c35d2a216abe6845a8203ff0daef9428f2",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/plan-vospitatelnoy-raboty-shkoly\/01-planning-chain.png": "24a93ed4016b858cf5c181207adca23c0e3a4f14d1afd8a73f0df47b199c0f66",
@@ -843,7 +847,7 @@
         },
         {
             "manifest": "editorial\/articles\/differentsiatsiya-sh-i-s-u-doshkolnikov\/metadata.json",
-            "publish_at": "2027-02-09T09:00:00+03:00",
+            "publish_at": "2026-12-30T19:00:00+07:00",
             "approved_sha256": "24aac14da2f99cc37b85fe58dfa570701b7c6e6621737266f7f50f28c191da29",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/differentsiatsiya-sh-i-s-u-doshkolnikov\/01-cover.png": "5a5ae691be57ad15cae601a25183a55678a865e601bd8f88decb44b1371f32e3",
@@ -854,7 +858,7 @@
         },
         {
             "manifest": "editorial\/articles\/chtenie-na-angliyskom-v-5-klasse\/metadata.json",
-            "publish_at": "2027-02-10T09:00:00+03:00",
+            "publish_at": "2026-12-31T09:00:00+07:00",
             "approved_sha256": "def3b45ae989e882c71c91429bc1bcf14632b2677ff598d1a159e9b0bddd0272",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/chtenie-na-angliyskom-v-5-klasse\/01-cover.png": "385c3bc1e802398ad3b5455724355e8eb5314d23a5888a94b0fd8ff76891a0d7",
@@ -865,7 +869,7 @@
         },
         {
             "manifest": "editorial\/articles\/individualnyy-proekt-v-9-klasse\/metadata.json",
-            "publish_at": "2027-02-11T09:00:00+03:00",
+            "publish_at": "2026-12-31T13:00:00+07:00",
             "approved_sha256": "429209233eb753d355b3df44d881b1c9758527b9f4997d1aa90242b4f19c7954",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/individualnyy-proekt-v-9-klasse\/01-route.png": "84317f01f0cd5189fc1705b02765b5b33d1264becb7ca2d0dc66983e70f4a65e",
@@ -876,7 +880,7 @@
         },
         {
             "manifest": "editorial\/articles\/taksonomiya-bluma\/metadata.json",
-            "publish_at": "2027-02-12T09:00:00+03:00",
+            "publish_at": "2026-12-31T19:00:00+07:00",
             "approved_sha256": "ef8aec582882a1f27674996da962030e800e4083d95a05f2fc332a711c4e06f9",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/taksonomiya-bluma\/01-cover.png": "0d9b8085370d2da9685e396817b81df6d535652afb539dfc352c381b3329d735",
@@ -887,7 +891,7 @@
         },
         {
             "manifest": "editorial\/articles\/teksty-dlya-proverki-chteniya-v-3-klasse-s-voprosami-na-ponimanie\/metadata.json",
-            "publish_at": "2027-02-13T09:00:00+03:00",
+            "publish_at": "2027-01-01T09:00:00+07:00",
             "approved_sha256": "d1fdd1758b4e3cd1a221e44b80a69152007f709a8598a8839decc6b332ee86fe",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/teksty-dlya-proverki-chteniya-v-3-klasse-s-voprosami-na-ponimanie\/01-cover.png": "e242325c0505a221eb9435a34e154c926f3fa09c188fcb5f4a080d94eafe4041",
@@ -898,7 +902,7 @@
         },
         {
             "manifest": "editorial\/articles\/dinamicheskaya-pauza-na-uroke-v-nachalnoy-shkole\/metadata.json",
-            "publish_at": "2027-02-14T09:00:00+03:00",
+            "publish_at": "2027-01-01T13:00:00+07:00",
             "approved_sha256": "b1ac771a4fc14bccb394a19992f820f93f9fc3ed0117eb37370c8998432be909",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/dinamicheskaya-pauza-na-uroke-v-nachalnoy-shkole\/01-cover.png": "71b3fe148485a8e965be4cb3727962f064379f48a203c053c91b597eb461e53b",
@@ -909,7 +913,7 @@
         },
         {
             "manifest": "editorial\/articles\/zadachi-na-vremya-dlya-4-klassa\/metadata.json",
-            "publish_at": "2027-02-15T09:00:00+03:00",
+            "publish_at": "2027-01-01T19:00:00+07:00",
             "approved_sha256": "ccb4be014d886ab8c76cb4d840f78c7d4774f46af6f87a81f42ca56688616228",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/zadachi-na-vremya-dlya-4-klassa\/01-cover.png": "9abfcfbd6a3725b9ef5b9511baf43e72af4d22662f37a14492f059f82fc8ec00",
@@ -920,7 +924,7 @@
         },
         {
             "manifest": "editorial\/articles\/rastitelnaya-kletka-v-6-klasse\/metadata.json",
-            "publish_at": "2027-02-16T09:00:00+03:00",
+            "publish_at": "2027-01-02T09:00:00+07:00",
             "approved_sha256": "baec88a58962ba2d8991654fb83691d7761a44b939d619c2a3fae52ec51e08b4",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/rastitelnaya-kletka-v-6-klasse\/01-cover.png": "c7ad5d1d490fff901bc288995ad7847ecf3392595fbf3adbf6caa7f867b1e452",
@@ -931,7 +935,7 @@
         },
         {
             "manifest": "editorial\/articles\/olimpiadnye-zadaniya-po-russkomu-yazyku-dlya-3-klassa-s-otvetami-i-razborom\/metadata.json",
-            "publish_at": "2027-02-17T09:00:00+03:00",
+            "publish_at": "2027-01-02T13:00:00+07:00",
             "approved_sha256": "569cd5add7f76d899622ca227994c1a20884793999154b2a6b5c107bdb4cb802",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/olimpiadnye-zadaniya-po-russkomu-yazyku-dlya-3-klassa-s-otvetami-i-razborom\/01-cover.png": "fa376f792559fde20576cc51dd4f7b3413f033e419c2ac483521688752f9e51f",
@@ -942,7 +946,7 @@
         },
         {
             "manifest": "editorial\/articles\/interaktivnye-igry-dlya-doshkolnikov\/metadata.json",
-            "publish_at": "2027-02-18T09:00:00+03:00",
+            "publish_at": "2027-01-02T19:00:00+07:00",
             "approved_sha256": "14fd53a586e9bf7db1cad86cc5eda06099e810d3b157a853a998f7c01a62f9b4",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/interaktivnye-igry-dlya-doshkolnikov\/01-cover.png": "7b047fc33cd474107063a8c9b3fc4406e77b6abed671a2379fb291f57038031a",
@@ -953,7 +957,7 @@
         },
         {
             "manifest": "editorial\/articles\/obrazovatelnye-oblasti-v-dou\/metadata.json",
-            "publish_at": "2027-02-19T09:00:00+03:00",
+            "publish_at": "2027-01-03T09:00:00+07:00",
             "approved_sha256": "fb630f5ff13b2cbcd67d98f0c1a6082b12a3de855dece6d54ebc9213b1e77eb9",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/obrazovatelnye-oblasti-v-dou\/01-cover.png": "0233c68067748f06f3800f50d6c969b5a245aa7ea91e1b1cf791dc16abea821b",
@@ -964,7 +968,7 @@
         },
         {
             "manifest": "editorial\/articles\/lenta-zvukov-i-bukv-dlya-1-klassa\/metadata.json",
-            "publish_at": "2027-02-20T09:00:00+03:00",
+            "publish_at": "2027-01-03T13:00:00+07:00",
             "approved_sha256": "69e7e3cf565af998f3ce7008770b97bf0c8adbaac10875280507b1755611e646",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/lenta-zvukov-i-bukv-dlya-1-klassa\/01-cover.png": "d8c8b6a52f8005e701b72267c8a6be87f48ad8d7914abeba7aa4b974b98d5b30",
@@ -975,7 +979,7 @@
         },
         {
             "manifest": "editorial\/articles\/sintaksicheskiy-razbor-predlozheniya-v-5-klasse\/metadata.json",
-            "publish_at": "2027-02-21T09:00:00+03:00",
+            "publish_at": "2027-01-03T19:00:00+07:00",
             "approved_sha256": "a5696de20e88ca19d65463b573fff2952bf3ba6cd10512dffad008e55fb51e03",
             "inline_assets_sha256": {
                 "\/assets\/images\/blog\/sintaksicheskiy-razbor-predlozheniya-v-5-klasse\/01-cover-vc.png": "195a60e9a56dd371855644ad93277675f6132bca397b5639a202c30cb3d2b030",
@@ -986,28 +990,28 @@
         },
         {
             "manifest": "editorial\/articles\/povyshenie-kvalifikatsii-ili-perepodgotovka-dlya-pedagoga\/metadata.json",
-            "publish_at": "2027-02-22T09:00:00+03:00",
+            "publish_at": "2027-01-04T09:00:00+07:00",
             "approved_sha256": "7fe65b8d4db2ead3e00e25f0bdcce3e0834dfede9c990b8e3958ae5109c51f52",
             "inline_assets_sha256": []
         },
         {
             "manifest": "editorial\/articles\/kak-podgotovit-metodicheskuyu-razrabotku-k-konkursu\/metadata.json",
-            "publish_at": "2027-02-23T09:00:00+03:00",
+            "publish_at": "2027-01-04T13:00:00+07:00",
             "approved_sha256": "a26d17bbc358b558b5a1fcc98e59c3f25e5092607a9ec082f466083c0a4ccfa3",
             "inline_assets_sha256": []
         },
         {
             "manifest": "editorial\/articles\/diplom-udostoverenie-sertifikat-dlya-pedagoga\/metadata.json",
-            "publish_at": "2027-02-24T09:00:00+03:00",
+            "publish_at": "2027-01-04T19:00:00+07:00",
             "approved_sha256": "52c0cd06d916c0e067f83bace3cb4282e6ba9fe499c13c5417d29518513741ee",
             "inline_assets_sha256": []
         },
         {
             "manifest": "editorial\/articles\/tehnologicheskaya-karta-i-konspekt-uroka-otlichiya\/metadata.json",
-            "publish_at": "2027-02-25T09:00:00+03:00",
+            "publish_at": "2027-01-05T09:00:00+07:00",
             "approved_sha256": "f7fa517cc5e38c3c39fc040385fa403319f6e766da2d90b0205027a4fd56a0ef",
             "inline_assets_sha256": []
         }
     ],
-    "updated_at": "2026-12-08T08:32:03+00:00"
+    "updated_at": "2026-12-10T08:23:30+00:00"
 }
