@@ -160,7 +160,7 @@ $offersData = [
             'title' => $p['title'],
             'meta'  => $p['author_name'] . ' · ' . date('d.m.Y', strtotime($p['published_at'])),
             'price' => 'Читать',
-            'url'   => publicationSeoPath('/publikaciya/' . rawurlencode($p['slug']) . '/'),
+            'url'   => getPublicationUrl($p) ?? '/zhurnal/',
         ];
     }, $topPublications),
 ];

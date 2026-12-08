@@ -33,6 +33,13 @@ function getCourseUrl($slug, $id = null): ?string {
     return buildProductUrl('kursy', (string)$slug, $id);
 }
 
+/** Каноническая ссылка для карточки из смешанного списка публикаций. */
+function getPublicationUrl(array $publication): ?string {
+    $section = ($publication['source'] ?? '') === 'blog' ? 'blog' : 'publikaciya';
+    $path = buildProductUrl($section, (string)($publication['slug'] ?? ''), $publication['id'] ?? null);
+    return $path !== null ? publicationSeoPath($path) : null;
+}
+
 /** Нормализация только внутренних ссылок на HTML, без изменения query/hash. */
 function normalizeInternalUrl(string $url): string {
     if ($url === '' || $url[0] === '#' || preg_match('/[\x00-\x20<>"\'\\\\]/', $url)

@@ -100,7 +100,7 @@ $routes = [
     ["#^zhurnal/($auds)/([a-z0-9-]+)/?$#", 'pages/journal.php', ['ac', 'at']],
     ["#^zhurnal/($auds)/?$#", 'pages/journal.php', ['ac']],
     ["#^zhurnal/?$#", 'pages/journal.php', []],
-    ["#^publikaciya/([a-z0-9-]+)/$#", 'pages/publication.php', ['slug']],
+    ["#^publikaciya/([a-z0-9-]+)/?$#", 'pages/publication.php', ['slug']],
     ["#^avtor/([0-9]+)/$#", 'pages/author.php', ['id']],
     ["#^opublikovat/?$#", 'pages/submit-publication.php', []],
 
@@ -202,7 +202,6 @@ $redirects = [
     // (в отличие от олимпиад) — competitions.php сам игнорирует неактивный уровень (200).
     ["#^konkursy/($catsK)/($auds)/($levels)/([a-z0-9-]+)/?$#", '/konkursy/$1/$2/$4/$3/'],
     ["#^konkursy/($auds)/($levels)/([a-z0-9-]+)/?$#", '/konkursy/$1/$3/$2/'],
-    ["#^publikaciya/([a-z0-9-]+)$#", '/publikaciya/$1/'],
     ["#^avtor/([0-9]+)$#", '/avtor/$1/'],
     ["#^material/([a-z0-9-]+)$#", '/material/$1/'],
     ["#^materialy/($auds)(/.*)?$#", '/materialy/katalog/$1$2'],

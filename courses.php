@@ -222,7 +222,15 @@ if ($programType === 'kpk') {
     $heroFcTitle   = 'ФИС ФРДО';
 }
 
-$pageTitle       = $h1Text . ' | ' . SITE_NAME;
+$pageTitle = $h1Text . ' | ' . SITE_NAME;
+if ($catalogRequest['base'] === '/kursy/pedagogi/dou/') {
+    $onlyProfessionalDevelopment = $totalCourses > 0
+        && (int)($programTypeCounts['kpk'] ?? 0) === $totalCourses
+        && empty($programTypeCounts['pp']);
+    $pageTitle = $onlyProfessionalDevelopment
+        ? 'Повышение квалификации педагогов ДОУ — работа с дошкольниками'
+        : 'Курсы для педагогов ДОУ — работа с дошкольниками';
+}
 $pageDescription = $h1Text . '. Дистанционное обучение с удостоверением установленного образца, внесение в ФИС ФРДО.';
 
 // Canonical для /kursy/.

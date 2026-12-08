@@ -1,0 +1,2643 @@
+[
+  {
+    "table": "materials",
+    "id": 65,
+    "path": "/material/hobbys-2/",
+    "expected": {
+      "slug": "hobbys-2",
+      "meta_title": null,
+      "material_type_id": 1,
+      "status": "published"
+    },
+    "expected_sha256": "8afaf568b8a0f37939e4c44e3eb9249496e2b4a8f20f8842f0cac5c67e1bc9fc",
+    "meta_title": "Hobbys — техкарта урока немецкого языка в 5 классе по УМК Бим и Рыжовой"
+  },
+  {
+    "table": "materials",
+    "id": 63,
+    "path": "/material/hobbys/",
+    "expected": {
+      "slug": "hobbys",
+      "meta_title": null,
+      "material_type_id": 1,
+      "status": "published"
+    },
+    "expected_sha256": "3de06be794b54bd5f24d384c858594d5f9c0bcb1643eba502c6d0ad037a80a1a",
+    "meta_title": "Hobbys — техкарта урока немецкого языка в 5 классе по УМК «Горизонты»"
+  },
+  {
+    "table": "materials",
+    "id": 11,
+    "path": "/material/imya-prilagatelnoe-2/",
+    "expected": {
+      "slug": "imya-prilagatelnoe-2",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "7abc72bbc7615aca73b1e8880cf8f10afa265220e43b3bc3dd4da22a298d4ad3",
+    "meta_title": "Имя прилагательное — рабочий лист по русскому языку для 5 класса"
+  },
+  {
+    "table": "materials",
+    "id": 85,
+    "path": "/material/imya-prilagatelnoe-3/",
+    "expected": {
+      "slug": "imya-prilagatelnoe-3",
+      "meta_title": null,
+      "material_type_id": 6,
+      "status": "published"
+    },
+    "expected_sha256": "a989cb80c8b3aa94b003a86c6fc6555feba264560202e314ea6a811c9f87d60d",
+    "meta_title": "Имя прилагательное — сценарий классного часа для 5 класса"
+  },
+  {
+    "table": "materials",
+    "id": 150,
+    "path": "/material/imya-prilagatelnoe-4/",
+    "expected": {
+      "slug": "imya-prilagatelnoe-4",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "e6573ab5625070d232d05790158cd96e98eea951d60164be80bcebd0ea98b339",
+    "meta_title": "Имя прилагательное — рабочий лист по русскому языку для 1 класса"
+  },
+  {
+    "table": "materials",
+    "id": 6,
+    "path": "/material/imya-prilagatelnoe/",
+    "expected": {
+      "slug": "imya-prilagatelnoe",
+      "meta_title": null,
+      "material_type_id": 1,
+      "status": "published"
+    },
+    "expected_sha256": "fc744a7be8e8eedea74e7ef45ae112324e4ccca80525c44e3d137cb189cc130d",
+    "meta_title": "Имя прилагательное — технологическая карта урока для 5 класса"
+  },
+  {
+    "table": "materials",
+    "id": 87,
+    "path": "/material/izmenenie-glagolov-po-licam-i-chislam-spryazhenie-2/",
+    "expected": {
+      "slug": "izmenenie-glagolov-po-licam-i-chislam-spryazhenie-2",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "bcce0598ee871f828a0a69d4881b34ed376e7d6be2b5f17600231b95533b4da3",
+    "meta_title": "Спряжение глаголов — рабочий лист по русскому языку для 5 класса"
+  },
+  {
+    "table": "materials",
+    "id": 18,
+    "path": "/material/izmenenie-glagolov-po-licam-i-chislam-spryazhenie/",
+    "expected": {
+      "slug": "izmenenie-glagolov-po-licam-i-chislam-spryazhenie",
+      "meta_title": null,
+      "material_type_id": 5,
+      "status": "published"
+    },
+    "expected_sha256": "7648e664da1d2abb62401e04eceffd37eadb1602b7ccc6473ef1e056cf9f13b0",
+    "meta_title": "Спряжение глаголов — презентация по русскому языку для 5 класса"
+  },
+  {
+    "table": "materials",
+    "id": 83,
+    "path": "/material/master-i-margarita-socialnye-problemy-v-romane-2/",
+    "expected": {
+      "slug": "master-i-margarita-socialnye-problemy-v-romane-2",
+      "meta_title": null,
+      "material_type_id": 5,
+      "status": "published"
+    },
+    "expected_sha256": "265d1eb1d28b94fe7b307d2be88e86e3de1e2229b71d57ee53bb35c3aa539e2e",
+    "meta_title": "«Мастер и Маргарита» — презентация о репрессиях и неравенстве для 9 класса"
+  },
+  {
+    "table": "materials",
+    "id": 82,
+    "path": "/material/master-i-margarita-socialnye-problemy-v-romane/",
+    "expected": {
+      "slug": "master-i-margarita-socialnye-problemy-v-romane",
+      "meta_title": null,
+      "material_type_id": 5,
+      "status": "published"
+    },
+    "expected_sha256": "16d748c7704aacd5f7370f9e8bfe19c7383af08931cd6d3f83608b4b69a8a637",
+    "meta_title": "«Мастер и Маргарита» — презентация о бюрократии и религии для 9 класса"
+  },
+  {
+    "table": "materials",
+    "id": 159,
+    "path": "/material/opredelenie-logarifma-osnovnoe-logarifmicheskoe-tozhdestvo-2/",
+    "expected": {
+      "slug": "opredelenie-logarifma-osnovnoe-logarifmicheskoe-tozhdestvo-2",
+      "meta_title": null,
+      "material_type_id": 1,
+      "status": "published"
+    },
+    "expected_sha256": "11f07ee10959735433888e314934b14738234dea3359ca6a248bb722107e5146",
+    "meta_title": "Логарифмы и основное логарифмическое тождество — техкарта по УМК Никольского"
+  },
+  {
+    "table": "materials",
+    "id": 158,
+    "path": "/material/opredelenie-logarifma-osnovnoe-logarifmicheskoe-tozhdestvo/",
+    "expected": {
+      "slug": "opredelenie-logarifma-osnovnoe-logarifmicheskoe-tozhdestvo",
+      "meta_title": null,
+      "material_type_id": 1,
+      "status": "published"
+    },
+    "expected_sha256": "3ce5a8a80726861a825e99cceee49479855c542d715cbf1c323d409640db6e4b",
+    "meta_title": "Логарифмы и основное логарифмическое тождество — техкарта по УМК Алимова"
+  },
+  {
+    "table": "materials",
+    "id": 26,
+    "path": "/material/posuda-2/",
+    "expected": {
+      "slug": "posuda-2",
+      "meta_title": null,
+      "material_type_id": 7,
+      "status": "published"
+    },
+    "expected_sha256": "74cb27a9eeeb12016de4eac95b50085f444d0ad530673813f387ca5617339ece",
+    "meta_title": "Посуда — фрагмент КТП по развитию речи в старшей группе ДОУ"
+  },
+  {
+    "table": "materials",
+    "id": 13,
+    "path": "/material/posuda/",
+    "expected": {
+      "slug": "posuda",
+      "meta_title": null,
+      "material_type_id": 7,
+      "status": "published"
+    },
+    "expected_sha256": "e98a3ef2a13807959685b547b768cb6ed3fab49a2d784548cdca2b4a9d608258",
+    "meta_title": "Посуда и её назначение — фрагмент КТП для старшей группы ДОУ"
+  },
+  {
+    "table": "materials",
+    "id": 147,
+    "path": "/material/puteshestvie-po-vremenam-goda-2/",
+    "expected": {
+      "slug": "puteshestvie-po-vremenam-goda-2",
+      "meta_title": null,
+      "material_type_id": 1,
+      "status": "published"
+    },
+    "expected_sha256": "7c4493f31355381d179ba0f0328a96ca742271ae159d2c1b1754f2052aace30a",
+    "meta_title": "Путешествие по временам года — техкарта для 2 класса по ФАОП"
+  },
+  {
+    "table": "materials",
+    "id": 180,
+    "path": "/material/puteshestvie-po-vremenam-goda-3/",
+    "expected": {
+      "slug": "puteshestvie-po-vremenam-goda-3",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "406df5f9d2f0dedf9d9201080c6ab9c0b3f9c76aa437ad8931999e582ccbe475",
+    "meta_title": "Путешествие по временам года — задания на месяцы и приметы для 2 класса"
+  },
+  {
+    "table": "materials",
+    "id": 79,
+    "path": "/material/puteshestvie-po-vremenam-goda/",
+    "expected": {
+      "slug": "puteshestvie-po-vremenam-goda",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "67a5935b3ccfdc2a9b9dc09d4f8e7c4cccd0e633310b06de37f7023a0ab8ded0",
+    "meta_title": "Путешествие по временам года — рабочий лист о природе для 2 класса"
+  },
+  {
+    "table": "materials",
+    "id": 62,
+    "path": "/material/semeynyy-byudzhet-2/",
+    "expected": {
+      "slug": "semeynyy-byudzhet-2",
+      "meta_title": null,
+      "material_type_id": 1,
+      "status": "published"
+    },
+    "expected_sha256": "b7cb1fab754b406f1c7fb3ce8f8901cd1cf8f3e5e41fa153ffab520b5d3ff9c8",
+    "meta_title": "Семейный бюджет — техкарта группового планирования расходов в 3 классе"
+  },
+  {
+    "table": "materials",
+    "id": 61,
+    "path": "/material/semeynyy-byudzhet/",
+    "expected": {
+      "slug": "semeynyy-byudzhet",
+      "meta_title": null,
+      "material_type_id": 1,
+      "status": "published"
+    },
+    "expected_sha256": "8d2b2bb5e3b9125463b72cbd8d6fbee02f8a75be520d1ce7659c9d7676e382cb",
+    "meta_title": "Семейный бюджет на месяц — технологическая карта урока в 3 классе"
+  },
+  {
+    "table": "materials",
+    "id": 149,
+    "path": "/material/slozhenie-i-vychitanie-polozhitelnyh-i-otricatelnyh-chisel-2/",
+    "expected": {
+      "slug": "slozhenie-i-vychitanie-polozhitelnyh-i-otricatelnyh-chisel-2",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "ab238bb439f802816aeab6e7ed5938baa91e820fa1acdfb7ead60c9b51151819",
+    "meta_title": "Положительные и отрицательные числа — практические задачи для 6 класса"
+  },
+  {
+    "table": "materials",
+    "id": 148,
+    "path": "/material/slozhenie-i-vychitanie-polozhitelnyh-i-otricatelnyh-chisel/",
+    "expected": {
+      "slug": "slozhenie-i-vychitanie-polozhitelnyh-i-otricatelnyh-chisel",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "3e064c0c6b097796b937962935372b340f5523ba7c7071416b457a5c5268f151",
+    "meta_title": "Сложение и вычитание чисел разных знаков — рабочий лист для 6 класса"
+  },
+  {
+    "table": "materials",
+    "id": 59,
+    "path": "/material/sobiraemsya-v-puteshestvie-2/",
+    "expected": {
+      "slug": "sobiraemsya-v-puteshestvie-2",
+      "meta_title": null,
+      "material_type_id": 2,
+      "status": "published"
+    },
+    "expected_sha256": "b2dbfa5f784a72153e6282e2d97d43554b69a375244818aa0d6a9f7c77e46d13",
+    "meta_title": "Собираемся в путешествие — конспект о видах транспорта для 5 класса"
+  },
+  {
+    "table": "materials",
+    "id": 58,
+    "path": "/material/sobiraemsya-v-puteshestvie/",
+    "expected": {
+      "slug": "sobiraemsya-v-puteshestvie",
+      "meta_title": null,
+      "material_type_id": 2,
+      "status": "published"
+    },
+    "expected_sha256": "103560704d0b462a020f8f46fecf064f9e477f54b287e0bb0ac86c553c50ea05",
+    "meta_title": "Собираемся в путешествие — конспект о планировании поездки для 5 класса"
+  },
+  {
+    "table": "materials",
+    "id": 78,
+    "path": "/material/umnozhenie-i-delenie-2/",
+    "expected": {
+      "slug": "umnozhenie-i-delenie-2",
+      "meta_title": null,
+      "material_type_id": 2,
+      "status": "published"
+    },
+    "expected_sha256": "5a912dc0179da9bb8e5d33e0cbc8158c3fc4f4c25bebd03190750071b6e694bc",
+    "meta_title": "Умножение и деление — конспект урока математики в 3 классе"
+  },
+  {
+    "table": "materials",
+    "id": 174,
+    "path": "/material/umnozhenie-i-delenie-3/",
+    "expected": {
+      "slug": "umnozhenie-i-delenie-3",
+      "meta_title": null,
+      "material_type_id": 1,
+      "status": "published"
+    },
+    "expected_sha256": "f5fdcd9115c0836e0b1f2ed9fa0cc9e08e83c5d57ac2e716d79984a3a859568d",
+    "meta_title": "Умножение и деление — технологическая карта урока для 3 класса"
+  },
+  {
+    "table": "materials",
+    "id": 28,
+    "path": "/material/umnozhenie-i-delenie/",
+    "expected": {
+      "slug": "umnozhenie-i-delenie",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "953a67bbb69fd80e68086f1f9482681f00fc52c5693f593ce227e21fee2d795e",
+    "meta_title": "Умножение и деление — рабочий лист по математике для 3 класса"
+  },
+  {
+    "table": "materials",
+    "id": 25,
+    "path": "/material/vremena-goda-2/",
+    "expected": {
+      "slug": "vremena-goda-2",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "6c96437517ac129ece2426bd73a2a9a7dcdd31c21d305beec3e48231bf88fa92",
+    "meta_title": "Времена года — рабочий лист по окружающему миру для 2 класса"
+  },
+  {
+    "table": "materials",
+    "id": 84,
+    "path": "/material/vremena-goda-3/",
+    "expected": {
+      "slug": "vremena-goda-3",
+      "meta_title": null,
+      "material_type_id": 5,
+      "status": "published"
+    },
+    "expected_sha256": "f18fc2bea71b0081c9f5f1e30b9a2c21af98979b1bb757916b57d1044729ce5e",
+    "meta_title": "Времена года — презентация по окружающему миру для 2 класса по ФАОП"
+  },
+  {
+    "table": "materials",
+    "id": 3,
+    "path": "/material/vremena-goda/",
+    "expected": {
+      "slug": "vremena-goda",
+      "meta_title": null,
+      "material_type_id": 3,
+      "status": "published"
+    },
+    "expected_sha256": "300e9607d40a4dab238c66558f5e0b21a2cfc2215bec174a84c9bebd3dabe43b",
+    "meta_title": "Времена года — рабочий лист по окружающему миру для 1 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1204,
+    "path": "/olimpiady/algoritmy-i-struktury-dannyh-v-programmirovanii-3/",
+    "expected": {
+      "slug": "algoritmy-i-struktury-dannyh-v-programmirovanii-3",
+      "grade": null,
+      "subject": "Программирование",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по алгоритмам и структурам данных для 10 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "ca26d658228c4ec5b25dc4f14da0be17dfab3e4cc66006c2975156e0e3014ed8",
+    "meta_title": "Алгоритмы и структуры данных — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1255,
+    "path": "/olimpiady/algoritmy-i-struktury-dannyh-v-programmirovanii-4/",
+    "expected": {
+      "slug": "algoritmy-i-struktury-dannyh-v-programmirovanii-4",
+      "grade": null,
+      "subject": "Программирование",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по алгоритмам и структурам данных для 11 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "ca26d658228c4ec5b25dc4f14da0be17dfab3e4cc66006c2975156e0e3014ed8",
+    "meta_title": "Алгоритмы и структуры данных — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1150,
+    "path": "/olimpiady/algoritmy-i-struktury-dannyh-v-programmirovanii/",
+    "expected": {
+      "slug": "algoritmy-i-struktury-dannyh-v-programmirovanii",
+      "grade": null,
+      "subject": "Программирование",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по алгоритмам и структурам данных для 9 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "ca26d658228c4ec5b25dc4f14da0be17dfab3e4cc66006c2975156e0e3014ed8",
+    "meta_title": "Алгоритмы и структуры данных — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1291,
+    "path": "/olimpiady/analiz-liriki-serebryanogo-veka-2/",
+    "expected": {
+      "slug": "analiz-liriki-serebryanogo-veka-2",
+      "grade": null,
+      "subject": "Литература",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по анализу лирики Серебряного века для учителей 11 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "438f2f6ee391da6bd258bbc2e7f742239253c03c59ef23927a460e662dae52c3",
+    "meta_title": "Анализ лирики Серебряного века — олимпиада для учителей 11 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1285,
+    "path": "/olimpiady/analiz-liriki-serebryanogo-veka/",
+    "expected": {
+      "slug": "analiz-liriki-serebryanogo-veka",
+      "grade": null,
+      "subject": "Литература",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по анализу лирики Серебряного века для учителей 10 классов",
+      "is_active": 1
+    },
+    "expected_sha256": "438f2f6ee391da6bd258bbc2e7f742239253c03c59ef23927a460e662dae52c3",
+    "meta_title": "Анализ лирики Серебряного века — олимпиада для учителей 10 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1198,
+    "path": "/olimpiady/analiz-proizvedeniy-iskusstva-epohi-vozrozhdeniya-2/",
+    "expected": {
+      "slug": "analiz-proizvedeniy-iskusstva-epohi-vozrozhdeniya-2",
+      "grade": null,
+      "subject": "МХК",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по анализу произведений искусства эпохи Возрождения для 10 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "5a0e5e89f8e5a984b1cba3e7b8121362ceb61843c48746c7a17da3511d2f3046",
+    "meta_title": "Искусство эпохи Возрождения — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1144,
+    "path": "/olimpiady/analiz-proizvedeniy-iskusstva-epohi-vozrozhdeniya/",
+    "expected": {
+      "slug": "analiz-proizvedeniy-iskusstva-epohi-vozrozhdeniya",
+      "grade": null,
+      "subject": "МХК",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по анализу произведений искусства эпохи Возрождения для учителей МХК 9 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "5a0e5e89f8e5a984b1cba3e7b8121362ceb61843c48746c7a17da3511d2f3046",
+    "meta_title": "Искусство эпохи Возрождения — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1141,
+    "path": "/olimpiady/analiz-proizvedeniy-vtoroy-poloviny-xix-veka-2/",
+    "expected": {
+      "slug": "analiz-proizvedeniy-vtoroy-poloviny-xix-veka-2",
+      "grade": null,
+      "subject": "Литература",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по литературе для учителей 9 класса, посвящённая анализу произведений второй половины XIX века",
+      "is_active": 1
+    },
+    "expected_sha256": "795929bb6b3b0578992617915fe8e65976726314a121be471f2eed811f6e7de8",
+    "meta_title": "Литература второй половины XIX века — олимпиада для учителей 9 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1084,
+    "path": "/olimpiady/analiz-proizvedeniy-vtoroy-poloviny-xix-veka/",
+    "expected": {
+      "slug": "analiz-proizvedeniy-vtoroy-poloviny-xix-veka",
+      "grade": null,
+      "subject": "Литература",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по литературе для учителей 8 класса, посвящённая анализу произведений второй половины XIX века.",
+      "is_active": 1
+    },
+    "expected_sha256": "795929bb6b3b0578992617915fe8e65976726314a121be471f2eed811f6e7de8",
+    "meta_title": "Литература второй половины XIX века — олимпиада для учителей 8 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1337,
+    "path": "/olimpiady/chasti-rechi-v-russkom-yazyke-2/",
+    "expected": {
+      "slug": "chasti-rechi-v-russkom-yazyke-2",
+      "grade": "3",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по определению частей речи для 3 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "2433ec9c17452072709aa23a3e1d64717f1f75ac7d961c0f9ce9e5f793943a4f",
+    "meta_title": "Части речи в русском языке — олимпиада для 3 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1356,
+    "path": "/olimpiady/chasti-rechi-v-russkom-yazyke-3/",
+    "expected": {
+      "slug": "chasti-rechi-v-russkom-yazyke-3",
+      "grade": "4",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по теме частей речи в русском языке для 4 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "2433ec9c17452072709aa23a3e1d64717f1f75ac7d961c0f9ce9e5f793943a4f",
+    "meta_title": "Части речи в русском языке — олимпиада для 4 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1468,
+    "path": "/olimpiady/ekologicheskie-problemy-sovremennosti-2/",
+    "expected": {
+      "slug": "ekologicheskie-problemy-sovremennosti-2",
+      "grade": "10",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада для учителей предмета «Окружающий мир» по актуальным экологическим проблемам",
+      "is_active": 1
+    },
+    "expected_sha256": "76f7ed133ac14d15645baaba60a8914166de5780f59b618847726880df56a56c",
+    "meta_title": "Экологические проблемы современности — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1450,
+    "path": "/olimpiady/ekologicheskie-problemy-sovremennosti/",
+    "expected": {
+      "slug": "ekologicheskie-problemy-sovremennosti",
+      "grade": "9",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада по актуальным экологическим проблемам для учителей 9 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "76f7ed133ac14d15645baaba60a8914166de5780f59b618847726880df56a56c",
+    "meta_title": "Экологические проблемы современности — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 715,
+    "path": "/olimpiady/formirovanie-tsennostnyh-orientatsiy-u-starsheklassnikov-3/",
+    "expected": {
+      "slug": "formirovanie-tsennostnyh-orientatsiy-u-starsheklassnikov-3",
+      "grade": null,
+      "subject": "Классное руководство",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для классных руководителей 11 классов по теме формирования ценностных ориентаций",
+      "is_active": 1
+    },
+    "expected_sha256": "c78d18846b00c45a598712fa8864b5a744f4b8502590e35e3b7bd5191398d8a4",
+    "meta_title": "Ценностные ориентации старшеклассников — олимпиада для учителей 11 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 676,
+    "path": "/olimpiady/formirovanie-tsennostnyh-orientatsiy-u-starsheklassnikov/",
+    "expected": {
+      "slug": "formirovanie-tsennostnyh-orientatsiy-u-starsheklassnikov",
+      "grade": null,
+      "subject": "Классное руководство",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для классных руководителей 10 классов по формированию ценностных ориентаций у учащихся",
+      "is_active": 1
+    },
+    "expected_sha256": "c78d18846b00c45a598712fa8864b5a744f4b8502590e35e3b7bd5191398d8a4",
+    "meta_title": "Ценностные ориентации старшеклассников — олимпиада для учителей 10 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1209,
+    "path": "/olimpiady/funktsii-i-ih-grafiki-5/",
+    "expected": {
+      "slug": "funktsii-i-ih-grafiki-5",
+      "grade": null,
+      "subject": "Математика / алгебра",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по функциям и их графикам для учителей 10 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "6c52ddeaec9975919db4543c6bd4f8b9f6c6711e4ccc0176dd85af6a20a23e9d",
+    "meta_title": "Функции и их графики — олимпиада для учителей 10 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1412,
+    "path": "/olimpiady/funktsii-i-ih-grafiki-7/",
+    "expected": {
+      "slug": "funktsii-i-ih-grafiki-7",
+      "grade": "7",
+      "subject": "Математика",
+      "target_audience": "students",
+      "description": "Олимпиада по математике для 7 класса, фокусирующаяся на функциях и их графиках.",
+      "is_active": 1
+    },
+    "expected_sha256": "6c52ddeaec9975919db4543c6bd4f8b9f6c6711e4ccc0176dd85af6a20a23e9d",
+    "meta_title": "Функции и их графики — олимпиада по математике для 7 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1430,
+    "path": "/olimpiady/funktsii-i-ih-grafiki-8/",
+    "expected": {
+      "slug": "funktsii-i-ih-grafiki-8",
+      "grade": "8",
+      "subject": "Математика",
+      "target_audience": "students",
+      "description": "Олимпиада по математике для 8 класса, фокусирующаяся на функциях и их графиках",
+      "is_active": 1
+    },
+    "expected_sha256": "6c52ddeaec9975919db4543c6bd4f8b9f6c6711e4ccc0176dd85af6a20a23e9d",
+    "meta_title": "Функции и их графики — олимпиада по математике для 8 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1037,
+    "path": "/olimpiady/funktsii-i-ih-grafiki/",
+    "expected": {
+      "slug": "funktsii-i-ih-grafiki",
+      "grade": null,
+      "subject": "Математика / алгебра",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по алгебре для 7 класса, фокусирующаяся на функциях и их графиках.",
+      "is_active": 1
+    },
+    "expected_sha256": "6c52ddeaec9975919db4543c6bd4f8b9f6c6711e4ccc0176dd85af6a20a23e9d",
+    "meta_title": "Функции и их графики — олимпиада для учителей 7 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1452,
+    "path": "/olimpiady/issledovanie-vliyaniya-cheloveka-na-okruzhayuschuyu-sredu-2/",
+    "expected": {
+      "slug": "issledovanie-vliyaniya-cheloveka-na-okruzhayuschuyu-sredu-2",
+      "grade": "9",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада по влиянию человека на окружающую среду для учителей 9 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "7ca4ad8c0b4e9042790fab51b1e4a1dad5e000aae1e0fd94f2c164e6c135efab",
+    "meta_title": "Влияние человека на окружающую среду — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1415,
+    "path": "/olimpiady/issledovanie-vliyaniya-cheloveka-na-okruzhayuschuyu-sredu/",
+    "expected": {
+      "slug": "issledovanie-vliyaniya-cheloveka-na-okruzhayuschuyu-sredu",
+      "grade": "7",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада по влиянию человека на окружающую среду для учителей 7 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "7ca4ad8c0b4e9042790fab51b1e4a1dad5e000aae1e0fd94f2c164e6c135efab",
+    "meta_title": "Влияние человека на окружающую среду — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1194,
+    "path": "/olimpiady/issledovanie-vzaimosvyazi-muzyki-i-izobrazitelnogo-iskusstva-2/",
+    "expected": {
+      "slug": "issledovanie-vzaimosvyazi-muzyki-i-izobrazitelnogo-iskusstva-2",
+      "grade": null,
+      "subject": "Музыка",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по исследованию взаимосвязи музыки и изобразительного искусства для учителей 10 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "ddc74e1ff7e66e8408ee036fe4c84b9fa0565a4919e56583845bbff54747ea1b",
+    "meta_title": "Связь музыки и изобразительного искусства — олимпиада для учителей 10 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1137,
+    "path": "/olimpiady/issledovanie-vzaimosvyazi-muzyki-i-izobrazitelnogo-iskusstva/",
+    "expected": {
+      "slug": "issledovanie-vzaimosvyazi-muzyki-i-izobrazitelnogo-iskusstva",
+      "grade": null,
+      "subject": "Музыка",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по исследованию взаимосвязи музыки и изобразительного искусства для учителей 9 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "ddc74e1ff7e66e8408ee036fe4c84b9fa0565a4919e56583845bbff54747ea1b",
+    "meta_title": "Связь музыки и изобразительного искусства — олимпиада для учителей 9 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1419,
+    "path": "/olimpiady/istoriya-rossii-ot-kievskoy-rusi-do-moskovskogo-knyazhestva-2/",
+    "expected": {
+      "slug": "istoriya-rossii-ot-kievskoy-rusi-do-moskovskogo-knyazhestva-2",
+      "grade": "7",
+      "subject": "История",
+      "target_audience": "students",
+      "description": "Олимпиада по истории России от Киевской Руси до Московского княжества для учителей 7 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "1595cfd4dc89d897b7e9e2fa015bd8c3f2a37f4de13bf13a26f2813a73a5491b",
+    "meta_title": "От Киевской Руси до Московского княжества — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1401,
+    "path": "/olimpiady/istoriya-rossii-ot-kievskoy-rusi-do-moskovskogo-knyazhestva/",
+    "expected": {
+      "slug": "istoriya-rossii-ot-kievskoy-rusi-do-moskovskogo-knyazhestva",
+      "grade": "6",
+      "subject": "История",
+      "target_audience": "students",
+      "description": "Олимпиада по истории России для 6 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "1595cfd4dc89d897b7e9e2fa015bd8c3f2a37f4de13bf13a26f2813a73a5491b",
+    "meta_title": "От Киевской Руси до Московского княжества — олимпиада, 6 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1342,
+    "path": "/olimpiady/izuchenie-prirodnyh-zon-rossii-2/",
+    "expected": {
+      "slug": "izuchenie-prirodnyh-zon-rossii-2",
+      "grade": "3",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада по природным зонам России для учеников 3 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "e308bd5b477bdf0cc8bd2a16deb5ce87f5d72d35eba6f4e60ecac3f36f65159a",
+    "meta_title": "Природные зоны России — олимпиада, 3 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1360,
+    "path": "/olimpiady/izuchenie-prirodnyh-zon-rossii-3/",
+    "expected": {
+      "slug": "izuchenie-prirodnyh-zon-rossii-3",
+      "grade": "4",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада по природным зонам России для 4 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "e308bd5b477bdf0cc8bd2a16deb5ce87f5d72d35eba6f4e60ecac3f36f65159a",
+    "meta_title": "Природные зоны России — олимпиада, 4 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1378,
+    "path": "/olimpiady/izuchenie-prirodnyh-zon-rossii-4/",
+    "expected": {
+      "slug": "izuchenie-prirodnyh-zon-rossii-4",
+      "grade": "5",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада по природным зонам России для учащихся 5 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "e308bd5b477bdf0cc8bd2a16deb5ce87f5d72d35eba6f4e60ecac3f36f65159a",
+    "meta_title": "Природные зоны России — олимпиада, 5 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1414,
+    "path": "/olimpiady/izuchenie-prirodnyh-zon-rossii-5/",
+    "expected": {
+      "slug": "izuchenie-prirodnyh-zon-rossii-5",
+      "grade": "7",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада по природным зонам России для учителей 7 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "e308bd5b477bdf0cc8bd2a16deb5ce87f5d72d35eba6f4e60ecac3f36f65159a",
+    "meta_title": "Природные зоны России — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 691,
+    "path": "/olimpiady/korrektsionnaya-rabota-s-podrostkami-s-narusheniyami-pismennoy-rechi-2/",
+    "expected": {
+      "slug": "korrektsionnaya-rabota-s-podrostkami-s-narusheniyami-pismennoy-rechi-2",
+      "grade": null,
+      "subject": "Дефектология",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для дефектологов, работающих с подростками с нарушениями письменной речи.",
+      "is_active": 1
+    },
+    "expected_sha256": "2b57709ea700e82ff7df8fd70bd05a7cfff3cd3fee0ee69a1f6656a6c74d21b2",
+    "meta_title": "Коррекция письменной речи у подростков — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 544,
+    "path": "/olimpiady/korrektsionnaya-rabota-s-podrostkami-s-narusheniyami-pismennoy-rechi/",
+    "expected": {
+      "slug": "korrektsionnaya-rabota-s-podrostkami-s-narusheniyami-pismennoy-rechi",
+      "grade": null,
+      "subject": "Дефектология",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для специалистов, работающих с подростками 7 класса с нарушениями письменной речи.",
+      "is_active": 1
+    },
+    "expected_sha256": "2b57709ea700e82ff7df8fd70bd05a7cfff3cd3fee0ee69a1f6656a6c74d21b2",
+    "meta_title": "Коррекция письменной речи у подростков — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1282,
+    "path": "/olimpiady/kvadratnye-uravneniya-i-ih-primenenie-2/",
+    "expected": {
+      "slug": "kvadratnye-uravneniya-i-ih-primenenie-2",
+      "grade": null,
+      "subject": "Математика / алгебра",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по квадратным уравнениям для учителей 9 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "35db9f563904dd4c986a5e6ed604392d933281637806c78b0a70a11ceab080bd",
+    "meta_title": "Квадратные уравнения и их применение — олимпиада для учителей 9 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1429,
+    "path": "/olimpiady/kvadratnye-uravneniya-i-ih-primenenie-3/",
+    "expected": {
+      "slug": "kvadratnye-uravneniya-i-ih-primenenie-3",
+      "grade": "8",
+      "subject": "Математика",
+      "target_audience": "students",
+      "description": "Олимпиада по математике для 8 класса, фокусирующаяся на квадратных уравнениях и их применении",
+      "is_active": 1
+    },
+    "expected_sha256": "35db9f563904dd4c986a5e6ed604392d933281637806c78b0a70a11ceab080bd",
+    "meta_title": "Квадратные уравнения и их применение — олимпиада для 8 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1447,
+    "path": "/olimpiady/kvadratnye-uravneniya-i-ih-primenenie-4/",
+    "expected": {
+      "slug": "kvadratnye-uravneniya-i-ih-primenenie-4",
+      "grade": "9",
+      "subject": "Математика",
+      "target_audience": "students",
+      "description": "Олимпиада по математике для 9 класса, фокусирующаяся на квадратных уравнениях",
+      "is_active": 1
+    },
+    "expected_sha256": "35db9f563904dd4c986a5e6ed604392d933281637806c78b0a70a11ceab080bd",
+    "meta_title": "Квадратные уравнения и их применение — олимпиада для 9 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1207,
+    "path": "/olimpiady/kvadratnye-uravneniya-i-ih-primenenie/",
+    "expected": {
+      "slug": "kvadratnye-uravneniya-i-ih-primenenie",
+      "grade": null,
+      "subject": "Математика / алгебра",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по квадратным уравнениям для учителей 10 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "35db9f563904dd4c986a5e6ed604392d933281637806c78b0a70a11ceab080bd",
+    "meta_title": "Квадратные уравнения и их применение — олимпиада для учителей 10 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1102,
+    "path": "/olimpiady/kvadratnye-uravneniya-i-teorema-vieta-2/",
+    "expected": {
+      "slug": "kvadratnye-uravneniya-i-teorema-vieta-2",
+      "grade": null,
+      "subject": "Математика / алгебра",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по математике для 9 класса, фокусирующаяся на квадратных уравнениях и теореме Виета",
+      "is_active": 1
+    },
+    "expected_sha256": "f8105f2ecf358b550a1882ba19b0be9697e15f2311bd65df6eabf1cc78c605a5",
+    "meta_title": "Квадратные уравнения и теорема Виета — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1048,
+    "path": "/olimpiady/kvadratnye-uravneniya-i-teorema-vieta/",
+    "expected": {
+      "slug": "kvadratnye-uravneniya-i-teorema-vieta",
+      "grade": null,
+      "subject": "Математика / алгебра",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по математике для 8 класса, посвящённая квадратным уравнениям и теореме Виета",
+      "is_active": 1
+    },
+    "expected_sha256": "f8105f2ecf358b550a1882ba19b0be9697e15f2311bd65df6eabf1cc78c605a5",
+    "meta_title": "Квадратные уравнения и теорема Виета — олимпиада, 8 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1001,
+    "path": "/olimpiady/mnogoobrazie-i-klassifikatsiya-rasteniy-2/",
+    "expected": {
+      "slug": "mnogoobrazie-i-klassifikatsiya-rasteniy-2",
+      "grade": null,
+      "subject": "Биология",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по биологии для 7 класса, фокусирующаяся на многообразии и классификации растений.",
+      "is_active": 1
+    },
+    "expected_sha256": "75d62b46be7e6feb2310d4b43a8a608983b44e7ee7cf542b2286cd14024e89bf",
+    "meta_title": "Многообразие и классификация растений — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 938,
+    "path": "/olimpiady/mnogoobrazie-i-klassifikatsiya-rasteniy/",
+    "expected": {
+      "slug": "mnogoobrazie-i-klassifikatsiya-rasteniy",
+      "grade": null,
+      "subject": "Биология",
+      "target_audience": "pedagogues_school",
+      "description": "Тест для проверки знаний о многообразии и классификации растений",
+      "is_active": 1
+    },
+    "expected_sha256": "75d62b46be7e6feb2310d4b43a8a608983b44e7ee7cf542b2286cd14024e89bf",
+    "meta_title": "Многообразие и классификация растений — олимпиада, 6 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 227,
+    "path": "/olimpiady/mnogoobrazie-zhivyh-organizmov-2/",
+    "expected": {
+      "slug": "mnogoobrazie-zhivyh-organizmov-2",
+      "grade": null,
+      "subject": "Биология",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по биологии для 7 класса, проверяющая знания о живых организмах",
+      "is_active": 1
+    },
+    "expected_sha256": "c16e27454d38e5030d79577938c5b8ec8d82ff95bbd99372a5aed7530095e2e0",
+    "meta_title": "Многообразие живых организмов — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 226,
+    "path": "/olimpiady/mnogoobrazie-zhivyh-organizmov/",
+    "expected": {
+      "slug": "mnogoobrazie-zhivyh-organizmov",
+      "grade": null,
+      "subject": "Биология",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по биологии для 6 класса на тему «Многообразие живых организмов»",
+      "is_active": 1
+    },
+    "expected_sha256": "c16e27454d38e5030d79577938c5b8ec8d82ff95bbd99372a5aed7530095e2e0",
+    "meta_title": "Многообразие живых организмов — олимпиада, 6 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1225,
+    "path": "/olimpiady/molekulyarnye-osnovy-nasledstvennosti-2/",
+    "expected": {
+      "slug": "molekulyarnye-osnovy-nasledstvennosti-2",
+      "grade": null,
+      "subject": "Биология",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по молекулярным основам наследственности для учителей биологии 11 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "3c5b4919e8edca10d083b8e58acd3e39b1a4ea39593d8e7add4492747cde7afe",
+    "meta_title": "Молекулярные основы наследственности — олимпиада для учителей 11 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1171,
+    "path": "/olimpiady/molekulyarnye-osnovy-nasledstvennosti/",
+    "expected": {
+      "slug": "molekulyarnye-osnovy-nasledstvennosti",
+      "grade": null,
+      "subject": "Биология",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по молекулярным основам наследственности для учителей биологии 10 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "3c5b4919e8edca10d083b8e58acd3e39b1a4ea39593d8e7add4492747cde7afe",
+    "meta_title": "Молекулярные основы наследственности — олимпиада для учителей 10 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 248,
+    "path": "/olimpiady/muzyka-i-iskusstvo-vokrug-nas-2/",
+    "expected": {
+      "slug": "muzyka-i-iskusstvo-vokrug-nas-2",
+      "grade": null,
+      "subject": "Музыка",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для 7 класса по музыке и МХК с вопросами о жанрах, стилях и выдающихся деятелях искусства",
+      "is_active": 1
+    },
+    "expected_sha256": "9221330d171219f1bff60f1468c89f9aaaafe2573d104cb383ce61f5bdc67346",
+    "meta_title": "Музыка и искусство вокруг нас — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 247,
+    "path": "/olimpiady/muzyka-i-iskusstvo-vokrug-nas/",
+    "expected": {
+      "slug": "muzyka-i-iskusstvo-vokrug-nas",
+      "grade": null,
+      "subject": "Музыка",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по музыке и МХК для 6 класса с вопросами разной сложности",
+      "is_active": 1
+    },
+    "expected_sha256": "9221330d171219f1bff60f1468c89f9aaaafe2573d104cb383ce61f5bdc67346",
+    "meta_title": "Музыка и искусство вокруг нас — олимпиада, 6 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1079,
+    "path": "/olimpiady/muzykalnaya-kultura-rossii-xix-veka-2/",
+    "expected": {
+      "slug": "muzykalnaya-kultura-rossii-xix-veka-2",
+      "grade": null,
+      "subject": "Музыка",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по музыкальной культуре России XIX века для учащихся 8 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "3f3f2b6fe3da9df417bd3d92ec43c2545f3b12b8b8faf061d1324cdd040e6f6b",
+    "meta_title": "Музыкальная культура России XIX века — олимпиада, 8 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1019,
+    "path": "/olimpiady/muzykalnaya-kultura-rossii-xix-veka/",
+    "expected": {
+      "slug": "muzykalnaya-kultura-rossii-xix-veka",
+      "grade": null,
+      "subject": "Музыка",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для учителей музыки и МХК 7 класса по музыкальной культуре России XIX века",
+      "is_active": 1
+    },
+    "expected_sha256": "3f3f2b6fe3da9df417bd3d92ec43c2545f3b12b8b8faf061d1324cdd040e6f6b",
+    "meta_title": "Музыкальная культура России XIX века — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1269,
+    "path": "/olimpiady/orfografiya-i-punktuatsiya-v-russkom-yazyke-2/",
+    "expected": {
+      "slug": "orfografiya-i-punktuatsiya-v-russkom-yazyke-2",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по русскому языку для 6 класса, проверяющая знания орфографии и пунктуации",
+      "is_active": 1
+    },
+    "expected_sha256": "fedb1dd8810ec05a658964442643a8a35c45a391fbe1ac26d7316f6bd0abe8bf",
+    "meta_title": "Орфография и пунктуация — олимпиада, 6 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 987,
+    "path": "/olimpiady/orfografiya-i-punktuatsiya-v-russkom-yazyke/",
+    "expected": {
+      "slug": "orfografiya-i-punktuatsiya-v-russkom-yazyke",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по русскому языку для 7 класса, фокусирующаяся на орфографии и пунктуации",
+      "is_active": 1
+    },
+    "expected_sha256": "fedb1dd8810ec05a658964442643a8a35c45a391fbe1ac26d7316f6bd0abe8bf",
+    "meta_title": "Орфография и пунктуация — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1002,
+    "path": "/olimpiady/osnovy-ekologii-i-vzaimodeystviya-organizmov-2/",
+    "expected": {
+      "slug": "osnovy-ekologii-i-vzaimodeystviya-organizmov-2",
+      "grade": null,
+      "subject": "Биология",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по биологии для 7 класса, фокусирующаяся на основах экологии и взаимодействий организмов.",
+      "is_active": 1
+    },
+    "expected_sha256": "7c48e31e7e0ec9e6f327a0abdfcb695681a30cb97d0d23c4f0c7c61bdcac0965",
+    "meta_title": "Экология и взаимодействие организмов — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 939,
+    "path": "/olimpiady/osnovy-ekologii-i-vzaimodeystviya-organizmov/",
+    "expected": {
+      "slug": "osnovy-ekologii-i-vzaimodeystviya-organizmov",
+      "grade": null,
+      "subject": "Биология",
+      "target_audience": "pedagogues_school",
+      "description": "Тест для проверки знаний об основах экологии и взаимодействий организмов",
+      "is_active": 1
+    },
+    "expected_sha256": "7c48e31e7e0ec9e6f327a0abdfcb695681a30cb97d0d23c4f0c7c61bdcac0965",
+    "meta_title": "Экология и взаимодействие организмов — олимпиада, 6 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1379,
+    "path": "/olimpiady/osnovy-ekologii-i-vzaimodeystviya-v-prirode-2/",
+    "expected": {
+      "slug": "osnovy-ekologii-i-vzaimodeystviya-v-prirode-2",
+      "grade": "5",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада по основам экологии для учащихся 5 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "6c63dac7ff0cf57bf0b7a4de09e391ea726010527f1ccd27acd1a1f28f12e038",
+    "meta_title": "Экология и взаимодействия в природе — олимпиада для 5 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1343,
+    "path": "/olimpiady/osnovy-ekologii-i-vzaimodeystviya-v-prirode/",
+    "expected": {
+      "slug": "osnovy-ekologii-i-vzaimodeystviya-v-prirode",
+      "grade": "3",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада по основам экологии для учеников 3 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "6c63dac7ff0cf57bf0b7a4de09e391ea726010527f1ccd27acd1a1f28f12e038",
+    "meta_title": "Экология и взаимодействия в природе — олимпиада для 3 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 236,
+    "path": "/olimpiady/osnovy-ekonomicheskih-otnosheniy-2/",
+    "expected": {
+      "slug": "osnovy-ekonomicheskih-otnosheniy-2",
+      "grade": null,
+      "subject": "Обществознание",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по обществознанию для 9 класса, охватывающая основы экономических отношений",
+      "is_active": 1
+    },
+    "expected_sha256": "0747411d34afd3bf60d554da36b8eab1ec5c3921c38d343abc574376a6d944c5",
+    "meta_title": "Основы экономических отношений — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1420,
+    "path": "/olimpiady/osnovy-ekonomicheskih-otnosheniy-v-sovremennom-obschestve-2/",
+    "expected": {
+      "slug": "osnovy-ekonomicheskih-otnosheniy-v-sovremennom-obschestve-2",
+      "grade": "7",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 7 класса, фокусирующаяся на экономических отношениях.",
+      "is_active": 1
+    },
+    "expected_sha256": "1bd6718cf7ba91c967a653d5897d0732bd63b4a57fad418c72d489ef68810a19",
+    "meta_title": "Экономические отношения в обществе — олимпиада для 7 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1438,
+    "path": "/olimpiady/osnovy-ekonomicheskih-otnosheniy-v-sovremennom-obschestve-3/",
+    "expected": {
+      "slug": "osnovy-ekonomicheskih-otnosheniy-v-sovremennom-obschestve-3",
+      "grade": "8",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 8 класса, фокусирующаяся на экономических отношениях.",
+      "is_active": 1
+    },
+    "expected_sha256": "1bd6718cf7ba91c967a653d5897d0732bd63b4a57fad418c72d489ef68810a19",
+    "meta_title": "Экономические отношения в обществе — олимпиада для 8 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 235,
+    "path": "/olimpiady/osnovy-ekonomicheskih-otnosheniy/",
+    "expected": {
+      "slug": "osnovy-ekonomicheskih-otnosheniy",
+      "grade": null,
+      "subject": "Обществознание",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по обществознанию для 8 класса, посвящённая основам экономических отношений",
+      "is_active": 1
+    },
+    "expected_sha256": "0747411d34afd3bf60d554da36b8eab1ec5c3921c38d343abc574376a6d944c5",
+    "meta_title": "Основы экономических отношений — олимпиада, 8 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1403,
+    "path": "/olimpiady/osnovy-ekonomiki-dlya-shkolnikov-2/",
+    "expected": {
+      "slug": "osnovy-ekonomiki-dlya-shkolnikov-2",
+      "grade": "6",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 6 класса, фокусирующаяся на основах экономики",
+      "is_active": 1
+    },
+    "expected_sha256": "3f054fd86041173e174d46b640f04b58c208196820ede57f44300c1e8ef732c3",
+    "meta_title": "Основы экономики — олимпиада, 6 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 890,
+    "path": "/olimpiady/osnovy-ekonomiki-dlya-shkolnikov/",
+    "expected": {
+      "slug": "osnovy-ekonomiki-dlya-shkolnikov",
+      "grade": null,
+      "subject": "Обществознание",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по обществознанию для 5 класса, проверяющая знания об основах экономики",
+      "is_active": 1
+    },
+    "expected_sha256": "3f054fd86041173e174d46b640f04b58c208196820ede57f44300c1e8ef732c3",
+    "meta_title": "Основы экономики — олимпиада, 5 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1441,
+    "path": "/olimpiady/osnovy-genetiki-i-nasledstvennosti-2/",
+    "expected": {
+      "slug": "osnovy-genetiki-i-nasledstvennosti-2",
+      "grade": "8",
+      "subject": "Естественные науки",
+      "target_audience": "students",
+      "description": "Олимпиада по основам генетики для 8 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "7b3fcae28e86772b74d1729f0dcd61cd471d2a88e94a78990512d8108992543e",
+    "meta_title": "Основы генетики и наследственности — олимпиада, 8 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1459,
+    "path": "/olimpiady/osnovy-genetiki-i-nasledstvennosti-3/",
+    "expected": {
+      "slug": "osnovy-genetiki-i-nasledstvennosti-3",
+      "grade": "9",
+      "subject": "Естественные науки",
+      "target_audience": "students",
+      "description": "Олимпиада по основам генетики для учителей 9 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "7b3fcae28e86772b74d1729f0dcd61cd471d2a88e94a78990512d8108992543e",
+    "meta_title": "Основы генетики и наследственности — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1281,
+    "path": "/olimpiady/osnovy-grazhdanskogo-prava-2/",
+    "expected": {
+      "slug": "osnovy-grazhdanskogo-prava-2",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам гражданского права для учеников 8 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "1bb007bd5d67285d9e7c35687ff54e22bde33d781603086e55aa25f65c1b8e2a",
+    "meta_title": "Основы гражданского права — олимпиада, 8 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1032,
+    "path": "/olimpiady/osnovy-grazhdanskogo-prava/",
+    "expected": {
+      "slug": "osnovy-grazhdanskogo-prava",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам гражданского права для 7 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "1bb007bd5d67285d9e7c35687ff54e22bde33d781603086e55aa25f65c1b8e2a",
+    "meta_title": "Основы гражданского права — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1147,
+    "path": "/olimpiady/osnovy-konstitutsionnogo-stroya-rossiyskoy-federatsii-2/",
+    "expected": {
+      "slug": "osnovy-konstitutsionnogo-stroya-rossiyskoy-federatsii-2",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам конституционного строя для учащихся 9 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "a1338aa9f9deaf49b63dcaf676737d3c37c03ff69e404164a4b236c961443cf1",
+    "meta_title": "Основы конституционного строя РФ — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1201,
+    "path": "/olimpiady/osnovy-konstitutsionnogo-stroya-rossiyskoy-federatsii-3/",
+    "expected": {
+      "slug": "osnovy-konstitutsionnogo-stroya-rossiyskoy-federatsii-3",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам конституционного строя РФ для 10 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "a1338aa9f9deaf49b63dcaf676737d3c37c03ff69e404164a4b236c961443cf1",
+    "meta_title": "Основы конституционного строя РФ — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1279,
+    "path": "/olimpiady/osnovy-konstitutsionnogo-stroya-rossiyskoy-federatsii-4/",
+    "expected": {
+      "slug": "osnovy-konstitutsionnogo-stroya-rossiyskoy-federatsii-4",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам конституционного строя для учеников 8 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "a1338aa9f9deaf49b63dcaf676737d3c37c03ff69e404164a4b236c961443cf1",
+    "meta_title": "Основы конституционного строя РФ — олимпиада, 8 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1030,
+    "path": "/olimpiady/osnovy-konstitutsionnogo-stroya-rossiyskoy-federatsii/",
+    "expected": {
+      "slug": "osnovy-konstitutsionnogo-stroya-rossiyskoy-federatsii",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам конституционного строя РФ для 7 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "a1338aa9f9deaf49b63dcaf676737d3c37c03ff69e404164a4b236c961443cf1",
+    "meta_title": "Основы конституционного строя РФ — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 946,
+    "path": "/olimpiady/osnovy-mezhlichnostnyh-otnosheniy-v-obschestve-2/",
+    "expected": {
+      "slug": "osnovy-mezhlichnostnyh-otnosheniy-v-obschestve-2",
+      "grade": null,
+      "subject": "Обществознание",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по обществознанию для 6 класса, фокусирующаяся на межличностных отношениях",
+      "is_active": 1
+    },
+    "expected_sha256": "d127d071758dd901ff7b3b70a266435ddf9d6a19d1d6366469166d004d482d07",
+    "meta_title": "Межличностные отношения — олимпиада для учителей 6 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1384,
+    "path": "/olimpiady/osnovy-mezhlichnostnyh-otnosheniy-v-obschestve-3/",
+    "expected": {
+      "slug": "osnovy-mezhlichnostnyh-otnosheniy-v-obschestve-3",
+      "grade": "5",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 5 класса, фокусирующаяся на межличностных отношениях",
+      "is_active": 1
+    },
+    "expected_sha256": "d127d071758dd901ff7b3b70a266435ddf9d6a19d1d6366469166d004d482d07",
+    "meta_title": "Межличностные отношения — олимпиада для 5 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1402,
+    "path": "/olimpiady/osnovy-mezhlichnostnyh-otnosheniy-v-obschestve-4/",
+    "expected": {
+      "slug": "osnovy-mezhlichnostnyh-otnosheniy-v-obschestve-4",
+      "grade": "6",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 6 класса, фокусирующаяся на межличностных отношениях",
+      "is_active": 1
+    },
+    "expected_sha256": "d127d071758dd901ff7b3b70a266435ddf9d6a19d1d6366469166d004d482d07",
+    "meta_title": "Межличностные отношения — олимпиада для 6 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 889,
+    "path": "/olimpiady/osnovy-mezhlichnostnyh-otnosheniy-v-obschestve/",
+    "expected": {
+      "slug": "osnovy-mezhlichnostnyh-otnosheniy-v-obschestve",
+      "grade": null,
+      "subject": "Обществознание",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по обществознанию для 5 класса, проверяющая знания об отношениях между людьми",
+      "is_active": 1
+    },
+    "expected_sha256": "d127d071758dd901ff7b3b70a266435ddf9d6a19d1d6366469166d004d482d07",
+    "meta_title": "Межличностные отношения — олимпиада для учителей 5 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1205,
+    "path": "/olimpiady/osnovy-obektno-orientirovannogo-programmirovaniya-2/",
+    "expected": {
+      "slug": "osnovy-obektno-orientirovannogo-programmirovaniya-2",
+      "grade": null,
+      "subject": "Программирование",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам объектно-ориентированного программирования для 10 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "0160973b43b2edfc0382ba96659de1581657ce6d83de0d2a0643aa119f8e5bd2",
+    "meta_title": "Объектно-ориентированное программирование — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1256,
+    "path": "/olimpiady/osnovy-obektno-orientirovannogo-programmirovaniya-3/",
+    "expected": {
+      "slug": "osnovy-obektno-orientirovannogo-programmirovaniya-3",
+      "grade": null,
+      "subject": "Программирование",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам объектно-ориентированного программирования для 11 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "0160973b43b2edfc0382ba96659de1581657ce6d83de0d2a0643aa119f8e5bd2",
+    "meta_title": "Объектно-ориентированное программирование — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1151,
+    "path": "/olimpiady/osnovy-obektno-orientirovannogo-programmirovaniya/",
+    "expected": {
+      "slug": "osnovy-obektno-orientirovannogo-programmirovaniya",
+      "grade": null,
+      "subject": "Программирование",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам объектно-ориентированного программирования для 9 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "0160973b43b2edfc0382ba96659de1581657ce6d83de0d2a0643aa119f8e5bd2",
+    "meta_title": "Объектно-ориентированное программирование — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 223,
+    "path": "/olimpiady/osnovy-organicheskoy-himii-2/",
+    "expected": {
+      "slug": "osnovy-organicheskoy-himii-2",
+      "grade": null,
+      "subject": "Химия",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по органической химии для 10 класса с вопросами разной сложности",
+      "is_active": 1
+    },
+    "expected_sha256": "b000f2bb8d2ba50cc4599427320f0110378e566b492cafca158934443bbc0966",
+    "meta_title": "Реакции в органической химии — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1168,
+    "path": "/olimpiady/osnovy-organicheskoy-himii/",
+    "expected": {
+      "slug": "osnovy-organicheskoy-himii",
+      "grade": null,
+      "subject": "Химия",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам органической химии для 10 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "b000f2bb8d2ba50cc4599427320f0110378e566b492cafca158934443bbc0966",
+    "meta_title": "Органическая химия: функциональные группы — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1404,
+    "path": "/olimpiady/osnovy-prava-i-gosudarstva-dlya-shkolnikov-2/",
+    "expected": {
+      "slug": "osnovy-prava-i-gosudarstva-dlya-shkolnikov-2",
+      "grade": "6",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 6 класса, фокусирующаяся на основах права и государства",
+      "is_active": 1
+    },
+    "expected_sha256": "d065f126e159367a16b7d6955fbb40b7bba63e88ec0138d79c648d2b518d83d7",
+    "meta_title": "Основы права и государства — олимпиада, 6 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 891,
+    "path": "/olimpiady/osnovy-prava-i-gosudarstva-dlya-shkolnikov/",
+    "expected": {
+      "slug": "osnovy-prava-i-gosudarstva-dlya-shkolnikov",
+      "grade": null,
+      "subject": "Обществознание",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по обществознанию для 5 класса, проверяющая знания об основах права и государства",
+      "is_active": 1
+    },
+    "expected_sha256": "d065f126e159367a16b7d6955fbb40b7bba63e88ec0138d79c648d2b518d83d7",
+    "meta_title": "Основы права и государства — олимпиада, 5 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1206,
+    "path": "/olimpiady/osnovy-raboty-s-bazami-dannyh-2/",
+    "expected": {
+      "slug": "osnovy-raboty-s-bazami-dannyh-2",
+      "grade": null,
+      "subject": "Программирование",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам работы с базами данных для 10 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "dc89a5ab9fe22452a5b337bd0027793eeca080bb975b5f485f547f43aba1d0bd",
+    "meta_title": "Основы работы с базами данных — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1257,
+    "path": "/olimpiady/osnovy-raboty-s-bazami-dannyh-3/",
+    "expected": {
+      "slug": "osnovy-raboty-s-bazami-dannyh-3",
+      "grade": null,
+      "subject": "Программирование",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам работы с базами данных для 11 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "dc89a5ab9fe22452a5b337bd0027793eeca080bb975b5f485f547f43aba1d0bd",
+    "meta_title": "Основы работы с базами данных — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1152,
+    "path": "/olimpiady/osnovy-raboty-s-bazami-dannyh/",
+    "expected": {
+      "slug": "osnovy-raboty-s-bazami-dannyh",
+      "grade": null,
+      "subject": "Программирование",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам работы с базами данных для 9 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "dc89a5ab9fe22452a5b337bd0027793eeca080bb975b5f485f547f43aba1d0bd",
+    "meta_title": "Основы работы с базами данных — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1253,
+    "path": "/olimpiady/osnovy-ugolovnogo-prava-2/",
+    "expected": {
+      "slug": "osnovy-ugolovnogo-prava-2",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам уголовного права для 11 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "dc2113b3863822482bbe84f3e224a2f0952384e064c09bd412377ceb1cc70738",
+    "meta_title": "Основы уголовного права — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1149,
+    "path": "/olimpiady/osnovy-ugolovnogo-prava/",
+    "expected": {
+      "slug": "osnovy-ugolovnogo-prava",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основам уголовного права для учащихся 9 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "dc2113b3863822482bbe84f3e224a2f0952384e064c09bd412377ceb1cc70738",
+    "meta_title": "Основы уголовного права — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1456,
+    "path": "/olimpiady/politicheskaya-sistema-i-uchastie-grazhdan-v-politicheskoy-zhizni-2/",
+    "expected": {
+      "slug": "politicheskaya-sistema-i-uchastie-grazhdan-v-politicheskoy-zhizni-2",
+      "grade": "9",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 9 класса на тему политической системы и участия граждан в политической жизни",
+      "is_active": 1
+    },
+    "expected_sha256": "56c3e9e435fd235756858ecb0df88b8468277d07a863962ee56040175e4f0983",
+    "meta_title": "Политика и участие граждан — олимпиада для 9 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1474,
+    "path": "/olimpiady/politicheskaya-sistema-i-uchastie-grazhdan-v-politicheskoy-zhizni-3/",
+    "expected": {
+      "slug": "politicheskaya-sistema-i-uchastie-grazhdan-v-politicheskoy-zhizni-3",
+      "grade": "10",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 10 класса, фокусирующаяся на политической системе и участии граждан",
+      "is_active": 1
+    },
+    "expected_sha256": "56c3e9e435fd235756858ecb0df88b8468277d07a863962ee56040175e4f0983",
+    "meta_title": "Политика и участие граждан — олимпиада для 10 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1148,
+    "path": "/olimpiady/prava-i-obyazannosti-nesovershennoletnih-2/",
+    "expected": {
+      "slug": "prava-i-obyazannosti-nesovershennoletnih-2",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по правам и обязанностям несовершеннолетних для учащихся 9 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "07952728429c311c1117c3fbef65c08e3f60cdc54d8c71476cc8e680de6871d2",
+    "meta_title": "Права и обязанности несовершеннолетних — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1280,
+    "path": "/olimpiady/prava-i-obyazannosti-nesovershennoletnih-3/",
+    "expected": {
+      "slug": "prava-i-obyazannosti-nesovershennoletnih-3",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по правам и обязанностям несовершеннолетних для учеников 8 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "07952728429c311c1117c3fbef65c08e3f60cdc54d8c71476cc8e680de6871d2",
+    "meta_title": "Права и обязанности несовершеннолетних — олимпиада, 8 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1031,
+    "path": "/olimpiady/prava-i-obyazannosti-nesovershennoletnih/",
+    "expected": {
+      "slug": "prava-i-obyazannosti-nesovershennoletnih",
+      "grade": null,
+      "subject": "Право",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по правам и обязанностям несовершеннолетних для 7 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "07952728429c311c1117c3fbef65c08e3f60cdc54d8c71476cc8e680de6871d2",
+    "meta_title": "Права и обязанности несовершеннолетних — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 811,
+    "path": "/olimpiady/pravopisanie-bezudarnyh-glasnyh-v-korne-slova-2/",
+    "expected": {
+      "slug": "pravopisanie-bezudarnyh-glasnyh-v-korne-slova-2",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по русскому языку для 3 класса по теме «Правописание безударных гласных в корне слова»",
+      "is_active": 1
+    },
+    "expected_sha256": "0a7b974d9f82565f05d7daab434d85263bc881fe9036bff801f627fb8db3c889",
+    "meta_title": "Безударные гласные в корне слова — олимпиада для учителей 3 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 838,
+    "path": "/olimpiady/pravopisanie-bezudarnyh-glasnyh-v-korne-slova-3/",
+    "expected": {
+      "slug": "pravopisanie-bezudarnyh-glasnyh-v-korne-slova-3",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по русскому языку для 4 класса, фокусирующаяся на правописании безударных гласных в корне слова.",
+      "is_active": 1
+    },
+    "expected_sha256": "0a7b974d9f82565f05d7daab434d85263bc881fe9036bff801f627fb8db3c889",
+    "meta_title": "Безударные гласные в корне слова — олимпиада для учителей 4 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 866,
+    "path": "/olimpiady/pravopisanie-bezudarnyh-glasnyh-v-korne-slova-4/",
+    "expected": {
+      "slug": "pravopisanie-bezudarnyh-glasnyh-v-korne-slova-4",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по русскому языку для 5 класса, проверяющая знания по правописанию безударных гласных в корне слова",
+      "is_active": 1
+    },
+    "expected_sha256": "0a7b974d9f82565f05d7daab434d85263bc881fe9036bff801f627fb8db3c889",
+    "meta_title": "Безударные гласные в корне слова — олимпиада для учителей 5 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1321,
+    "path": "/olimpiady/pravopisanie-bezudarnyh-glasnyh-v-korne-slova-5/",
+    "expected": {
+      "slug": "pravopisanie-bezudarnyh-glasnyh-v-korne-slova-5",
+      "grade": "2",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по русскому языку для 2 класса по теме 'Правописание безударных гласных в корне слова'",
+      "is_active": 1
+    },
+    "expected_sha256": "0a7b974d9f82565f05d7daab434d85263bc881fe9036bff801f627fb8db3c889",
+    "meta_title": "Безударные гласные в корне слова — олимпиада для 2 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1336,
+    "path": "/olimpiady/pravopisanie-bezudarnyh-glasnyh-v-korne-slova-6/",
+    "expected": {
+      "slug": "pravopisanie-bezudarnyh-glasnyh-v-korne-slova-6",
+      "grade": "3",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по правописанию безударных гласных в корне слова для 3 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "0a7b974d9f82565f05d7daab434d85263bc881fe9036bff801f627fb8db3c889",
+    "meta_title": "Безударные гласные в корне слова — олимпиада для 3 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1354,
+    "path": "/olimpiady/pravopisanie-bezudarnyh-glasnyh-v-korne-slova-7/",
+    "expected": {
+      "slug": "pravopisanie-bezudarnyh-glasnyh-v-korne-slova-7",
+      "grade": "4",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по правописанию безударных гласных в корне слова для 4 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "0a7b974d9f82565f05d7daab434d85263bc881fe9036bff801f627fb8db3c889",
+    "meta_title": "Безударные гласные в корне слова — олимпиада для 4 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 784,
+    "path": "/olimpiady/pravopisanie-bezudarnyh-glasnyh-v-korne-slova/",
+    "expected": {
+      "slug": "pravopisanie-bezudarnyh-glasnyh-v-korne-slova",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по русскому языку для 2 класса по теме 'Правописание безударных гласных в корне слова'",
+      "is_active": 1
+    },
+    "expected_sha256": "0a7b974d9f82565f05d7daab434d85263bc881fe9036bff801f627fb8db3c889",
+    "meta_title": "Безударные гласные в корне слова — олимпиада для учителей 2 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1427,
+    "path": "/olimpiady/pravopisanie-pristavok-i-korney-2/",
+    "expected": {
+      "slug": "pravopisanie-pristavok-i-korney-2",
+      "grade": "8",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по русскому языку для 8 класса, проверяющая знания правописания приставок и корней",
+      "is_active": 1
+    },
+    "expected_sha256": "efc2adec533a444b498cbfff8e18d234381f3cf3ef423484cacc4d3df7555348",
+    "meta_title": "Правописание приставок и корней — олимпиада для 8 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1409,
+    "path": "/olimpiady/pravopisanie-pristavok-i-korney/",
+    "expected": {
+      "slug": "pravopisanie-pristavok-i-korney",
+      "grade": "7",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по русскому языку для 7 класса, проверяющая знания по правописанию приставок и корней",
+      "is_active": 1
+    },
+    "expected_sha256": "efc2adec533a444b498cbfff8e18d234381f3cf3ef423484cacc4d3df7555348",
+    "meta_title": "Правописание приставок и корней — олимпиада для 7 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1487,
+    "path": "/olimpiady/prirodnye-resursy-i-ih-ratsionalnoe-ispolzovanie-2/",
+    "expected": {
+      "slug": "prirodnye-resursy-i-ih-ratsionalnoe-ispolzovanie-2",
+      "grade": "11",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада для учителей 11 класса по природным ресурсам и их рациональному использованию.",
+      "is_active": 1
+    },
+    "expected_sha256": "10f8f1c3d0212bb91949f2219ffa55a23d4bc81ac3266ab5c8f6ecd2dfcaf57f",
+    "meta_title": "Рациональное использование природных ресурсов — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1469,
+    "path": "/olimpiady/prirodnye-resursy-i-ih-ratsionalnoe-ispolzovanie/",
+    "expected": {
+      "slug": "prirodnye-resursy-i-ih-ratsionalnoe-ispolzovanie",
+      "grade": "10",
+      "subject": "Окружающий мир",
+      "target_audience": "students",
+      "description": "Олимпиада для учителей предмета «Окружающий мир» по вопросам рационального использования природных ресурсов",
+      "is_active": 1
+    },
+    "expected_sha256": "10f8f1c3d0212bb91949f2219ffa55a23d4bc81ac3266ab5c8f6ecd2dfcaf57f",
+    "meta_title": "Рациональное использование природных ресурсов — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 700,
+    "path": "/olimpiady/profilaktika-deviantnogo-povedeniya-podrostkov-2/",
+    "expected": {
+      "slug": "profilaktika-deviantnogo-povedeniya-podrostkov-2",
+      "grade": null,
+      "subject": "Социальная педагогика",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по профилактике девиантного поведения среди подростков для педагогов 11 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "e103eca4c4a4920aacbbed99c7c3416f7222167b1f55bcb0c00b753350d369e9",
+    "meta_title": "Профилактика девиантного поведения — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 632,
+    "path": "/olimpiady/profilaktika-deviantnogo-povedeniya-podrostkov/",
+    "expected": {
+      "slug": "profilaktika-deviantnogo-povedeniya-podrostkov",
+      "grade": null,
+      "subject": "Социальная педагогика",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по профилактике девиантного поведения для педагогов, работающих с подростками",
+      "is_active": 1
+    },
+    "expected_sha256": "e103eca4c4a4920aacbbed99c7c3416f7222167b1f55bcb0c00b753350d369e9",
+    "meta_title": "Профилактика девиантного поведения — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 694,
+    "path": "/olimpiady/psihologicheskie-osobennosti-starsheklassnikov-2/",
+    "expected": {
+      "slug": "psihologicheskie-osobennosti-starsheklassnikov-2",
+      "grade": null,
+      "subject": "Педагог-психолог",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по психологии старшеклассников для педагогов-психологов",
+      "is_active": 1
+    },
+    "expected_sha256": "efef39ef14c8acc842a7dd49c896f5abc96063a49749c546d56f8904974f030c",
+    "meta_title": "Психология старшеклассников — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 655,
+    "path": "/olimpiady/psihologicheskie-osobennosti-starsheklassnikov/",
+    "expected": {
+      "slug": "psihologicheskie-osobennosti-starsheklassnikov",
+      "grade": null,
+      "subject": "Педагог-психолог",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для педагогов-психологов, работающих с учениками 10 класса, по теме 'Психологические особенности старшеклассников'.",
+      "is_active": 1
+    },
+    "expected_sha256": "efef39ef14c8acc842a7dd49c896f5abc96063a49749c546d56f8904974f030c",
+    "meta_title": "Психология старшеклассников — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 155,
+    "path": "/olimpiady/puteshestvie-v-mir-knig-vsyo-o-biblioteke-2/",
+    "expected": {
+      "slug": "puteshestvie-v-mir-knig-vsyo-o-biblioteke-2",
+      "grade": null,
+      "subject": "Библиотекарь",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для 3 класса по теме «Библиотекарь», направленная на развитие интереса к чтению и знаниям о библиотеке",
+      "is_active": 1
+    },
+    "expected_sha256": "24d97f966ce7ee5f357a0feb296d7016ec6ff73676895b29cd8b5bb798d105c4",
+    "meta_title": "Путешествие в мир книг и библиотек — олимпиада, 3 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 152,
+    "path": "/olimpiady/puteshestvie-v-mir-knig-vsyo-o-biblioteke/",
+    "expected": {
+      "slug": "puteshestvie-v-mir-knig-vsyo-o-biblioteke",
+      "grade": null,
+      "subject": "Библиотекарь",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для 4 класса по теме «Библиотекарь», направленная на проверку знаний о библиотеке и книгах",
+      "is_active": 1
+    },
+    "expected_sha256": "24d97f966ce7ee5f357a0feb296d7016ec6ff73676895b29cd8b5bb798d105c4",
+    "meta_title": "Путешествие в мир книг и библиотек — олимпиада, 4 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 161,
+    "path": "/olimpiady/puteshestvie-v-mir-krasok-i-form-2/",
+    "expected": {
+      "slug": "puteshestvie-v-mir-krasok-i-form-2",
+      "grade": null,
+      "subject": "Изобразительное искусство",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по изобразительному искусству для 4 класса с вопросами разной сложности",
+      "is_active": 1
+    },
+    "expected_sha256": "2ecc740018e644271097c586334bd135407e937b6f6aac1ea038f291676ae9af",
+    "meta_title": "Путешествие в мир красок и форм — олимпиада, 4 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 159,
+    "path": "/olimpiady/puteshestvie-v-mir-krasok-i-form/",
+    "expected": {
+      "slug": "puteshestvie-v-mir-krasok-i-form",
+      "grade": null,
+      "subject": "Изобразительное искусство",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по изобразительному искусству для 3 класса с вопросами, проверяющими знания основных понятий и умение работать с художественными материалами",
+      "is_active": 1
+    },
+    "expected_sha256": "2ecc740018e644271097c586334bd135407e937b6f6aac1ea038f291676ae9af",
+    "meta_title": "Путешествие в мир красок и форм — олимпиада, 3 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 315,
+    "path": "/olimpiady/razvitie-kommunikativnyh-navykov-u-podrostkov-s-rechevymi-narusheniyami-2/",
+    "expected": {
+      "slug": "razvitie-kommunikativnyh-navykov-u-podrostkov-s-rechevymi-narusheniyami-2",
+      "grade": null,
+      "subject": "Логопедия",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по развитию коммуникативных навыков у подростков с речевыми нарушениями для специалистов в области логопедии.",
+      "is_active": 1
+    },
+    "expected_sha256": "258e28cee73e18f6d6912037fce70e19952779acba300975fcadee87b67b24f8",
+    "meta_title": "Развитие общения у подростков с речевыми нарушениями — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 309,
+    "path": "/olimpiady/razvitie-kommunikativnyh-navykov-u-podrostkov-s-rechevymi-narusheniyami/",
+    "expected": {
+      "slug": "razvitie-kommunikativnyh-navykov-u-podrostkov-s-rechevymi-narusheniyami",
+      "grade": null,
+      "subject": "Логопедия",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по логопедии для учителей 9 классов, фокусирующаяся на методах развития коммуникативных навыков у подростков с речевыми нарушениями",
+      "is_active": 1
+    },
+    "expected_sha256": "258e28cee73e18f6d6912037fce70e19952779acba300975fcadee87b67b24f8",
+    "meta_title": "Развитие общения у подростков с речевыми нарушениями — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1340,
+    "path": "/olimpiady/reshenie-tekstovyh-zadach-2/",
+    "expected": {
+      "slug": "reshenie-tekstovyh-zadach-2",
+      "grade": "3",
+      "subject": "Математика",
+      "target_audience": "students",
+      "description": "Олимпиада по математике для 3 класса по решению текстовых задач",
+      "is_active": 1
+    },
+    "expected_sha256": "59b594f454f182ff30667c0d63c2ec72a374d6227d7301d8e756118474ec2268",
+    "meta_title": "Решение текстовых задач — олимпиада для 3 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1377,
+    "path": "/olimpiady/reshenie-tekstovyh-zadach-3/",
+    "expected": {
+      "slug": "reshenie-tekstovyh-zadach-3",
+      "grade": "5",
+      "subject": "Математика",
+      "target_audience": "students",
+      "description": "Олимпиада по решению текстовых задач для 5 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "59b594f454f182ff30667c0d63c2ec72a374d6227d7301d8e756118474ec2268",
+    "meta_title": "Решение текстовых задач — олимпиада для 5 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1326,
+    "path": "/olimpiady/reshenie-tekstovyh-zadach/",
+    "expected": {
+      "slug": "reshenie-tekstovyh-zadach",
+      "grade": "2",
+      "subject": "Математика",
+      "target_audience": "students",
+      "description": "Олимпиада по математике для 2 класса по теме 'Решение текстовых задач'",
+      "is_active": 1
+    },
+    "expected_sha256": "59b594f454f182ff30667c0d63c2ec72a374d6227d7301d8e756118474ec2268",
+    "meta_title": "Решение текстовых задач — олимпиада для 2 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1267,
+    "path": "/olimpiady/sintaksicheskie-konstruktsii-v-russkom-yazyke-2/",
+    "expected": {
+      "slug": "sintaksicheskie-konstruktsii-v-russkom-yazyke-2",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по русскому языку для 6 класса, проверяющая знания синтаксических конструкций",
+      "is_active": 1
+    },
+    "expected_sha256": "a61f412c202f1b779519a83a1e61345362c928576a3afd3f71a0e1c6837eb676",
+    "meta_title": "Синтаксические конструкции в русском языке — олимпиада, 6 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 985,
+    "path": "/olimpiady/sintaksicheskie-konstruktsii-v-russkom-yazyke/",
+    "expected": {
+      "slug": "sintaksicheskie-konstruktsii-v-russkom-yazyke",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по русскому языку для 7 класса, фокусирующаяся на синтаксических конструкциях",
+      "is_active": 1
+    },
+    "expected_sha256": "a61f412c202f1b779519a83a1e61345362c928576a3afd3f71a0e1c6837eb676",
+    "meta_title": "Синтаксические конструкции в русском языке — олимпиада, 7 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1482,
+    "path": "/olimpiady/slozhnye-sluchai-orfografii-v-russkom-yazyke-2/",
+    "expected": {
+      "slug": "slozhnye-sluchai-orfografii-v-russkom-yazyke-2",
+      "grade": "11",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по сложным случаям орфографии для учителей русского языка 11 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "c3df4dcf016cff29a3c39fec9eeaa2b8272364fbee3617cde42fa703d8352450",
+    "meta_title": "Сложные случаи русской орфографии — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1463,
+    "path": "/olimpiady/slozhnye-sluchai-orfografii-v-russkom-yazyke/",
+    "expected": {
+      "slug": "slozhnye-sluchai-orfografii-v-russkom-yazyke",
+      "grade": "10",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по орфографии для учителей русского языка 10 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "c3df4dcf016cff29a3c39fec9eeaa2b8272364fbee3617cde42fa703d8352450",
+    "meta_title": "Сложные случаи русской орфографии — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1462,
+    "path": "/olimpiady/slozhnye-sluchai-punktuatsii-v-russkom-yazyke-3/",
+    "expected": {
+      "slug": "slozhnye-sluchai-punktuatsii-v-russkom-yazyke-3",
+      "grade": "10",
+      "subject": "Русский язык",
+      "target_audience": "students",
+      "description": "Олимпиада по пунктуации для учителей русского языка 10 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "9b32280322927113baa847b3e95d472484ad12837a5ad981c6a69545730903fc",
+    "meta_title": "Тире и двоеточие — олимпиада по пунктуации, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1286,
+    "path": "/olimpiady/slozhnye-sluchai-punktuatsii-v-russkom-yazyke/",
+    "expected": {
+      "slug": "slozhnye-sluchai-punktuatsii-v-russkom-yazyke",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по сложным случаям пунктуации для учителей 10 классов",
+      "is_active": 1
+    },
+    "expected_sha256": "9b32280322927113baa847b3e95d472484ad12837a5ad981c6a69545730903fc",
+    "meta_title": "Пунктуация в сложных предложениях — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1476,
+    "path": "/olimpiady/sotsialnye-instituty-i-ih-rol-v-obschestve-2/",
+    "expected": {
+      "slug": "sotsialnye-instituty-i-ih-rol-v-obschestve-2",
+      "grade": "10",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 10 класса, фокусирующаяся на социальных институтах и их роли в обществе",
+      "is_active": 1
+    },
+    "expected_sha256": "0631b6447368378f5e771ba79153aa72010907fd4322970aa50c76e0b9c28701",
+    "meta_title": "Социальные институты и их роль — олимпиада для 10 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1494,
+    "path": "/olimpiady/sotsialnye-instituty-i-ih-rol-v-obschestve-3/",
+    "expected": {
+      "slug": "sotsialnye-instituty-i-ih-rol-v-obschestve-3",
+      "grade": "11",
+      "subject": "Обществознание",
+      "target_audience": "students",
+      "description": "Олимпиада по обществознанию для 11 класса, фокусирующаяся на социальных институтах.",
+      "is_active": 1
+    },
+    "expected_sha256": "0631b6447368378f5e771ba79153aa72010907fd4322970aa50c76e0b9c28701",
+    "meta_title": "Социальные институты и их роль — олимпиада для 11 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1423,
+    "path": "/olimpiady/stroenie-i-funktsii-kletok-2/",
+    "expected": {
+      "slug": "stroenie-i-funktsii-kletok-2",
+      "grade": "7",
+      "subject": "Естественные науки",
+      "target_audience": "students",
+      "description": "Проверка знаний о строении и функциях клеток для учеников 7 класса",
+      "is_active": 1
+    },
+    "expected_sha256": "a24f298bdcf2bcf421210e805dc60801f8de125a379287b66e7458eace9fddc0",
+    "meta_title": "Строение и функции клеток — олимпиада для 7 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1405,
+    "path": "/olimpiady/stroenie-i-funktsii-kletok/",
+    "expected": {
+      "slug": "stroenie-i-funktsii-kletok",
+      "grade": "6",
+      "subject": "Естественные науки",
+      "target_audience": "students",
+      "description": "Олимпиада по теме «Строение и функции клеток» для 6 класса.",
+      "is_active": 1
+    },
+    "expected_sha256": "a24f298bdcf2bcf421210e805dc60801f8de125a379287b66e7458eace9fddc0",
+    "meta_title": "Строение и функции клеток — олимпиада для 6 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 817,
+    "path": "/olimpiady/tablichnoe-umnozhenie-i-delenie-2/",
+    "expected": {
+      "slug": "tablichnoe-umnozhenie-i-delenie-2",
+      "grade": null,
+      "subject": "Математика / алгебра",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по математике для 3 класса, фокусирующаяся на табличном умножении и делении",
+      "is_active": 1
+    },
+    "expected_sha256": "0b02f7f2a368334d5619a951e5aa3000957924137526265532c30f522c03278e",
+    "meta_title": "Табличное умножение и деление — олимпиада для учителей 3 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1325,
+    "path": "/olimpiady/tablichnoe-umnozhenie-i-delenie-3/",
+    "expected": {
+      "slug": "tablichnoe-umnozhenie-i-delenie-3",
+      "grade": "2",
+      "subject": "Математика",
+      "target_audience": "students",
+      "description": "Олимпиада по математике для 2 класса по теме 'Табличное умножение и деление'",
+      "is_active": 1
+    },
+    "expected_sha256": "0b02f7f2a368334d5619a951e5aa3000957924137526265532c30f522c03278e",
+    "meta_title": "Табличное умножение и деление — олимпиада для 2 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1339,
+    "path": "/olimpiady/tablichnoe-umnozhenie-i-delenie-4/",
+    "expected": {
+      "slug": "tablichnoe-umnozhenie-i-delenie-4",
+      "grade": "3",
+      "subject": "Математика",
+      "target_audience": "students",
+      "description": "Олимпиада по математике для 3 класса по теме табличного умножения и деления",
+      "is_active": 1
+    },
+    "expected_sha256": "0b02f7f2a368334d5619a951e5aa3000957924137526265532c30f522c03278e",
+    "meta_title": "Табличное умножение и деление — олимпиада для 3 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 792,
+    "path": "/olimpiady/tablichnoe-umnozhenie-i-delenie/",
+    "expected": {
+      "slug": "tablichnoe-umnozhenie-i-delenie",
+      "grade": null,
+      "subject": "Математика / алгебра",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по математике для 2 класса, фокусирующаяся на табличном умножении и делении",
+      "is_active": 1
+    },
+    "expected_sha256": "0b02f7f2a368334d5619a951e5aa3000957924137526265532c30f522c03278e",
+    "meta_title": "Табличное умножение и деление — олимпиада для учителей 2 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1154,
+    "path": "/olimpiady/teorema-pifagora-i-eyo-primenenie-2/",
+    "expected": {
+      "slug": "teorema-pifagora-i-eyo-primenenie-2",
+      "grade": null,
+      "subject": "Геометрия",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по геометрии для 9 класса, фокусирующаяся на теореме Пифагора и её применении",
+      "is_active": 1
+    },
+    "expected_sha256": "e0a38cca253ac9c63ca4d49b8e51b53b32f3910197c42b0709b772d9c64681e4",
+    "meta_title": "Теорема Пифагора и её применение — олимпиада, 9 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1097,
+    "path": "/olimpiady/teorema-pifagora-i-eyo-primenenie/",
+    "expected": {
+      "slug": "teorema-pifagora-i-eyo-primenenie",
+      "grade": null,
+      "subject": "Геометрия",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по геометрии для 8 класса, фокусирующаяся на теореме Пифагора и её применении.",
+      "is_active": 1
+    },
+    "expected_sha256": "e0a38cca253ac9c63ca4d49b8e51b53b32f3910197c42b0709b772d9c64681e4",
+    "meta_title": "Теорема Пифагора и её применение — олимпиада, 8 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 707,
+    "path": "/olimpiady/upravlenie-konfliktami-v-obrazovatelnoy-srede-2/",
+    "expected": {
+      "slug": "upravlenie-konfliktami-v-obrazovatelnoy-srede-2",
+      "grade": null,
+      "subject": "Администрация и управление",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для педагогов 11 класса по управлению конфликтами",
+      "is_active": 1
+    },
+    "expected_sha256": "7e673c19facde1e5fc5f9e238a22a66041ae0f0bdc8c9907390982bf408cb8e8",
+    "meta_title": "Управление конфликтами в образовании — олимпиада для учителей 11 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 669,
+    "path": "/olimpiady/upravlenie-konfliktami-v-obrazovatelnoy-srede/",
+    "expected": {
+      "slug": "upravlenie-konfliktami-v-obrazovatelnoy-srede",
+      "grade": null,
+      "subject": "Администрация и управление",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для педагогов 10 класса по управлению конфликтами в образовательной среде",
+      "is_active": 1
+    },
+    "expected_sha256": "7e673c19facde1e5fc5f9e238a22a66041ae0f0bdc8c9907390982bf408cb8e8",
+    "meta_title": "Управление конфликтами в образовании — олимпиада для учителей 10 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 599,
+    "path": "/olimpiady/upravlenie-konfliktami-v-shkolnom-kollektive-2/",
+    "expected": {
+      "slug": "upravlenie-konfliktami-v-shkolnom-kollektive-2",
+      "grade": null,
+      "subject": "Администрация и управление",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада для педагогов, работающих с учениками 8 класса, по управлению конфликтами",
+      "is_active": 1
+    },
+    "expected_sha256": "76cc5e55151588a32b1e9b2611eabd77654bd9d22b8f6851a80de149a474c8cf",
+    "meta_title": "Управление конфликтами в школьном коллективе — олимпиада для учителей 8 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 440,
+    "path": "/olimpiady/upravlenie-konfliktami-v-shkolnom-kollektive/",
+    "expected": {
+      "slug": "upravlenie-konfliktami-v-shkolnom-kollektive",
+      "grade": null,
+      "subject": "Администрация и управление",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по управлению конфликтами для педагогов 4 классов",
+      "is_active": 1
+    },
+    "expected_sha256": "76cc5e55151588a32b1e9b2611eabd77654bd9d22b8f6851a80de149a474c8cf",
+    "meta_title": "Управление конфликтами в школьном коллективе — олимпиада для учителей 4 класса"
+  },
+  {
+    "table": "olympiads",
+    "id": 1262,
+    "path": "/olimpiady/vektory-i-koordinaty-v-prostranstve-2/",
+    "expected": {
+      "slug": "vektory-i-koordinaty-v-prostranstve-2",
+      "grade": null,
+      "subject": "Геометрия",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по геометрии для 11 класса с задачами на векторы и координаты",
+      "is_active": 1
+    },
+    "expected_sha256": "723fb9ac69314e1880daddf6d70f477e19ff2970e7b6f17f46bbbed79dc901c0",
+    "meta_title": "Векторы и координаты в пространстве — олимпиада, 11 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 1210,
+    "path": "/olimpiady/vektory-i-koordinaty-v-prostranstve/",
+    "expected": {
+      "slug": "vektory-i-koordinaty-v-prostranstve",
+      "grade": null,
+      "subject": "Геометрия",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по геометрии для 10 класса по теме векторов и координат",
+      "is_active": 1
+    },
+    "expected_sha256": "723fb9ac69314e1880daddf6d70f477e19ff2970e7b6f17f46bbbed79dc901c0",
+    "meta_title": "Векторы и координаты в пространстве — олимпиада, 10 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 785,
+    "path": "/olimpiady/zvuki-i-bukvy-russkogo-yazyka-2/",
+    "expected": {
+      "slug": "zvuki-i-bukvy-russkogo-yazyka-2",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по русскому языку для 2 класса по теме 'Звуки и буквы русского языка'",
+      "is_active": 1
+    },
+    "expected_sha256": "e7d6d4f8487f2aa89c9d318ed11a870c5c54711f21cd43d3f761dbf7b65b65df",
+    "meta_title": "Звуки и буквы русского языка — олимпиада, 2 класс"
+  },
+  {
+    "table": "olympiads",
+    "id": 757,
+    "path": "/olimpiady/zvuki-i-bukvy-russkogo-yazyka/",
+    "expected": {
+      "slug": "zvuki-i-bukvy-russkogo-yazyka",
+      "grade": null,
+      "subject": "Русский язык",
+      "target_audience": "pedagogues_school",
+      "description": "Олимпиада по основным звукам и буквам русского языка для первоклассников",
+      "is_active": 1
+    },
+    "expected_sha256": "e7d6d4f8487f2aa89c9d318ed11a870c5c54711f21cd43d3f761dbf7b65b65df",
+    "meta_title": "Звуки и буквы русского языка — олимпиада, 1 класс"
+  },
+  {
+    "table": "publications",
+    "id": 553,
+    "path": "/publikaciya/duhovno-nravstvennoe-vospitanie-v-shkole-1/",
+    "expected": {
+      "slug": "duhovno-nravstvennoe-vospitanie-v-shkole-1",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-07-29 12:31:44"
+    },
+    "expected_sha256": "117c11499d8703a9b3f927d1379c949052e2e3c6f372bdd63875e9a537124b73",
+    "meta_title": "Духовно-нравственное воспитание в школе — уроки этики и работа с семьёй"
+  },
+  {
+    "table": "publications",
+    "id": 550,
+    "path": "/publikaciya/duhovno-nravstvennoe-vospitanie-v-shkole/",
+    "expected": {
+      "slug": "duhovno-nravstvennoe-vospitanie-v-shkole",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-07-29 10:44:03"
+    },
+    "expected_sha256": "f9650fbf226ec29994a1dbf51333ac1c803014ac9d9ea64a8c5f7a2f79073b6f",
+    "meta_title": "Духовно-нравственное воспитание в школе — проекты о родном крае"
+  },
+  {
+    "table": "publications",
+    "id": 654,
+    "path": "/publikaciya/formirovanie-i-razvitie-funktsionalnoy-gramotnosti-na-urokah-himii-1/",
+    "expected": {
+      "slug": "formirovanie-i-razvitie-funktsionalnoy-gramotnosti-na-urokah-himii-1",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-08-11 15:53:09"
+    },
+    "expected_sha256": "028a7b11526bb30adf15ede4d597109aa2d8d91b13d27883bd89b95c7c07a1b5",
+    "meta_title": "Функциональная грамотность на уроках химии — работа с текстом и расчёты"
+  },
+  {
+    "table": "publications",
+    "id": 653,
+    "path": "/publikaciya/formirovanie-i-razvitie-funktsionalnoy-gramotnosti-na-urokah-himii/",
+    "expected": {
+      "slug": "formirovanie-i-razvitie-funktsionalnoy-gramotnosti-na-urokah-himii",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-08-11 15:41:38"
+    },
+    "expected_sha256": "62b99856b0e426ab081ab5dc238d2f1b64b435d0f067be6f36704be23a180564",
+    "meta_title": "Функциональная грамотность на уроках химии — примеры заданий"
+  },
+  {
+    "table": "publications",
+    "id": 543,
+    "path": "/publikaciya/formirovanie-proforientatsionnoy-kompetentnosti-vospitannikov-internata-cherez-vospitatelnuyu-rabotu-ot-interesa-k-osoznannomu-vyboru-1/",
+    "expected": {
+      "slug": "formirovanie-proforientatsionnoy-kompetentnosti-vospitannikov-internata-cherez-vospitatelnuyu-rabotu-ot-interesa-k-osoznannomu-vyboru-1",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-07-29 05:53:13"
+    },
+    "expected_sha256": "a59e22cc562cf557df4ebf8b03e3e4a4a89377ac1bb09e32510654f2e58787c5",
+    "meta_title": "Профориентация в интернате — игровые занятия и консультации психолога"
+  },
+  {
+    "table": "publications",
+    "id": 542,
+    "path": "/publikaciya/formirovanie-proforientatsionnoy-kompetentnosti-vospitannikov-internata-cherez-vospitatelnuyu-rabotu-ot-interesa-k-osoznannomu-vyboru/",
+    "expected": {
+      "slug": "formirovanie-proforientatsionnoy-kompetentnosti-vospitannikov-internata-cherez-vospitatelnuyu-rabotu-ot-interesa-k-osoznannomu-vyboru",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-07-29 05:52:09"
+    },
+    "expected_sha256": "08095bf2106353fadd93da711500a5246bf5e4bb9012687b391e3c2ace043f79",
+    "meta_title": "Профориентация в интернате — профессиональные пробы и тренинги"
+  },
+  {
+    "table": "publications",
+    "id": 365,
+    "path": "/publikaciya/ispolzovanie-igrovyh-situatsiy-pri-obuchenii-detey-s-ogranichennymi-vozmozhnostyami-zdorovya-1/",
+    "expected": {
+      "slug": "ispolzovanie-igrovyh-situatsiy-pri-obuchenii-detey-s-ogranichennymi-vozmozhnostyami-zdorovya-1",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-07-10 15:24:40"
+    },
+    "expected_sha256": "9fd6b56391fbfa046a464b462d149f27246f22f7b964f49e8b49c305f16f9071",
+    "meta_title": "Игры для детей с ОВЗ — дидактические, подвижные и сюжетно-ролевые"
+  },
+  {
+    "table": "publications",
+    "id": 357,
+    "path": "/publikaciya/ispolzovanie-igrovyh-situatsiy-pri-obuchenii-detey-s-ogranichennymi-vozmozhnostyami-zdorovya/",
+    "expected": {
+      "slug": "ispolzovanie-igrovyh-situatsiy-pri-obuchenii-detey-s-ogranichennymi-vozmozhnostyami-zdorovya",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-07-09 19:06:14"
+    },
+    "expected_sha256": "18746415502e7973023d8bef14dab7dcbc8af6a2e425f675a4db4075f91ce007",
+    "meta_title": "Игровые ситуации для детей с ОВЗ — урок-путешествие и ролевые задания"
+  },
+  {
+    "table": "publications",
+    "id": 212,
+    "path": "/publikaciya/ispolzovanie-neyroigr-v-doshkolnom-obrazovanii-1/",
+    "expected": {
+      "slug": "ispolzovanie-neyroigr-v-doshkolnom-obrazovanii-1",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-06-22 13:54:25"
+    },
+    "expected_sha256": "bf9ebc5fd28f87d4eb538f1fef23dbc22dd3b6034df94457647aec57dca75601",
+    "meta_title": "Нейроигры для дошкольников — зеркальное рисование и «Ухо-нос»"
+  },
+  {
+    "table": "publications",
+    "id": 211,
+    "path": "/publikaciya/ispolzovanie-neyroigr-v-doshkolnom-obrazovanii/",
+    "expected": {
+      "slug": "ispolzovanie-neyroigr-v-doshkolnom-obrazovanii",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-06-22 13:50:55"
+    },
+    "expected_sha256": "bcf50bf9b451803a90aa16ba952706066d7b5073a71b7db54741d0fbdf2efcc1",
+    "meta_title": "Нейроигры для дошкольников — «Волшебные линии», пары и лабиринт"
+  },
+  {
+    "table": "publications",
+    "id": 486,
+    "path": "/publikaciya/obuchenie-smyslovomu-chteniyu-cherez-rabotu-s-tekstom-1/",
+    "expected": {
+      "slug": "obuchenie-smyslovomu-chteniyu-cherez-rabotu-s-tekstom-1",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-07-27 09:36:48"
+    },
+    "expected_sha256": "915423f7c65c13d08cb0e53b5e05d5f4a9b01a7d4aa5d7335ec59db6a8b86335",
+    "meta_title": "Смысловое чтение в начальной школе — план текста, пересказ и аннотация"
+  },
+  {
+    "table": "publications",
+    "id": 485,
+    "path": "/publikaciya/obuchenie-smyslovomu-chteniyu-cherez-rabotu-s-tekstom/",
+    "expected": {
+      "slug": "obuchenie-smyslovomu-chteniyu-cherez-rabotu-s-tekstom",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-07-27 09:27:37"
+    },
+    "expected_sha256": "b4df62d48575896754e91978356e508aafa538387beca7768e052ad1a0d8f18a",
+    "meta_title": "Смысловое чтение в начальной школе — заголовки и графические схемы"
+  },
+  {
+    "table": "publications",
+    "id": 280,
+    "path": "/publikaciya/realizatsiya-pedagogicheskih-reabilitatsionnyh-praktik-s-detmi-ovz-v-shkole-internate-obobschenie-opyta-1/",
+    "expected": {
+      "slug": "realizatsiya-pedagogicheskih-reabilitatsionnyh-praktik-s-detmi-ovz-v-shkole-internate-obobschenie-opyta-1",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-07-02 15:01:55"
+    },
+    "expected_sha256": "9ae3bd00daebf4466b398f57733f8b78f7b0bf6220767b2b88af33c262c069d7",
+    "meta_title": "Педагогическая реабилитация детей с ОВЗ в интернате — проекты и ролевые игры"
+  },
+  {
+    "table": "publications",
+    "id": 232,
+    "path": "/publikaciya/realizatsiya-pedagogicheskih-reabilitatsionnyh-praktik-s-detmi-ovz-v-shkole-internate-obobschenie-opyta/",
+    "expected": {
+      "slug": "realizatsiya-pedagogicheskih-reabilitatsionnyh-praktik-s-detmi-ovz-v-shkole-internate-obobschenie-opyta",
+      "meta_title": null,
+      "source": "generator",
+      "status": "published",
+      "noindex": 0,
+      "redirect_to_slug": null,
+      "indexable_at": "2026-06-25 08:07:26"
+    },
+    "expected_sha256": "c4e93a13b2fa7d0c04d069821e60d482034ad2d1e830b3abd93697216fcc0dad",
+    "meta_title": "Педагогическая реабилитация детей с ОВЗ в интернате — индивидуальные программы"
+  }
+]

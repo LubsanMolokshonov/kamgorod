@@ -94,7 +94,7 @@ foreach ($items as $item): ?>
 <?php endif; ?>
 <?php if ($section === 'publikacii'): $publications = $items; ?>
 <?php foreach ($publications as $pub):
-                $cardUrl = buildProductUrl(($pub['source'] ?? '') === 'blog' ? 'blog' : 'publikaciya', $pub['slug'], $pub['id']);
+                $cardUrl = getPublicationUrl($pub);
                 $pubDate = date('d.m.Y', strtotime($pub['published_at'] ?? $pub['created_at']));
             ?>
               <<?= $cardUrl ? 'a' : 'div' ?> class="rd-card" data-product-id="<?= (int)$pub['id'] ?>" <?= $cardUrl ? 'href="' . htmlspecialchars($cardUrl, ENT_QUOTES, 'UTF-8') . '"' : '' ?>>

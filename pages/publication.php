@@ -12,46 +12,66 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/article-toc.php';
 require_once __DIR__ . '/../includes/course-card.php';
 
-require_once __DIR__ . '/../includes/seo-publication-registry.php';
+require_once __DIR__ . '/../includes/url-helper.php';
 
-$requestedPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-$registeredPath = is_string($requestedPath) ? rtrim($requestedPath, '/') . '/' : '/';
-$redirect = publicationSeoPath($registeredPath);
-if ($redirect !== $registeredPath) {
-    // Берём параметры исходного запроса, без внутренних параметров Apache.
-    parse_str((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_QUERY), $requestQuery);
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$requestedPath = (string)parse_url($requestUri, PHP_URL_PATH);
+$rawQuery = (string)parse_url($requestUri, PHP_URL_QUERY);
+$registeredPath = rtrim($requestedPath, '/') . '/';
+
+$redirectWithUtm = static function (string $location) use ($rawQuery): void {
+    // Читаем параметры исходного запроса без служебного slug от Apache.
+    parse_str($rawQuery, $requestQuery);
     $utm = array_filter($requestQuery, static fn($value, $key): bool =>
         is_string($key) && str_starts_with($key, 'utm_') && is_string($value), ARRAY_FILTER_USE_BOTH);
-    header('Location: ' . $redirect . ($utm ? '?' . http_build_query($utm, '', '&', PHP_QUERY_RFC3986) : ''), true, 301);
+    header('Location: ' . $location . ($utm ? '?' . http_build_query($utm, '', '&', PHP_QUERY_RFC3986) : ''), true, 301);
     exit;
-}
-if (preg_match('~^/publikaciya/[a-z0-9-]+$~D', $requestedPath ?? '')) {
-    $query = parse_url($_SERVER['REQUEST_URI'], PHP_URL_QUERY);
-    header('Location: ' . $registeredPath . ($query ? '?' . $query : ''), true, 301);
-    exit;
+};
+$redirect = publicationSeoPath($registeredPath);
+if ($redirect !== $registeredPath) {
+    $redirectWithUtm($redirect);
 }
 
 $publicationObj = new Publication($db);
-
-$slug = $_GET['slug'] ?? null;
+preg_match('~^/publikaciya/([a-z0-9-]+)(/?)$~D', $requestedPath, $route);
+$slug = $route[1] ?? ($_GET['slug'] ?? null);
 $id = $_GET['id'] ?? null;
-
-if ($slug) {
+$fromSlug = is_string($slug) && $slug !== '';
+if ($fromSlug) {
     $publication = $publicationObj->getBySlug($slug);
-    // Склейка дублей-тайтлов (SEO): проигравшая версия 301-редиректится на канонический слаг
-    if ($publication && !publicationSeoEntry((int)$publication['id']) && !empty($publication['redirect_to_slug'])) {
-        header('Location: /publikaciya/' . urlencode($publication['redirect_to_slug']) . '/', true, 301);
-        exit;
-    }
-} elseif ($id) {
+} elseif (is_scalar($id) && $id) {
     $publication = $publicationObj->getById($id);
-    if ($publication && $publication['status'] === 'published' && $publication['slug']) {
-        header('Location: /publikaciya/' . urlencode($publication['slug']) . '/', true, 301);
-        exit;
-    }
 } else {
     header('Location: /zhurnal/');
     exit;
+}
+
+if ($publication && $publication['status'] === 'published' && $publication['source'] === 'blog') {
+    // Все адреса журнала для блога сразу ведут на конечную статью, даже если её slug менялся.
+    $target = $publication;
+    $visited = [];
+    while ($target && $target['source'] === 'blog' && !empty($target['redirect_to_slug'])) {
+        $visited[$target['slug']] = true;
+        $nextSlug = $target['redirect_to_slug'];
+        $target = isset($visited[$nextSlug]) ? null : $publicationObj->getBySlug($nextSlug);
+    }
+    if ($target && $target['source'] === 'blog' && ($blogPath = getPublicationUrl($target)) !== null) {
+        $redirectWithUtm($blogPath);
+    }
+    $publication = null;
+} elseif (isset($route[2]) && $route[2] === '') {
+    header('Location: ' . $registeredPath . ($rawQuery !== '' ? '?' . $rawQuery : ''), true, 301);
+    exit;
+} elseif ($publication && $publication['status'] === 'published') {
+    // Сохраняем существующие правила склейки пользовательских публикаций.
+    if ($fromSlug && !publicationSeoEntry((int)$publication['id']) && !empty($publication['redirect_to_slug'])) {
+        header('Location: /publikaciya/' . urlencode($publication['redirect_to_slug']) . '/', true, 301);
+        exit;
+    }
+    if (!$fromSlug && !empty($publication['slug'])) {
+        header('Location: /publikaciya/' . urlencode($publication['slug']) . '/', true, 301);
+        exit;
+    }
 }
 
 if (!$publication || $publication['status'] !== 'published') {
@@ -128,7 +148,6 @@ $reviewStats = $reviewObj->getStats($reviewEntityType, $reviewEntityId);
 $reviewList  = $reviewObj->getApproved($reviewEntityType, $reviewEntityId, 20);
 
 // Тело статьи: чистка br-артефактов + автоматическое оглавление по <h2>/<h3>
-require_once __DIR__ . '/../includes/url-helper.php';
 $articleHtml = normalizeContentHtml($publication['content'] ?? '');
 if ($articleHtml !== '') {
     $articleHtml = preg_replace('/<strong>\s*-\s*<br\s*\/?>\s*<\/strong>/i', '<br>&ndash;&nbsp;', $articleHtml);
@@ -353,9 +372,12 @@ include __DIR__ . '/../includes/header-redesign.php';
         <div class="pub-side-card">
           <h3>Похожие публикации</h3>
           <ul class="related-list">
-            <?php foreach ($related as $rel): ?>
+            <?php foreach ($related as $rel):
+                $relatedUrl = getPublicationUrl($rel);
+                if ($relatedUrl === null) continue;
+            ?>
               <li>
-                <a href="<?= htmlspecialchars(publicationSeoPath('/publikaciya/' . rawurlencode($rel['slug']) . '/'), ENT_QUOTES, 'UTF-8') ?>">
+                <a href="<?= htmlspecialchars($relatedUrl, ENT_QUOTES, 'UTF-8') ?>">
                   <span class="related-title"><?php echo htmlspecialchars($rel['title']); ?></span>
                   <span class="related-author"><?php echo htmlspecialchars($rel['author_name']); ?></span>
                 </a>

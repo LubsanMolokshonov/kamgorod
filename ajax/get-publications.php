@@ -11,6 +11,7 @@ require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/Publication.php';
 require_once __DIR__ . '/../classes/PublicationTag.php';
 require_once __DIR__ . '/../classes/PublicationType.php';
+require_once __DIR__ . '/../includes/url-helper.php';
 
 $publicationObj = new Publication($db);
 $tagObj = new PublicationTag($db);
@@ -43,7 +44,7 @@ try {
     // Enrich publications with tags
     foreach ($publications as &$pub) {
         $pub['tags'] = $publicationObj->getTags($pub['id']);
-        $pub['url'] = '/publikaciya/' . urlencode($pub['slug']) . '/';
+        $pub['url'] = getPublicationUrl($pub) ?? '/zhurnal/';
 
         // Format date
         if ($pub['published_at']) {

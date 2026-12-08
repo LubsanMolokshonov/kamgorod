@@ -3,6 +3,37 @@ const url = process.env.BLOG_TEST_URL || '/blog/etapy-uroka-po-fgos/';
 test.beforeEach(async ({ baseURL }) => {
   if (!['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname)) throw new Error('Только локальный тест');
 });
+test('старые адреса статьи сразу ведут на канонический URL блога', async ({ page, request, baseURL }) => {
+  const publishedIndex = (await page.goto('/blog/')).status();
+  expect(publishedIndex).toBe(200);
+  const registry = require('../../includes/seo-publication-registry.json').pages;
+  const cards = await page.locator('a.pub-card').evaluateAll(nodes => nodes.map(node => node.pathname));
+  const dynamicPost = cards.find(path => /^\/blog\/[a-z0-9-]+\/$/.test(path)
+    && !registry[path.replace('/blog/', '/publikaciya/')]?.redirect);
+  const canonical = dynamicPost || new URL(url, baseURL).pathname.replace(/\/?$/, '/');
+  const slug = canonical.split('/')[2];
+  const response = await page.goto(canonical);
+  expect(response.status()).toBe(200);
+  const canonicalUrl = await page.locator('link[rel=canonical]').getAttribute('href');
+  expect(new URL(canonicalUrl, baseURL).pathname).toBe(canonical);
+  const id = await page.locator('#discussion [name=publication_id]').inputValue();
+
+  const requests = [
+    ['/publikaciya/' + slug + '/', '?'],
+    ['/publikaciya/' + slug, '?'],
+    ['/pages/publication.php?id=' + id, '&'],
+    ['/pages/publication.php?slug=' + slug, '&'],
+  ];
+  for (const [oldUrl, separator] of requests) {
+    const redirect = await request.get(oldUrl + separator + 'utm_source=alias%20test&utm_medium=qa&ignored=1', {
+      maxRedirects: 0,
+    });
+    expect(redirect.status(), oldUrl).toBe(301);
+    const location = new URL(redirect.headers().location, baseURL);
+    expect(location.pathname, oldUrl).toBe(canonical);
+    expect(Object.fromEntries(location.searchParams)).toEqual({ utm_source: 'alias test', utm_medium: 'qa' });
+  }
+});
 test('обсуждение, schema, пагинация и ответ с клавиатуры', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(url);
