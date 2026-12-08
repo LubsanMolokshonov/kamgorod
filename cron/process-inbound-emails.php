@@ -49,6 +49,10 @@ require_once BASE_PATH . '/ai-consultant/src/bootstrap.php';
 require_once BASE_PATH . '/classes/TelegramNotifier.php';
 
 use Webklex\PHPIMAP\ClientManager;
+use Webklex\PHPIMAP\Exceptions\AuthFailedException;
+use Webklex\PHPIMAP\Exceptions\ConnectionFailedException;
+use Webklex\PHPIMAP\Exceptions\ImapServerErrorException;
+use Webklex\PHPIMAP\Exceptions\RuntimeException as ImapRuntimeException;
 use Webklex\PHPIMAP\Message;
 
 TelegramNotifier::registerFatalHandler('process-inbound-emails');
@@ -87,7 +91,7 @@ try {
     }
 
     $cm = new ClientManager();
-    $client = $cm->make([
+    $imapConfig = [
         'host'           => IMAP_HOST,
         'port'           => IMAP_PORT,
         'encryption'     => IMAP_ENCRYPTION === 'ssl' ? 'ssl' : (IMAP_ENCRYPTION ?: 'ssl'),
@@ -97,16 +101,40 @@ try {
         'protocol'       => 'imap',
         'authentication' => null,
         'timeout'        => 30,
-    ]);
-    // На случай если клиент уже был построен с дефолтом — пробросим явно.
-    if (method_exists($client, 'getConnection') && $client->getConnection()) {
-        $conn = $client->getConnection();
-        if (method_exists($conn, 'setConnectionTimeout')) {
-            $conn->setConnectionTimeout(30);
+    ];
+    // Webklex подключается и при getConnection(), поэтому сразу вызываем connect().
+    echo date('Y-m-d H:i:s') . sprintf(" - Connecting to %s:%d ...\n", IMAP_HOST, IMAP_PORT);
+    for ($attempt = 1; ; $attempt++) {
+        $client = $cm->make($imapConfig);
+        try {
+            $client->connect();
+            break;
+        } catch (ImapServerErrorException $e) {
+            throw new RuntimeException('IMAP-сервер отклонил запрос при входе', 0, $e);
+        } catch (ConnectionFailedException | AuthFailedException $e) {
+            $loginFailed = $e instanceof AuthFailedException;
+            // Webklex оборачивает разрыв или таймаут на команде LOGIN в AuthFailedException.
+            $loginInterrupted = $loginFailed && $e->getPrevious() instanceof ImapRuntimeException;
+            $reason = match (true) {
+                $loginInterrupted => 'IMAP-соединение прервалось при входе',
+                $loginFailed => 'Не удалось авторизоваться на IMAP-сервере',
+                default => 'Не удалось установить IMAP-соединение',
+            };
+            if ($loginFailed && !$loginInterrupted) {
+                throw new RuntimeException($reason, 0, $e);
+            }
+            if ($attempt === 2) {
+                throw new RuntimeException($reason . ' после двух попыток', 0, $e);
+            }
+            echo date('Y-m-d H:i:s') . " - {$reason}, повтор через 5 секунд.\n";
+            // Деструктор Webklex может попытаться закрыть оборванную сессию.
+            try {
+                $client = null;
+            } catch (Throwable $ignored) {
+            }
+            sleep(5);
         }
     }
-    echo date('Y-m-d H:i:s') . sprintf(" - Connecting to %s:%d as %s ...\n", IMAP_HOST, IMAP_PORT, IMAP_USERNAME);
-    $client->connect();
 
     $folder = $client->getFolderByPath(IMAP_MAILBOX);
     if (!$folder) {
@@ -122,7 +150,7 @@ try {
 
     if ($messages->isEmpty()) {
         echo date('Y-m-d H:i:s') . " - No unseen messages.\n";
-        exit(0);
+        return;
     }
     echo date('Y-m-d H:i:s') . " - Processing " . $messages->count() . " unseen message(s)" . ($dryRun ? ' [DRY_RUN]' : '') . "\n";
 
