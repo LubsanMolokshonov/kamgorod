@@ -983,7 +983,31 @@
                 "\/assets\/images\/blog\/sintaksicheskiy-razbor-predlozheniya-v-5-klasse\/03-one-vs-two-bases.png": "28c0ae1e2a94dadceb07afbe5692bef0546eaad571b75f1bcadeeba695d6b82c",
                 "\/assets\/images\/blog\/sintaksicheskiy-razbor-predlozheniya-v-5-klasse\/04-address-vs-subject.png": "48b66f495d0fa8b856009860ebe83144e9a9a05d8fd264c34b4e77eb4613e7f2"
             }
+        },
+        {
+            "manifest": "editorial\/articles\/povyshenie-kvalifikatsii-ili-perepodgotovka-dlya-pedagoga\/metadata.json",
+            "publish_at": "2027-02-22T09:00:00+03:00",
+            "approved_sha256": "7fe65b8d4db2ead3e00e25f0bdcce3e0834dfede9c990b8e3958ae5109c51f52",
+            "inline_assets_sha256": []
+        },
+        {
+            "manifest": "editorial\/articles\/kak-podgotovit-metodicheskuyu-razrabotku-k-konkursu\/metadata.json",
+            "publish_at": "2027-02-23T09:00:00+03:00",
+            "approved_sha256": "a2adc7ca6d0352066b2c9ab838840ed2d19e7585f73d849945a028c099039bd6",
+            "inline_assets_sha256": []
+        },
+        {
+            "manifest": "editorial\/articles\/diplom-udostoverenie-sertifikat-dlya-pedagoga\/metadata.json",
+            "publish_at": "2027-02-24T09:00:00+03:00",
+            "approved_sha256": "52c0cd06d916c0e067f83bace3cb4282e6ba9fe499c13c5417d29518513741ee",
+            "inline_assets_sha256": []
+        },
+        {
+            "manifest": "editorial\/articles\/tehnologicheskaya-karta-i-konspekt-uroka-otlichiya\/metadata.json",
+            "publish_at": "2027-02-25T09:00:00+03:00",
+            "approved_sha256": "0f6d6a04cae5c9112c227d2cad05938dc43f67d731eadaac2f2f92fe87ee028e",
+            "inline_assets_sha256": []
         }
     ],
-    "updated_at": "2026-12-07T09:36:47+00:00"
+    "updated_at": "2026-12-08T08:32:03+00:00"
 }
