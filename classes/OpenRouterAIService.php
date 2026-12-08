@@ -25,6 +25,7 @@ class OpenRouterAIService
     private string $apiKey;
     private string $referer;
     private string $appTitle;
+    private ?string $connectTo = null;
 
     public function __construct()
     {
@@ -34,6 +35,16 @@ class OpenRouterAIService
         }
         $this->referer  = defined('SITE_URL')  ? SITE_URL  : 'https://fgos.pro';
         $this->appTitle = defined('SITE_NAME') ? SITE_NAME : 'fgos.pro';
+
+        $route = trim((string)($_ENV['OPENROUTER_CONNECT_TO'] ?? getenv('OPENROUTER_CONNECT_TO')));
+        if ($route !== '') {
+            if (!preg_match('/\A([0-9.]+):([0-9]{1,5})\z/', $route, $parts)
+                || filter_var($parts[1], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false
+                || filter_var($parts[2], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]) === false) {
+                throw new OpenRouterAIServiceException('OPENROUTER_CONNECT_TO должен содержать IPv4-адрес и порт в формате IPv4:порт');
+            }
+            $this->connectTo = 'openrouter.ai:443:' . $route;
+        }
     }
 
     /**
@@ -188,7 +199,7 @@ class OpenRouterAIService
     private function sendRequest(array $payload, int $timeout): array
     {
         $ch = curl_init(self::ENDPOINT);
-        curl_setopt_array($ch, [
+        $curlOptions = [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST           => true,
             CURLOPT_HTTPHEADER     => [
@@ -201,7 +212,16 @@ class OpenRouterAIService
             CURLOPT_POSTFIELDS     => json_encode($payload, JSON_UNESCAPED_UNICODE),
             CURLOPT_TIMEOUT        => $timeout,
             CURLOPT_CONNECTTIMEOUT => 10,
-        ]);
+        ];
+        if ($this->connectTo !== null) {
+            // Меняем только TCP-адрес; TLS и HTTP используют имя openrouter.ai.
+            $curlOptions[CURLOPT_CONNECT_TO] = [$this->connectTo];
+            $curlOptions[CURLOPT_PROXY] = '';
+        }
+        if (!curl_setopt_array($ch, $curlOptions)) {
+            curl_close($ch);
+            throw new OpenRouterAIServiceException('Не удалось настроить подключение OpenRouter');
+        }
 
         $rawResponse = curl_exec($ch);
         $httpCode    = curl_getinfo($ch, CURLINFO_HTTP_CODE);
