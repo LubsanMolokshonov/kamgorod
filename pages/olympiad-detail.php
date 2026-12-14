@@ -32,7 +32,7 @@ if (!$olympiad) {
 
 if (!$olympiad) {
     http_response_code(404);
-    $pageTitle = 'Олимпиада не найдена | ' . SITE_NAME;
+    $pageTitle = 'Олимпиада не найдена | ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Запрашиваемая олимпиада не найдена';
     $noindex = true;
     $rdActivePage = 'olimpiady';
@@ -54,17 +54,18 @@ if (!$olympiad) {
 
 require_once __DIR__ . '/../includes/seo-catalog-archive.php';
 $audienceLabel = olympiadVisibleAudience($olympiad);
-$diplomaPrice  = (int)($olympiad['diploma_price'] ?? 229);
+$diplomaPrice  = (int)($olympiad['diploma_price'] ?? OLYMPIAD_DIPLOMA_PRICE);
 $academicYear  = $olympiad['academic_year'] ?? '';
 
 // A/B-тест: в варианте B (не-подписчик) цены диплома нет — он доступен только по подписке.
-require_once __DIR__ . '/../classes/PricingMode.php';
-require_once __DIR__ . '/../classes/SubscriptionService.php';
+require_once __DIR__ . '/../includes/olympiad-terms.php';
+require_once __DIR__ . '/../includes/competition-presentation.php';
 $pmUserId = $_SESSION['user_id'] ?? null;
 $pmIsSubscriber = $pmUserId ? (new SubscriptionService($db))->coversCertificates((int)$pmUserId) : false;
-$pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
+$pmSubscriptionOnly = PricingMode::isSubscriptionOnly() || $pmIsSubscriber;
+$diplomaText = olympiadDiplomaTerms($diplomaPrice, $pmIsSubscriber, $pmSubscriptionOnly);
 
-$pageTitle       = htmlspecialchars($olympiad['title']) . ' | Олимпиады | ' . SITE_NAME;
+$pageTitle       = htmlspecialchars($olympiad['title']) . ' | Олимпиады | ' . PUBLIC_SITE_NAME;
 $pageDescription = htmlspecialchars(mb_substr($olympiad['description'], 0, 150));
 $canonicalUrl    = SITE_URL . '/olimpiady/' . $olympiad['slug'] . '/';
 
@@ -75,7 +76,7 @@ $jsonLd = [
     'description' => mb_substr(strip_tags($olympiad['description']), 0, 300),
     'url' => SITE_URL . '/olimpiady/' . $olympiad['slug'] . '/',
     'educationalLevel' => $olympiad['grade'] ?? '',
-    'provider' => ['@type' => 'Organization', 'name' => SITE_NAME, 'url' => SITE_URL]
+    'provider' => ['@type' => 'Organization', '@id' => rtrim(SITE_URL, '/') . '/#organization', 'name' => PUBLIC_SITE_NAME, 'url' => SITE_URL]
 ];
 $ogType  = 'article';
 $ogImage = SITE_URL . '/og-image/olympiad/' . $olympiad['slug'] . '.jpg';
@@ -95,7 +96,7 @@ $olympiadPageContent = (new OlympiadPageContent($db))->get($olympiad);
 $olympiadDisplayTitle = $olympiadPageContent['title'];
 $benefitBlocks = $olympiadPageContent['benefits'];
 $stepBlocks = $olympiadPageContent['steps'];
-$faqItems = $olympiadPageContent['faq'];
+$faqItems = olympiadFaqWithTerms($olympiadPageContent['faq'], $diplomaText);
 
 // FAQ-блок + микроразметка Schema.org/FAQPage.
 require_once __DIR__ . '/../includes/faq-helper.php';
@@ -139,21 +140,22 @@ include __DIR__ . '/../includes/header-redesign.php';
           <?php if (!empty($olympiad['subject'])): ?>
             <span class="rd-pill"><?php echo htmlspecialchars($olympiad['subject']); ?></span>
           <?php endif; ?>
-          <span class="rd-pill" style="background:#FFF3E0;color:#C2410C;border-color:#FFD9A8;">🎁 2+1: третий диплом бесплатно</span>
+          <?php if (!$pmSubscriptionOnly): ?><span class="rd-pill">Акция «2+1» для одиночных заявок</span><?php endif; ?>
         </div>
 
         <h1 class="cd-hero-title reveal"><?php echo htmlspecialchars(seoHeading($olympiad['title'])); ?></h1>
         <?= renderSeoEditorial($seoPage ?? []) ?>
 
         <p class="rd-hero-sub reveal" style="margin-top:18px;color:var(--ink-700);font-size:17px;line-height:1.55;">
-          <?php echo htmlspecialchars($olympiadPageContent['hero_text'], ENT_QUOTES, 'UTF-8'); ?>
+          <?= htmlspecialchars($olympiadPageContent['hero_text'], ENT_QUOTES, 'UTF-8') ?>
+          <?= htmlspecialchars($diplomaText, ENT_QUOTES, 'UTF-8') ?>
         </p>
 
         <div class="cd-hero-bullets reveal-stagger">
           <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Дистанционный формат</div>
           <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>10 вопросов в тесте</div>
           <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Результат сразу</div>
-          <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Соответствует ФГОС</div>
+          <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Диплом по желанию</div>
         </div>
 
         <div class="cd-hero-cta reveal">
@@ -266,7 +268,7 @@ include __DIR__ . '/../includes/header-redesign.php';
         <div class="rd-eyebrow">Как пройти</div>
         <h2 class="rd-section-title">4 шага до диплома</h2>
       </div>
-      <p class="rd-section-sub">Простой процесс — займёт не больше 10 минут.</p>
+      <p class="rd-section-sub">За 1–3 место можно оформить именной диплом для портфолио.</p>
     </div>
     <div class="rd-steps four reveal-stagger">
       <div class="rd-step">
@@ -359,7 +361,10 @@ include __DIR__ . '/../includes/header-redesign.php';
     <div class="cd-price-band reveal">
       <div class="label">Участие в олимпиаде</div>
       <div class="amount">Бесплатно</div>
-      <div class="note"><?php if ($pmSubscriptionOnly): ?>Именной диплом для портфолио входит в подписку — оформляется по желанию после теста, без поштучной оплаты.<?php else: ?>Диплом за <?php echo $diplomaPrice; ?>&nbsp;₽ — оформляется по желанию после прохождения теста. По акции «2+1» при оплате двух дипломов третий&nbsp;— бесплатно. Для группы&nbsp;— скидка до&nbsp;30%.<?php endif; ?></div>
+      <div class="note">
+        <?= htmlspecialchars($diplomaText, ENT_QUOTES, 'UTF-8') ?> <?= competitionDiplomaAvailabilityText() ?>
+        <?php if (!$pmSubscriptionOnly): ?>Акция «2+1». <?= competitionPromotionText() ?><?php endif; ?>
+      </div>
       <a href="<?php echo $testUrl; ?>" class="rd-btn rd-btn-primary">
         Пройти олимпиаду
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
@@ -384,7 +389,7 @@ $olCtaHeadings = [
 $olCtaSubs = [
     '10 вопросов · бесплатно · результат сразу',
     'Проверьте знания по теме и оформите диплом для портфолио',
-    'Несколько минут — и результат с дипломом уже в личном кабинете',
+    'Узнайте результат теста и решите, нужен ли вам диплом',
 ];
 $olCtaHeading = $olCtaHeadings[$olCtaSeed % count($olCtaHeadings)];
 $olCtaSub     = $olCtaSubs[$olCtaSeed % count($olCtaSubs)];
@@ -404,7 +409,7 @@ $olCtaSub     = $olCtaSubs[$olCtaSeed % count($olCtaSubs)];
         <div style="margin-top:24px;display:flex;gap:24px;justify-content:center;flex-wrap:wrap;color:#d6deff;font-size:14px;">
           <span>✓ Бесплатно</span>
           <span>✓ Дистанционно</span>
-          <span>✓ Диплом сразу</span>
+          <span>✓ Диплом по желанию</span>
         </div>
       </div>
     </div>

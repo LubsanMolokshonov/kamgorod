@@ -12,8 +12,7 @@ require_once __DIR__ . '/includes/catalog-meta.php';
 require_once __DIR__ . '/includes/competition-presentation.php';
 
 // A/B-тест: в варианте B (не-подписчик) цены в каталоге скрыты — дипломы доступны только по подписке.
-require_once __DIR__ . '/classes/PricingMode.php';
-require_once __DIR__ . '/classes/SubscriptionService.php';
+require_once __DIR__ . '/includes/document-terms.php';
 $pmUserId = $_SESSION['user_id'] ?? null;
 $pmIsSubscriber = $pmUserId ? (new SubscriptionService($db))->coversCertificates((int)$pmUserId) : false;
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() || $pmIsSubscriber;
@@ -178,7 +177,7 @@ if ($hasAnyFilter && $audienceSeoPhrase !== '') {
     $seo = buildCatalogSeoBlocks([
         'phrase'         => $audienceSeoPhrase,
         'count'          => $totalCompetitions,
-        'titleTpl'       => 'Конкурсы {phrase} | ' . SITE_NAME,
+        'titleTpl'       => 'Конкурсы {phrase} | ' . PUBLIC_SITE_NAME,
         'descriptionTpl' => 'Конкурсы {phrase}: выберите тему и вид работы. Условия оформления, стоимость и документы указаны в карточках.',
         'h1Tpl'          => 'Конкурсы {phrase}',
         'h1SubtextTpl'   => 'Выберите конкурс {phrase}. Перед оформлением проверьте участника, номинацию, стоимость и условия.',
@@ -200,7 +199,7 @@ if ($hasAnyFilter && $audienceSeoPhrase !== '') {
         'base'             => $catalogBase,
         'audiencePhrase'   => buildAudiencePhrase($selectedCategoryData, $selectedTypeData, $selectedSpecData),
         'hasFilter'        => $hasAnyFilter,
-        'titleSuffix'      => ' | ' . SITE_NAME,
+        'titleSuffix'      => ' | ' . PUBLIC_SITE_NAME,
         'descriptionTpl'   => '{h1}. Выберите конкурс по участнику, предмету и типу работы. Сравните условия, стоимость и документы.',
         'h1FallbackPrefix' => 'Конкурсы для педагогов ',
         'h1FallbackAccent' => 'и детей',
@@ -247,15 +246,33 @@ $additionalCSS[] = '/assets/css/landing-seo.css?v=' . filemtime(__DIR__ . '/asse
 $additionalJS    = array_merge($additionalJS ?? [], ['/assets/js/landing-seo.js?v=' . filemtime(__DIR__ . '/assets/js/landing-seo.js')]);
 
 // FAQ — гибрид: поднабор из пула по seed + переменные страницы.
-$compMinimum = $catalogListing->minimumCompetitionPrice();
-$compPriceMin = $totalCompetitions > 0 ? number_format($compMinimum, 0, '', ' ') : '';
-$faqItems = buildLandingFaq(competitionsLandingFaqPool($selectedCategory === 'pedagogi'), $pageKey, [
-    'count'     => $totalCompetitions,
-    'price_min' => $compPriceMin,
-    'category'  => $selectedCategoryData['name'] ?? '',
-], 6);
+$paymentText = '';
+if ($totalCompetitions > 0) {
+    $price = $pmSubscriptionOnly ? 0 : $catalogListing->minimumCompetitionPrice();
+    $offer = documentOfferLabel($price, $pmIsSubscriber, $pmSubscriptionOnly);
+    $paymentText = $pmSubscriptionOnly ? 'Диплом ' . $offer . '.' : 'Индивидуальное участие — от ' . $offer . '.';
+}
+$faqItems = buildLandingFaq(competitionsLandingFaqPool(in_array($selectedCategory, ['', 'pedagogi'], true)), $pageKey, [
+    'count' => $totalCompetitions,
+], 5);
 array_unshift($faqItems, ['q'=>'Кто участвует и кто оформляет заявку?', 'a'=>htmlspecialchars($competitionRoleIntro, ENT_QUOTES, 'UTF-8')]);
-if ($compPriceMin === '') $faqItems = array_values(array_filter($faqItems, static fn($item) => $item['q'] !== 'Сколько стоит участие?'));
+if ($paymentText !== '') {
+    $faqItems[] = ['q' => 'Сколько стоит участие?', 'a' => $paymentText . ' Проверьте условия и итоговую сумму в форме оформления.'];
+    if (!$pmSubscriptionOnly) {
+        $faqItems[] = ['q' => 'Как действуют акция «2+1» и скидка для группы?', 'a' => htmlspecialchars(competitionDiscountText(), ENT_QUOTES, 'UTF-8')];
+    }
+}
+$archiveCatalogCopy = $totalCompetitions > 0 && $catalogRequest['page'] === 1 && $catalogRequest['q'] === ''
+    ? seoCatalogArchiveLanding($catalogRequest['base']) : [];
+$competitionGuide = $archiveCatalogCopy['guide'] ?? [];
+if ($competitionGuide) {
+    $h1Subtext = htmlspecialchars($archiveCatalogCopy['hero'], ENT_QUOTES, 'UTF-8');
+    $additionalCSS[] = '/assets/css/competition-guide.css';
+    array_unshift($faqItems, array_map(
+        static fn(string $text) => htmlspecialchars($text, ENT_QUOTES, 'UTF-8'),
+        $competitionGuide['faq']
+    ));
+}
 $jsonLdArray = [buildFaqJsonLd($faqItems)];
 
 // Каталог описывает реальные карточки текущей страницы.
@@ -268,8 +285,6 @@ $jsonLdArray[] = [
     ], $competitions, array_keys($competitions))]
 ];
 
-$archiveCatalogCopy = $catalogRequest['page'] === 1 && $catalogRequest['q'] === ''
-    ? seoCatalogArchiveLanding($catalogRequest['base']) : [];
 $catalogPolicy = catalogPolicy($db, 'konkursy', $catalogOptions, $totalCompetitions, $catalogRequest['page']);
 $canonicalUrl = $catalogPolicy['canonical'];
 $robotsContent = $catalogRequest['q'] !== '' ? 'noindex,follow' : $catalogPolicy['robots'];
@@ -304,17 +319,20 @@ include __DIR__ . '/includes/header-redesign.php';
       <?= competitionRelatedLinks($catalogRequest['base']) ?>
       <p><a href="/konkursy/dlya-attestacii/">Конкурсы для портфолио и аттестации</a></p>
       <p class="rd-hero-sub reveal"><?php echo $h1Subtext; ?></p>
+      <?php if ($competitionGuide): ?>
+        <p><a href="#competition-guide"><?= htmlspecialchars($competitionGuide['heading'], ENT_QUOTES, 'UTF-8') ?></a></p>
+      <?php endif; ?>
       <div class="rd-hero-bullets reveal-stagger">
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Диплом сразу после оплаты</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Диплом в личном кабинете</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Условия учета уточните в вашей комиссии</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Хранение в личном кабинете бессрочно</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Акция «2+1»: третий конкурс — бесплатно</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Повторное скачивание PDF</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Можно оформить целую группу</div>
       </div>
       <div class="rd-hero-cta reveal">
         <a href="#catalog" class="rd-btn rd-btn-primary">Выбрать конкурс
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
-        <span style="font-size:13px;color:var(--ink-500);"><?php echo $pmSubscriptionOnly ? '' : ($compPriceMin !== '' ? 'от ' . $compPriceMin . ' ₽ · оплата ЮКассой' : ''); ?></span>
+        <span style="font-size:13px;color:var(--ink-500);"><?= htmlspecialchars($paymentText, ENT_QUOTES, 'UTF-8') ?></span>
       </div>
     </div>
 
@@ -345,11 +363,11 @@ include __DIR__ . '/includes/header-redesign.php';
       </div>
       <div class="rd-float-card rd-fc-cat-1">
         <div class="rd-fc-icon">⚡</div>
-        <div class="rd-fc-text"><div class="rd-fc-t">Диплом в кабинете</div><div class="rd-fc-s">сразу после оплаты</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t">Диплом в кабинете</div><div class="rd-fc-s">после оформления</div></div>
       </div>
       <div class="rd-float-card rd-fc-cat-2">
         <div class="rd-fc-icon">✓</div>
-        <div class="rd-fc-text"><div class="rd-fc-t">Электронные дипломы</div><div class="rd-fc-s">для аттестации</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t">Электронные дипломы</div><div class="rd-fc-s">для портфолио</div></div>
       </div>
     </div>
   </div>
@@ -358,9 +376,9 @@ include __DIR__ . '/includes/header-redesign.php';
 <!-- USP-полоска -->
 <div class="rd-usps">
   <div class="rd-wrap rd-usp-grid reveal-stagger">
-    <div class="rd-usp"><div class="ic">⚡</div><div><div class="t">Диплом сразу</div><div class="s">после подтверждения оплаты</div></div></div>
-    <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Электронные дипломы</div><div class="s">для аттестации педагога</div></div></div>
-    <div class="rd-usp"><div class="ic">🎁</div><div><div class="t">Акция «2+1»</div><div class="s">третий конкурс — бесплатно</div></div></div>
+    <div class="rd-usp"><div class="ic">⚡</div><div><div class="t">Диплом в PDF</div><div class="s">после оформления</div></div></div>
+    <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Электронные дипломы</div><div class="s">для портфолио</div></div></div>
+    <div class="rd-usp"><div class="ic">🎁</div><div><div class="t">Групповая заявка</div><div class="s">на весь класс</div></div></div>
     <div class="rd-usp"><div class="ic">🔒</div><div><div class="t">Безопасная оплата</div><div class="s">ЮКасса · PCI DSS</div></div></div>
   </div>
 </div>
@@ -479,6 +497,8 @@ include __DIR__ . '/includes/header-redesign.php';
   </div>
 </section>
 
+<?php if ($competitionGuide) renderCompetitionGuide($competitionGuide); ?>
+
 <!-- 4 шага -->
 <section class="rd-path rd-section">
   <div class="rd-wrap">
@@ -487,13 +507,13 @@ include __DIR__ . '/includes/header-redesign.php';
         <div class="rd-eyebrow">Как это работает</div>
         <h2 class="rd-section-title">Четыре шага до диплома</h2>
       </div>
-      <p class="rd-section-sub">От выбора конкурса до диплома в личном кабинете — занимает считанные минуты.</p>
+      <p class="rd-section-sub">Проверьте условия конкурса и сведения об авторе работы.</p>
     </div>
     <div class="rd-steps four reveal-stagger">
       <div class="rd-step">
         <div class="rd-step-n">1</div>
         <h4>Выберите конкурс</h4>
-        <p>Используйте фильтры по уровню, предмету и формату — подберём за секунды.</p>
+        <p>Подберите подходящую номинацию по возрасту участника и виду работы.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">2</div>
@@ -502,13 +522,13 @@ include __DIR__ . '/includes/header-redesign.php';
       </div>
       <div class="rd-step">
         <div class="rd-step-n">3</div>
-        <h4>Оплатите участие</h4>
-        <p>Через ЮКассу. Итоговая сумма и скидки показаны в корзине до оплаты.</p>
+        <h4>Подтвердите оформление</h4>
+        <p><?= $pmSubscriptionOnly ? 'Оформите диплом по условиям подписки.' : 'Проверьте итоговую сумму и скидки в корзине до оплаты.' ?></p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">4</div>
         <h4>Получите диплом</h4>
-        <p>Сразу после оплаты — в личный кабинет. Скачать можно в любой момент.</p>
+        <p><?= competitionDiplomaAvailabilityText() ?></p>
       </div>
     </div>
   </div>
@@ -542,7 +562,7 @@ include __DIR__ . '/includes/header-redesign.php';
     renderLandingReviews($landingReviews, $lrTitle);
 endif; ?>
 
-<?php if (!empty($landingSeoHtml)): ?>
+<?php if (!$competitionGuide && !empty($landingSeoHtml)): ?>
 <!-- Уникальный SEO-текст посадочной -->
 <section class="rd-section landing-seo-text">
   <div class="rd-wrap">
@@ -571,7 +591,7 @@ endif; ?>
     <div class="rd-final-cta reveal">
       <div>
         <div class="rd-eyebrow">Готовы участвовать?</div>
-        <h2>Выберите конкурс и получите диплом сегодня</h2>
+        <h2>Выберите конкурс для своей работы</h2>
         <p><?php echo $totalCompetitions; ?>+ конкурсов. Участник, номинации, стоимость и документы указаны в карточке.</p>
       </div>
       <div class="actions">

@@ -10,6 +10,7 @@ require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/MaterialType.php';
 require_once __DIR__ . '/../classes/UserTokens.php';
 require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/material-terms.php';
 require_once __DIR__ . '/../includes/material-tracking.php';
 
 $typeObj = new MaterialType($db);
@@ -41,6 +42,8 @@ if ($userId) {
 }
 
 $csrfToken = generateCSRFToken();
+$materialTerms = materialAccessTerms($db);
+$unlimited = $materialTerms['unlimited'];
 $cost = (int)$type['token_cost_default'];
 
 // Реальный формат скачиваемого файла (для копий в интерфейсе вместо хардкода «PDF»)
@@ -101,8 +104,8 @@ $fieldsConfig = [
     ],
 ];
 
-$pageTitle = $type['name'] . ' — ИИ-генератор | ' . SITE_NAME;
-$pageDescription = 'Сгенерируйте ' . mb_strtolower($type['name']) . ' через ИИ за 30 секунд. ' . ($type['description'] ?? '');
+$pageTitle = $type['name'] . ' — ИИ-генератор | ' . PUBLIC_SITE_NAME;
+$pageDescription = 'Сгенерируйте ' . mb_strtolower($type['name']) . ' с помощью ИИ. Предпросмотр бесплатный. ' . $materialTerms['download'] . ' ' . ($type['description'] ?? '');
 $canonicalUrl = SITE_URL . '/material-generator/' . rawurlencode($type['slug']) . '/';
 $rdActivePage = 'materialy';
 $additionalCSS = ['/assets/css/materials.css?v=' . filemtime(__DIR__ . '/../assets/css/materials.css')];
@@ -147,12 +150,15 @@ $presets = [
 <section class="mat-page">
   <div class="rd-wrap mat-form-wrap">
       <div class="mat-notice">
-        <strong>Генерация бесплатна.</strong> Заполните поля → получите готовый материал.
-        Скачивание чистого файла (<?= htmlspecialchars($formatLabel, ENT_QUOTES, 'UTF-8') ?>) — <strong><?= $cost ?> токенов</strong>.
-        <?php if ($userId): ?>
+        <strong>Предпросмотр бесплатный.</strong> Заполните поля и проверьте черновик.
+        Скачивание файла (<?= htmlspecialchars($formatLabel, ENT_QUOTES, 'UTF-8') ?>) — <strong><?= $unlimited ? 'без списания токенов' : $cost . ' токенов' ?></strong>.
+        <?php if ($userId && !$unlimited): ?>
           Ваш баланс: <strong><?= number_format((int)$balance, 0, '', ' ') ?></strong> токенов.
-        <?php else: ?>
-          Первый материал бесплатно — дарим <strong><?= $bonus ?> токенов</strong> при регистрации.
+        <?php elseif (!$userId): ?>
+          Начислим <strong><?= $bonus ?> токенов</strong> при регистрации.
+        <?php endif; ?>
+        <?php if (!$unlimited && $materialTerms['subscriptionOnly']): ?>
+          Пополнение доступно <a href="/podpiska/">по подписке</a>.
         <?php endif; ?>
       </div>
 
@@ -198,13 +204,13 @@ $presets = [
         <?php endforeach; ?>
 
         <button type="submit" id="generator-submit" class="rd-btn rd-btn-primary">
-          Сгенерировать бесплатно
+          Сгенерировать бесплатный предпросмотр
         </button>
       </form>
 
       <div id="generator-status" class="mat-status">
         <div class="mat-loader"></div>
-        <p id="gen-status-text">ИИ работает… Обычно 30–90 секунд, иногда до 3 минут.</p>
+        <p id="gen-status-text">Готовим предпросмотр. Время зависит от объёма задания и загрузки сервиса.</p>
         <p style="color:var(--ink-400,#8b90a8); font-size:14px;">Можно не закрывать вкладку — если закроете, генерация продолжится в фоне. Статус и готовый материал всегда видны в <a href="/kabinet/?tab=materials" style="color:var(--indigo-600,#4f46e5);">личном кабинете → «Материалы ФОП»</a>.</p>
       </div>
 
@@ -352,10 +358,6 @@ $presets = [
                   });
           }
 
-          // Ориентир обратного отсчёта: типичная генерация укладывается в это время.
-          // Если воркер не успел — таймер замирает на 0:00 с пометкой «почти готово».
-          var COUNTDOWN_TARGET = 120; // сек
-
           function fmtMMSS(sec) {
               if (sec < 0) sec = 0;
               var m = Math.floor(sec / 60);
@@ -370,14 +372,11 @@ $presets = [
                   // Предохранитель: 5 минут. Материал всё равно допишется воркером.
                   if (elapsed > 300) {
                       clearInterval(pollTimer); pollTimer = null;
-                      showError('Генерация затянулась, но продолжается в фоне. Материал появится в <a href="/kabinet/?tab=materials">личном кабинете → «Материалы ФОП»</a> через пару минут — там же будет видно, если произошла ошибка.');
+                      showError('Подготовка заняла больше пяти минут. Проверьте статус в разделе <a href="/kabinet/?tab=materials">«Материалы ФОП»</a> личного кабинета.');
                       return;
                   }
                   if (statusTextEl) {
-                      var remaining = COUNTDOWN_TARGET - elapsed;
-                      statusTextEl.textContent = (remaining > 0)
-                          ? 'ИИ готовит материал по методике… осталось ~' + fmtMMSS(remaining)
-                          : 'Почти готово, дорабатываем последние детали…';
+                      statusTextEl.textContent = 'Готовим предпросмотр. Прошло ' + fmtMMSS(elapsed);
                   }
                   fetch(statusUrl, { credentials: 'same-origin' })
                       .then(function (r) { return r.json(); })

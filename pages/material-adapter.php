@@ -12,6 +12,7 @@ require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/UserTokens.php';
 require_once __DIR__ . '/../classes/MaterialAdapter.php';
 require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/material-terms.php';
 require_once __DIR__ . '/../includes/material-tracking.php';
 
 trackMaterialVisit($db, '/material-adapter/');
@@ -25,10 +26,17 @@ if ($userId) {
     (new SubscriptionService($db))->grantMonthlyTokensIfDue((int)$userId);
     $balance = $tokens->getBalance((int)$userId);
 }
+$materialTerms = materialAccessTerms($db);
+$unlimited = $materialTerms['unlimited'];
 $cost = MaterialAdapter::tokenCost();
+$adaptTerms = materialAdaptationTerms($cost, $unlimited);
+if (!$unlimited) {
+    $adaptTerms .= ' При регистрации начисляется ' . UserTokens::signupBonus() . ' токенов.';
+    if ($materialTerms['subscriptionOnly']) $adaptTerms .= ' Пополнение доступно по подписке.';
+}
 $csrf = generateCSRFToken();
 
-$pageTitle = 'Адаптация материала под ОВЗ, ФОП, класс — ИИ-помощник | ' . SITE_NAME;
+$pageTitle = 'Адаптация материала под ОВЗ, ФОП, класс — ИИ-помощник | ' . PUBLIC_SITE_NAME;
 $pageDescription = 'Вставьте конспект, рабочую программу или техкарту и попросите ИИ адаптировать под ОВЗ, ФАОП, другой класс или ФОП 2026.';
 $canonicalUrl = SITE_URL . '/material-adapter/';
 $rdActivePage = 'materialy';
@@ -37,8 +45,8 @@ $additionalCSS = ['/assets/css/materials.css?v=' . filemtime(__DIR__ . '/../asse
 // FAQ + микроразметка Schema.org/FAQPage (виден всем, в т.ч. поисковому роботу)
 require_once __DIR__ . '/../includes/faq-helper.php';
 $faqItems = [
-    ['q' => 'Сколько стоит адаптация материала?', 'a' => 'Одна адаптация стоит ' . $cost . ' токенов. Новым пользователям после регистрации начисляется ' . UserTokens::signupBonus() . ' токенов в подарок — первую адаптацию можно сделать бесплатно.'],
-    ['q' => 'Мой текст где-то сохраняется или публикуется?', 'a' => 'Нет. Результат адаптации показывается только вам на странице и не публикуется в каталоге материалов. Ваш исходный текст мы не размещаем в открытом доступе.'],
+    ['q' => 'Сколько стоит адаптация материала?', 'a' => $adaptTerms],
+    ['q' => 'Что происходит с моим текстом?', 'a' => 'Сервис сохраняет исходный текст, инструкции и результат адаптации. Для обработки текст и инструкции передаются ИИ. В каталоге материалов эти данные не публикуются. Не вставляйте персональные данные учеников.'],
     ['q' => 'Какой объём текста можно вставить?', 'a' => 'До 20 000 символов за один раз — это примерно конспект урока, фрагмент рабочей программы или техкарта. Большой документ адаптируйте по частям.'],
     ['q' => 'Чем адаптация отличается от генератора материалов?', 'a' => 'Генератор создаёт новый материал с нуля по вашему заданию, а адаптер переписывает ваш готовый текст под новые требования — другой класс, ОВЗ, ФАОП или ФОП-2026. Если материала ещё нет — воспользуйтесь <a href="/material-generator/">генератором</a>.'],
 ];
@@ -51,7 +59,7 @@ include __DIR__ . '/../includes/header-redesign.php';
   <div class="rd-wrap">
 
     <h1 class="rd-hero-title rd-hero-title-sm" style="margin-top:18px;">Адаптировать материал</h1>
-    <p class="rd-hero-sub" style="max-width:680px;">Вставьте свой материал и опишите, как его нужно адаптировать — под ОВЗ, ФАОП, другую возрастную группу, требования ФОП-2026 или просто короче. Получите переписанную версию за 15–30 секунд.</p>
+    <p class="rd-hero-sub" style="max-width:680px;">Вставьте свой материал и опишите, как его нужно адаптировать — под ОВЗ, ФАОП, другую возрастную группу, требования ФОП-2026 или просто короче. Проверьте предложенные изменения перед занятием.</p>
   </div>
 </section>
 
@@ -60,12 +68,16 @@ include __DIR__ . '/../includes/header-redesign.php';
     <?php if (!$userId): ?>
       <div class="mat-notice">
         <a href="/vhod/?return=<?= urlencode('/material-adapter/') ?>">Войдите</a>
-        или зарегистрируйтесь — <?= UserTokens::signupBonus() ?> токенов в подарок.
+        или зарегистрируйтесь, чтобы адаптировать текст. <?= $adaptTerms ?>
       </div>
     <?php else: ?>
       <div class="mat-balance-pill">
-        Баланс: <strong><?= number_format((int)$balance, 0, '', ' ') ?> токенов</strong> · Стоимость адаптации: <strong><?= $cost ?> токенов</strong>
-        <?php if ($balance < $cost): ?> · <a href="/material-balance/">пополнить</a><?php endif; ?>
+        <?php if ($unlimited): ?>
+          <?= $adaptTerms ?>
+        <?php else: ?>
+          Баланс: <strong><?= number_format((int)$balance, 0, '', ' ') ?> токенов</strong> · Стоимость адаптации: <strong><?= $cost ?> токенов</strong>
+          <?php if ($balance < $cost): ?> · <a href="/material-balance/"><?= $materialTerms['balanceAction'] ?></a><?php endif; ?>
+        <?php endif; ?>
       </div>
 
       <form id="adapter-form" onsubmit="return false;">
@@ -83,12 +95,12 @@ include __DIR__ . '/../includes/header-redesign.php';
                     placeholder="Например: «адаптируй под 2 класс с лёгкой формой ЗПР, упрости задания» или «переделай под ФОП-2026, добавь УУД»"></textarea>
         </div>
 
-        <button type="submit" id="adapter-submit" class="rd-btn rd-btn-primary">Адаптировать за <?= $cost ?> токенов</button>
+        <button type="submit" id="adapter-submit" class="rd-btn rd-btn-primary"><?= $unlimited ? 'Адаптировать материал' : 'Адаптировать за ' . $cost . ' токенов' ?></button>
       </form>
 
       <div id="adapter-status" class="mat-status">
         <div class="mat-loader"></div>
-        <p>ИИ переписывает… Обычно 15–30 секунд.</p>
+        <p>Адаптируем ваш текст. Дождитесь результата.</p>
       </div>
 
       <div id="adapter-error" class="mat-error"></div>
@@ -131,7 +143,7 @@ include __DIR__ . '/../includes/header-redesign.php';
                       }
                       var msg = res.error || 'Ошибка';
                       if (res.code === 'not_enough_tokens' && res.buy_url) {
-                          msg += ' <a href="' + res.buy_url + '">Пополнить →</a>';
+                          msg += ' <a href="' + res.buy_url + '"><?= $materialTerms['balanceAction'] ?> →</a>';
                       }
                       errorEl.innerHTML = msg;
                       errorEl.style.display = 'block';
@@ -162,7 +174,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       <ol class="mat-how-steps">
         <li><strong>Вставьте свой материал.</strong> Конспект урока, фрагмент рабочей программы, технологическую карту или любой другой текст до 20 000 символов.</li>
         <li><strong>Опишите, как адаптировать.</strong> Например: «упрости под 2 класс с лёгкой формой ЗПР» или «переделай под ФОП-2026, добавь УУД».</li>
-        <li><strong>Получите переписанную версию.</strong> ИИ адаптирует текст за 15–30 секунд — останется скопировать результат и использовать на уроке.</li>
+        <li><strong>Получите переписанную версию.</strong> Скопируйте результат и сверьте его с вашей программой.</li>
       </ol>
     </div>
 

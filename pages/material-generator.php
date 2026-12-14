@@ -10,6 +10,7 @@ require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/MaterialType.php';
 require_once __DIR__ . '/../classes/UserTokens.php';
 require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/material-terms.php';
 require_once __DIR__ . '/../includes/material-tracking.php';
 
 trackMaterialVisit($db, '/material-generator/');
@@ -29,6 +30,9 @@ if ($userId) {
     $balance = $tokens->getBalance((int)$userId);
 }
 
+$materialTerms = materialAccessTerms($db);
+$unlimited = $materialTerms['unlimited'];
+
 $typeEmoji = [
     'tehkarta-uroka'   => '🗺️',
     'konspekt-uroka'   => '📝',
@@ -39,8 +43,8 @@ $typeEmoji = [
     'ktp-fragment'     => '📅',
 ];
 
-$pageTitle = 'ИИ-генератор материалов ФОП — техкарта, конспект, тест, презентация за 30 секунд | ' . SITE_NAME;
-$pageDescription = 'Сгенерируйте технологическую карту урока, конспект, рабочий лист, тест, презентацию, классный час или КТП через ИИ за 30 секунд. Под ФОП и ФАОП ОВЗ.';
+$pageTitle = 'ИИ-генератор материалов ФОП — техкарта, конспект, тест, презентация | ' . PUBLIC_SITE_NAME;
+$pageDescription = 'Сгенерируйте технологическую карту урока, конспект, рабочий лист, тест, презентацию, классный час или КТП с помощью ИИ. Предпросмотр бесплатный. ' . $materialTerms['download'];
 $canonicalUrl = SITE_URL . '/material-generator/';
 $rdActivePage = 'materialy';
 $additionalCSS = ['/assets/css/materials.css?v=' . filemtime(__DIR__ . '/../assets/css/materials.css')];
@@ -59,12 +63,14 @@ include __DIR__ . '/../includes/header-redesign.php';
   <div class="rd-wrap">
 
     <h1 class="rd-hero-title rd-hero-title-sm" style="margin-top:18px;">ИИ-генератор материалов ФОП</h1>
-    <p class="rd-hero-sub" style="max-width:680px;">Выберите тип материала, заполните 3–5 полей — получите готовый файл за 30 секунд. Соответствие ФОП и ФАОП ОВЗ. Скачивание в PDF, DOCX или PPTX.</p>
+    <p class="rd-hero-sub" style="max-width:680px;">Выберите тип материала, укажите тему и класс. Предпросмотр бесплатный. Проверьте черновик по своей программе. <?= $materialTerms['download'] ?></p>
 
-    <?php if ($userId): ?>
-      <div class="mat-balance-pill">Ваш баланс: <strong><?= number_format((int)$balance, 0, '', ' ') ?> токенов</strong> · <a href="/material-balance/">пополнить</a></div>
+    <?php if ($unlimited): ?>
+      <div class="mat-balance-pill">У вас безлимитный доступ к генератору.</div>
+    <?php elseif ($userId): ?>
+      <div class="mat-balance-pill">Ваш баланс: <strong><?= number_format((int)$balance, 0, '', ' ') ?> токенов</strong> · <a href="/material-balance/"><?= $materialTerms['balanceAction'] ?></a></div>
     <?php else: ?>
-      <div class="mat-notice">Выберите тип материала — <strong>первый бесплатно</strong>. Дарим <strong><?= UserTokens::signupBonus() ?> токенов</strong> на старт, регистрация прямо в форме.</div>
+      <div class="mat-notice">При регистрации вы получите <strong><?= UserTokens::signupBonus() ?> токенов</strong>. Стоимость скачивания указана на карточке.</div>
     <?php endif; ?>
   </div>
 </section>
@@ -79,7 +85,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <p><?= htmlspecialchars($t['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
           <div class="mat-type-foot">
             <span class="mat-fmt"><?= strtoupper(htmlspecialchars($t['output_format'], ENT_QUOTES, 'UTF-8')) ?></span>
-            <span class="mat-cost"><strong><?= (int)$t['token_cost_default'] ?></strong> токенов</span>
+            <span class="mat-cost"><strong><?= materialCostLabel((int)$t['token_cost_default'], $unlimited) ?></strong></span>
           </div>
         </a>
       <?php endforeach; ?>

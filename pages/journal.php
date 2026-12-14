@@ -110,25 +110,25 @@ if ($currentTag) {
     $tagName = $currentTag['name'];
     $h1Plain = 'Публикации по теме «' . $tagName . '»';
     $h1Html = 'Публикации по теме <span class="accent">«' . htmlspecialchars($tagName, ENT_QUOTES, 'UTF-8') . '»</span>';
-    $pageTitle = ($currentTag['meta_title'] ?: ($tagName . ' — публикации в педагогическом журнале')) . ' | ' . SITE_NAME;
+    $pageTitle = ($currentTag['meta_title'] ?: ($tagName . ' — публикации в педагогическом журнале')) . ' | ' . PUBLIC_SITE_NAME;
     $pageDescription = $currentTag['meta_description']
-        ?? ('Статьи и методические разработки по теме «' . $tagName . '» — публикуйтесь бесплатно, получите свидетельство с QR-кодом.');
+        ?? ('Статьи и методические разработки по теме «' . $tagName . '» — публикация бесплатна, свидетельство оформляется по желанию.');
 } elseif ($currentType) {
     $typeName = $currentType['name'];
     $h1Plain = $typeName . ' в педагогическом журнале';
     $h1Html = htmlspecialchars($typeName, ENT_QUOTES, 'UTF-8') . ' <span class="accent">в педагогическом журнале</span>';
-    $pageTitle = $typeName . ' — публикация в педагогическом онлайн-журнале | ' . SITE_NAME;
+    $pageTitle = $typeName . ' — публикация в педагогическом онлайн-журнале | ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Читайте материалы раздела «' . $typeName . '»: авторские педагогические идеи, примеры и разработки для образовательной практики.';
 } elseif ($hasAudience) {
     $h1Plain = 'Публикации для ' . $audiencePhrase;
     $h1Html = 'Публикации для <span class="accent">' . htmlspecialchars($audiencePhrase, ENT_QUOTES, 'UTF-8') . '</span>';
-    $pageTitle = $h1Plain . ' — педагогический онлайн-журнал | ' . SITE_NAME;
+    $pageTitle = $h1Plain . ' — педагогический онлайн-журнал | ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Читайте статьи и методические разработки для ' . $audiencePhrase . ': идеи для занятий, опыт коллег и авторские педагогические материалы.';
 } else {
     // Fallback (страница без фильтров) — hero-CTA сохраняем
     $h1Plain = 'Электронный педагогический журнал';
     $h1Html = 'Электронный <span class="accent">педагогический журнал</span>';
-    $pageTitle = 'Педагогический онлайн-журнал — статьи и методические разработки | ' . SITE_NAME;
+    $pageTitle = 'Педагогический онлайн-журнал — статьи и методические разработки | ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Читайте статьи, методические разработки и материалы педагогов. Находите идеи для уроков, воспитательной работы и профессионального развития.';
 }
 
@@ -193,35 +193,38 @@ $jsonLd = [
     'url' => SITE_URL . '/zhurnal/',
     'isPartOf' => [
         '@type' => 'WebSite',
-        'name' => SITE_NAME,
+        'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL
     ]
 ];
 
 // FAQ-блок + микроразметка Schema.org/FAQPage
 require_once __DIR__ . '/../includes/faq-helper.php';
+require_once __DIR__ . '/../includes/document-terms.php';
 $faqItems = [
-    ['q' => 'Публикация действительно бесплатная?', 'a' => 'Да, размещение материала в&nbsp;журнале полностью бесплатно. Оплачивается только оформление свидетельства о&nbsp;публикации (499&nbsp;₽), если оно вам нужно.'],
+    ['q' => 'Публикация действительно бесплатная?', 'a' => publicationTerms(currentDocumentOffer($db, (float)PUBLICATION_CERTIFICATE_PRICE))],
     ['q' => 'Какие материалы можно публиковать?', 'a' => 'Методические разработки, конспекты уроков, статьи, сценарии мероприятий, презентации, рабочие программы и&nbsp;другие авторские педагогические материалы.'],
     ['q' => 'Как быстро публикуется материал?', 'a' => 'Материал проходит автоматическую и при необходимости ручную проверку. Точное время публикации не гарантируется.'],
     ['q' => 'Подходит ли свидетельство для аттестации?', 'a' => 'Учёт документа зависит от требований вашей аттестационной комиссии; результат аттестации не гарантируется.'],
     ['q' => 'Могу ли я удалить свою публикацию?', 'a' => 'Да, вы можете обратиться в&nbsp;поддержку для удаления или редактирования публикации в&nbsp;любой момент.'],
 ];
-// FAQ-блок виден только на лендинге (без фильтров) — JSON-LD добавляем только там,
-// чтобы разметка совпадала с видимым контентом.
-$jsonLdArray = $showLanding ? [$jsonLd, buildFaqJsonLd($faqItems)] : [$jsonLd];
+// Условия публикации показываем на первой странице журнала без фильтров.
+$showJournalFaq = $page === 1 && !$selectedCategory && !$selectedType && !$selectedSpec
+    && !$tagSlug && !$typeSlug && $search === '' && $sort === 'date';
+$jsonLdArray = $showJournalFaq ? [$jsonLd, buildFaqJsonLd($faqItems)] : [$jsonLd];
 
 // Микроразметка Schema.org/Product: витрина отзывов,
 // а при её отсутствии — агрегат только по сохранённым reviews.
 require_once __DIR__ . '/../includes/listing-schema-helper.php';
 if (!empty($landingReviews)) {
-    $jsonLdArray[] = buildLandingReviewsProductJsonLd($pageTitle, $pageDescription, $ogImage, SITE_NAME, $landingReviews);
+    $jsonLdArray[] = buildLandingReviewsProductJsonLd($pageTitle, $pageDescription, $ogImage, PUBLIC_SITE_NAME, $landingReviews);
 } else {
-    $jsonLdArray[] = buildListingSchema($db, 'publication', 'zhurnal', $pageTitle, $pageDescription, $ogImage, SITE_NAME);
+    $jsonLdArray[] = buildListingSchema($db, 'publication', 'zhurnal', $pageTitle, $pageDescription, $ogImage, PUBLIC_SITE_NAME);
 }
 
 
-function jr_format_date($iso, $months) {
+function jr_format_date($iso) {
+    $months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
     $date = new DateTime($iso);
     return $date->format('d') . ' ' . $months[$date->format('n') - 1] . ' ' . $date->format('Y');
 }
@@ -393,9 +396,9 @@ include __DIR__ . '/../includes/header-redesign.php';
                   <?php echo htmlspecialchars(mb_substr($pub['annotation'], 0, 130) . (mb_strlen($pub['annotation']) > 130 ? '…' : '')); ?>
                 </div>
                 <?php endif; ?>
-                <div class="pub-author"><?php echo htmlspecialchars($pub['author_name']); ?></div>
+                <div class="pub-author"><?php echo htmlspecialchars(portalPublicationByline($pub), ENT_QUOTES, 'UTF-8'); ?></div>
                 <div class="pub-meta-line">
-                  <span><?php echo jr_format_date($pub['published_at'], $russianMonths); ?></span>
+                  <span><?php echo jr_format_date($pub['published_at']); ?></span>
                   <?php if ((int)($pub['rating_count'] ?? 0) > 0): ?>
                     <span class="rd-card-rating">★ <?php echo number_format((float)$pub['rating_avg'], 1, '.', ''); ?></span>
                   <?php endif; ?>
@@ -445,6 +448,20 @@ include __DIR__ . '/../includes/header-redesign.php';
     </div>
   </div>
 </section>
+
+<?php if ($showJournalFaq): ?>
+<section class="rd-section tight">
+  <div class="rd-wrap">
+    <div class="rd-faq">
+      <div>
+        <h2 class="rd-section-title">Как опубликовать работу</h2>
+        <p class="rd-section-sub"><a href="/publikaciya-dlya-pedagogov/">Требования к материалам и образец свидетельства</a></p>
+      </div>
+      <?php renderFaqList($faqItems); ?>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
 
 <!-- Final CTA на каталоге -->
 <section class="rd-section" style="padding-bottom:64px;">

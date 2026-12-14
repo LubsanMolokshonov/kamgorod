@@ -14,6 +14,8 @@ require_once __DIR__ . '/includes/url-helper.php';
 require_once __DIR__ . '/includes/seo-url.php';
 require_once __DIR__ . '/includes/catalog-seo.php';
 require_once __DIR__ . '/includes/catalog-cards.php';
+require_once __DIR__ . '/includes/document-terms.php';
+$certificateOffer = currentDocumentOffer($db, (float)PUBLICATION_CERTIFICATE_PRICE);
 
 // Фильтры аудитории из URL
 $selectedCategory = $_GET['ac'] ?? '';
@@ -32,8 +34,8 @@ redirectToSeoUrl('publikacii', [
 ]);
 
 // SEO-мета
-$pageTitle       = 'Опубликованные материалы педагогов — научный журнал | ' . SITE_NAME;
-$pageDescription = 'Каталог опубликованных материалов педагогов: методические разработки, конспекты уроков, программы. Публикация в научном журнале с выдачей сертификата.';
+$pageTitle       = 'Опубликованные материалы педагогов — электронный журнал | ' . PUBLIC_SITE_NAME;
+$pageDescription = 'Каталог опубликованных материалов педагогов: методические разработки, конспекты уроков, программы. Публикация бесплатна, свидетельство оформляется по желанию.';
 $canonicalUrl    = SITE_URL . '/publikacii/';
 $ogImage         = SITE_URL . '/assets/images/og-journal.jpg';
 $rdActivePage    = 'publikacii';
@@ -125,22 +127,22 @@ include __DIR__ . '/includes/header-redesign.php';
     <div>
       <div class="rd-pill-row reveal-stagger">
         <span class="rd-pill"><span class="dot"></span><?php echo $totalPublications; ?>+ материалов</span>
-        <span class="rd-pill indigo">Свидетельство СМИ</span>
+        <span class="rd-pill indigo">Электронный журнал</span>
         <span class="rd-pill">Резидент Сколково</span>
       </div>
-      <h1 class="rd-hero-title rd-hero-title-sm reveal"><?= htmlspecialchars(seoHeading('Опубликованные материалы педагогов в научном журнале'), ENT_QUOTES, 'UTF-8') ?></h1>
+      <h1 class="rd-hero-title rd-hero-title-sm reveal"><?= htmlspecialchars(seoHeading('Опубликованные материалы педагогов в электронном журнале'), ENT_QUOTES, 'UTF-8') ?></h1>
       <p class="rd-hero-sub reveal">Методические разработки, конспекты уроков, программы и проекты, опубликованные в нашем зарегистрированном электронном СМИ. Размещение бесплатно. Свидетельство оформляется отдельно по действующим условиям.</p>
       <div class="rd-hero-bullets reveal-stagger">
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Бесплатная публикация</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Сертификат СМИ Эл. №ФС 77-74524</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Бессрочное хранение в архиве журнала</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Индексация поисковыми системами</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Регистрация СМИ Эл. №ФС 77-74524</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Страница автора со списком работ</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Ссылка на опубликованную работу</div>
       </div>
       <div class="rd-hero-cta reveal">
         <a href="/publikaciya-dlya-pedagogov/" class="rd-btn rd-btn-primary">Опубликовать свой материал
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
-        <span style="font-size:13px;color:var(--ink-500);">бесплатно · сертификат СМИ</span>
+        <span style="font-size:13px;color:var(--ink-500);"><?= documentTermsLabel('Свидетельство', $certificateOffer) ?></span>
       </div>
     </div>
 
@@ -250,10 +252,10 @@ include __DIR__ . '/includes/header-redesign.php';
 <!-- USP-полоска -->
 <div class="rd-usps">
   <div class="rd-wrap rd-usp-grid reveal-stagger">
-    <div class="rd-usp"><div class="ic">🆓</div><div><div class="t">Бесплатная публикация</div><div class="s">без скрытых платежей</div></div></div>
-    <div class="rd-usp"><div class="ic">📰</div><div><div class="t">Сертификат СМИ</div><div class="s">от зарегистрированного издания</div></div></div>
-    <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Соответствует ФГОС</div><div class="s">для аттестации педагога</div></div></div>
-    <div class="rd-usp"><div class="ic">♾️</div><div><div class="t">Бессрочное хранение</div><div class="s">в архиве журнала</div></div></div>
+    <div class="rd-usp"><div class="ic">🆓</div><div><div class="t">Бесплатная публикация</div><div class="s">после проверки материала</div></div></div>
+    <div class="rd-usp"><div class="ic">📰</div><div><div class="t">Свидетельство</div><div class="s">оформляется по желанию</div></div></div>
+    <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Для портфолио</div><div class="s">учёт зависит от требований комиссии</div></div></div>
+    <div class="rd-usp"><div class="ic">♾️</div><div><div class="t">Архив журнала</div><div class="s">открыт для чтения</div></div></div>
   </div>
 </div>
 

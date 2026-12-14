@@ -161,7 +161,7 @@ include __DIR__ . '/../includes/header.php';
                             <span class="spinner"></span>
                         </div>
                         <h3>Свидетельство формируется</h3>
-                        <p>Оплата прошла успешно. Свидетельство будет готово в ближайшее время.</p>
+                        <p>Свидетельство оформлено. После формирования файла здесь появится ссылка для скачивания.</p>
                         <a href="/pages/cabinet.php" class="btn btn-submit">Проверить в личном кабинете</a>
 
                         <div class="share-cta-block">
@@ -252,6 +252,9 @@ include __DIR__ . '/../includes/header.php';
                             $ctaReturn  = $_SERVER['REQUEST_URI'] ?? '/pages/cabinet.php';
                             include __DIR__ . '/../includes/subscribe-cta.php';
                             ?>
+                        <?php elseif ($pmIsSubscriber): ?>
+                            <p class="form-hint">Свидетельство входит в вашу подписку. В корзине проверьте данные и подтвердите оформление.</p>
+                            <button type="submit" class="btn btn-submit">Оформить по подписке</button>
                         <?php else: ?>
                             <div class="price-block">
                                 <span class="price-label">Стоимость свидетельства:</span>
@@ -259,7 +262,7 @@ include __DIR__ . '/../includes/header.php';
                             </div>
 
                             <button type="submit" class="btn btn-submit">
-                                ПЕРЕХОД К ОПЛАТЕ...
+                                Перейти в корзину
                             </button>
 
                             <p class="form-hint">

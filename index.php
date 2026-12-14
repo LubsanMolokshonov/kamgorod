@@ -11,7 +11,15 @@ require_once __DIR__ . '/classes/Course.php';
 require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/includes/url-helper.php';
 
-$pageTitle = 'ФГОС-Практикум — конкурсы, курсы и вебинары для педагогов';
+require_once __DIR__ . '/classes/CatalogListing.php';
+require_once __DIR__ . '/includes/document-terms.php';
+require_once __DIR__ . '/includes/material-terms.php';
+require_once __DIR__ . '/includes/public-brand.php';
+require_once __DIR__ . '/includes/webinar-schema-helper.php';
+require_once __DIR__ . '/includes/competition-presentation.php';
+require_once __DIR__ . '/includes/faq-helper.php';
+
+$pageTitle = PUBLIC_SITE_NAME . ' — конкурсы, курсы и вебинары для педагогов';
 $pageDescription = 'Всероссийский педагогический портал. Конкурсы и олимпиады с официальными дипломами, курсы повышения квалификации и публикации в зарегистрированном СМИ. Резидент Сколково.';
 $canonicalUrl = SITE_URL . '/';
 $ogImage = SITE_URL . '/assets/images/og-home.jpg';
@@ -21,13 +29,16 @@ $jsonLd = [
     '@graph' => [
         [
             '@type' => 'WebSite',
-            'name'  => SITE_NAME . ' — конкурсы и курсы для педагогов',
+            '@id' => rtrim(SITE_URL, '/') . '/#website',
+            'name'  => PUBLIC_SITE_NAME,
+            'publisher' => ['@id' => rtrim(SITE_URL, '/') . '/#organization'],
             'url'   => SITE_URL . '/',
             'description' => $pageDescription,
         ],
         [
             '@type' => 'EducationalOrganization',
-            'name'  => SITE_NAME,
+            '@id' => rtrim(SITE_URL, '/') . '/#organization',
+            'name'  => PUBLIC_SITE_NAME,
             'url'   => SITE_URL . '/',
             'logo'  => SITE_URL . '/assets/images/logo.svg',
             'description' => 'Официальное СМИ и резидент Сколково. '
@@ -61,26 +72,28 @@ $courseObj      = new Course($db);
 // Главная не должна падать в 500 из-за одного проблемного запроса — каждый блок
 // изолирован, при сбое секция просто отрисуется с нулевыми/пустыми данными.
 try {
-    $totalCompetitions = count($competitionObj->getActiveCompetitions('all'));
+    $competitionListing = new CatalogListing($db, 'konkursy');
+    $totalCompetitions = $competitionListing->count();
+    $competitionMinimum = $competitionListing->minimumCompetitionPrice();
     $topCompetitions   = $competitionObj->getTopCompetitions(6);
 } catch (Throwable $e) {
     error_log('index.php competitions block: ' . $e->getMessage());
     $totalCompetitions = 0;
+    $competitionMinimum = 0;
     $topCompetitions   = [];
 }
 
 try {
-    $webinarCounts = $webinarObj->countByStatus();
+    $totalWebinars = (new CatalogListing($db, 'vebinary'))->count();
     $topWebinars   = $webinarObj->getTopWebinars(6);
 } catch (Throwable $e) {
     error_log('index.php webinars block: ' . $e->getMessage());
-    $webinarCounts = [];
+    $totalWebinars = 0;
     $topWebinars   = [];
 }
-$totalWebinars = ($webinarCounts['upcoming'] ?? 0) + ($webinarCounts['recordings'] ?? 0) + ($webinarCounts['autowebinars'] ?? 0);
 
 try {
-    $publicationCount = $publicationObj->getPublishedCount();
+    $publicationCount = $publicationObj->countPublished();
     $topPublications  = $publicationObj->getPopular(6);
 } catch (Throwable $e) {
     error_log('index.php publications block: ' . $e->getMessage());
@@ -113,52 +126,71 @@ try {
     $totalMaterials = 0;
 }
 
+$inPlan = !empty($_SESSION['user_id']) && (new SubscriptionService($db))->coversCertificates((int)$_SESSION['user_id']);
+$showUnitPrice = !$inPlan && !PricingMode::isSubscriptionOnly();
+$competitionCost = $showUnitPrice
+    ? ($competitionMinimum > 0 ? 'Индивидуальное участие — от ' . number_format($competitionMinimum, 0, ',', ' ') . ' ₽.' : 'Стоимость указана в карточке конкурса.')
+    : ($inPlan ? 'Диплом входит в вашу подписку.' : 'Оформление диплома доступно по подписке.');
+$homeFaq = [
+    ['q' => 'Как оформить участие в конкурсе?', 'a' => competitionProcessText()],
+    ['q' => 'Сколько стоит участие в конкурсе?', 'a' => $competitionCost . ' Перед оформлением проверьте итоговую сумму в корзине.'],
+    ['q' => 'Когда можно скачать диплом конкурса?', 'a' => competitionDiplomaAvailabilityText()],
+    ['q' => 'Можно ли приложить диплом к портфолио?', 'a' => competitionPortfolioText(['pedagogi'])],
+    ['q' => 'Как получить диплом олимпиады?', 'a' => 'Пройдите бесплатный тест. За 1–3 место можно оформить именной диплом на условиях, указанных в карточке олимпиады.'],
+    ['q' => 'Есть ли образовательная лицензия?', 'a' => 'Лицензия № Л035-01212-59/00203856 от 17.12.2021. Реквизиты и ссылки на реестры приведены в разделе «Документы».'],
+];
+if ($showUnitPrice) {
+    $homeFaq[] = ['q' => 'Как действует акция «2+1»?', 'a' => competitionPromotionText()];
+}
+$jsonLd['@graph'][] = buildFaqJsonLd($homeFaq);
+
 // Данные для JS-табов
 $offersData = [
     'kursy' => array_map(function ($c) {
         return [
             'tag'   => ($c['program_type'] === 'pp' ? 'Переподготовка' : 'Повышение квалификации') . ' · ' . $c['hours'] . ' ч',
             'title' => $c['title'],
-            'meta'  => $c['hours'] . ' ч · удостоверение/сертификат',
+            'meta'  => $c['hours'] . ' ч · ' . ($c['program_type'] === 'pp' ? 'диплом' : 'удостоверение'),
             'price' => number_format($c['price'], 0, ',', ' ') . ' ₽',
             'url'   => getCourseUrl($c['slug'], $c['id']),
         ];
     }, $topCourses),
-    'konk' => array_map(function ($c) {
+    'konk' => array_map(function ($c) use ($showUnitPrice) {
         return [
             'tag'   => 'Конкурс · ' . htmlspecialchars($c['category_name'] ?? '', ENT_QUOTES, 'UTF-8'),
             'title' => $c['title'],
-            'meta'  => 'от ' . number_format($c['price'], 0, ',', ' ') . ' ₽',
-            'price' => number_format($c['price'], 0, ',', ' ') . ' ₽',
+            'meta'  => 'Индивидуальное участие',
+            'price' => $showUnitPrice ? number_format($c['price'], 0, ',', ' ') . ' ₽' : 'По подписке',
             'url'   => '/konkursy/' . $c['slug'] . '/',
         ];
     }, $topCompetitions),
     'veb' => array_map(function ($w) {
-        $typeLabels = ['upcoming' => 'Вебинар', 'recording' => 'Запись', 'videolecture' => 'Видеолекция'];
+        $format = webinarFormat($w, new DateTimeImmutable());
+        $unavailable = $format['type'] === 'lecture' && !lectureRecordingAvailable($w);
         return [
-            'tag'   => $typeLabels[$w['status']] ?? 'Вебинар',
+            'tag'   => $format['label'],
             'title' => $w['title'],
-            'meta'  => !empty($w['speaker_name']) ? 'Спикер: ' . $w['speaker_name'] : '',
-            'price' => !empty($w['is_free']) ? 'Бесплатно' : (isset($w['price']) ? number_format($w['price'], 0, ',', ' ') . ' ₽' : ''),
+            'meta'  => $unavailable ? 'Ссылка на видео временно недоступна' : (!empty($w['speaker_name']) ? 'Спикер: ' . $w['speaker_name'] : ''),
+            'price' => !empty($w['is_free']) ? ($unavailable ? 'Бесплатная регистрация' : 'Участие бесплатно') : (isset($w['price']) ? number_format($w['price'], 0, ',', ' ') . ' ₽' : ''),
             'free'  => !empty($w['is_free']),
-            'url'   => '/vebinar/' . $w['slug'],
+            'url'   => '/vebinar/' . $w['slug'] . '/',
         ];
     }, $topWebinars),
     'ol' => array_map(function ($o) {
         return [
             'tag'   => 'Олимпиада',
             'title' => $o['title'],
-            'meta'  => '10 вопросов · диплом сразу',
-            'price' => 'Бесплатно',
+            'meta'  => 'Диплом за 1–3 место по желанию',
+            'price' => 'Бесплатный тест',
             'free'  => true,
-            'url'   => '/olimpiady/' . $o['slug'],
+            'url'   => '/olimpiady/' . $o['slug'] . '/',
         ];
     }, $topOlympiads),
     'pub' => array_map(function ($p) {
         return [
             'tag'   => $p['type_name'] ?? 'Публикация',
             'title' => $p['title'],
-            'meta'  => $p['author_name'] . ' · ' . date('d.m.Y', strtotime($p['published_at'])),
+            'meta'  => portalPublicationByline($p) . ' · ' . date('d.m.Y', strtotime($p['published_at'])),
             'price' => 'Читать',
             'url'   => getPublicationUrl($p) ?? '/zhurnal/',
         ];
@@ -185,7 +217,7 @@ include __DIR__ . '/includes/header-redesign.php';
     <div>
       <div class="rd-pill-row reveal-stagger">
         <span class="rd-pill"><span class="dot"></span>Разрешение Сколково № 068</span>
-        <span class="rd-pill indigo">Лицензия № Л035-01212-59</span>
+        <span class="rd-pill indigo">Лицензия № Л035-01212-59/00203856</span>
         <span class="rd-pill">СМИ Эл. №ФС 77-74524</span>
       </div>
       <h1 class="rd-hero-title reveal">Найдите конкурс, курс или вебинар <span class="accent">за пару кликов</span></h1>
@@ -210,7 +242,7 @@ include __DIR__ . '/includes/header-redesign.php';
           <div class="rd-trust-label">программ обучения</div>
         </div>
         <div class="rd-trust-item">
-          <div class="rd-trust-num"><?php echo $publicationCount; ?>+</div>
+          <div class="rd-trust-num"><?php echo $publicationCount; ?></div>
           <div class="rd-trust-label">опубликованных работ</div>
         </div>
       </div>
@@ -235,14 +267,14 @@ include __DIR__ . '/includes/header-redesign.php';
         <div class="rd-eyebrow">Что вы найдёте на портале</div>
         <h2 class="rd-section-title">Пять направлений для развития педагога</h2>
       </div>
-      <p class="rd-section-sub">Выберите формат — и переходите к участию. Все мероприятия с подтверждением: дипломы, сертификаты, удостоверения.</p>
+      <p class="rd-section-sub">Выберите формат, чтобы узнать условия участия и получения документов.</p>
     </div>
     <div class="rd-feat-grid reveal-stagger">
       <a class="rd-feat rd-feat-1 span-6" href="/konkursy/">
         <div class="rd-feat-pat"></div>
         <div class="ic">🏆</div>
         <h3>Всероссийские конкурсы</h3>
-        <p>Для педагогов всех уровней образования. Официальные дипломы для портфолио и аттестации. Участие — от 169 ₽.</p>
+        <p>Для работ педагогов и учеников. <?= $competitionCost ?></p>
         <div class="rd-feat-foot">
           <div class="rd-feat-num"><?php echo $totalCompetitions; ?>+ <small>активных конкурсов</small></div>
           <div class="rd-feat-go">→</div>
@@ -252,7 +284,7 @@ include __DIR__ . '/includes/header-redesign.php';
         <div class="rd-feat-pat"></div>
         <div class="ic">🎓</div>
         <h3>Всероссийские олимпиады</h3>
-        <p>Бесплатное участие для педагогов и учеников. Тест из 10 вопросов — диплом приходит за 30 секунд.</p>
+        <p>Тест и результат бесплатны. Диплом за 1–3 место можно оформить отдельно.</p>
         <div class="rd-feat-foot">
           <div class="rd-feat-num"><?php echo $totalOlympiads; ?>+ <small>олимпиад</small></div>
           <div class="rd-feat-go">→</div>
@@ -262,9 +294,9 @@ include __DIR__ . '/includes/header-redesign.php';
         <div class="rd-feat-pat"></div>
         <div class="ic">🎤</div>
         <h3>Вебинары</h3>
-        <p>Живые трансляции и записи от ведущих экспертов. Сертификаты участника.</p>
+        <p>Выберите тему и формат. Сертификат участника оформляется отдельно.</p>
         <div class="rd-feat-foot">
-          <div class="rd-feat-num"><?php echo $totalWebinars; ?>+ <small>вебинаров</small></div>
+          <div class="rd-feat-num"><?php echo $totalWebinars; ?> <small>вебинаров</small></div>
           <div class="rd-feat-go">→</div>
         </div>
       </a>
@@ -272,9 +304,9 @@ include __DIR__ . '/includes/header-redesign.php';
         <div class="rd-feat-pat"></div>
         <div class="ic">📝</div>
         <h3>Журнал</h3>
-        <p>Публикуйте методические разработки и делитесь опытом. Свидетельство о публикации.</p>
+        <p>Публикация работы бесплатна. Свидетельство оформляется по желанию.</p>
         <div class="rd-feat-foot">
-          <div class="rd-feat-num"><?php echo $publicationCount; ?>+ <small>работ</small></div>
+          <div class="rd-feat-num"><?php echo $publicationCount; ?> <small>работ</small></div>
           <div class="rd-feat-go">→</div>
         </div>
       </a>
@@ -282,7 +314,7 @@ include __DIR__ . '/includes/header-redesign.php';
         <div class="rd-feat-pat"></div>
         <div class="ic">📚</div>
         <h3>Курсы повышения квалификации и переподготовки</h3>
-        <p>Программы КПК и профессиональной переподготовки с удостоверением.</p>
+        <p>После успешного обучения — удостоверение о повышении квалификации или диплом о переподготовке.</p>
         <div class="rd-feat-foot">
           <div class="rd-feat-num"><?php echo $totalCourses; ?>+ <small>программ</small></div>
           <div class="rd-feat-go">→</div>
@@ -298,7 +330,7 @@ include __DIR__ . '/includes/header-redesign.php';
     <div class="reveal" style="background:linear-gradient(135deg,#eef2ff,#f8fafc); border:1px solid #e0e7ff; border-radius:20px; padding:28px 32px; display:flex; flex-wrap:wrap; gap:20px; align-items:center; justify-content:space-between;">
       <div style="max-width:640px;">
         <h2 style="margin:0 0 8px; font-size:24px;">Готовые материалы ФОП<?php if ($totalMaterials >= 50): ?> — <?php echo $totalMaterials; ?>+ разработок<?php endif; ?></h2>
-        <p style="margin:0; color:#475569;">Технологические карты, конспекты уроков, рабочие листы, тесты и презентации под ФГОС 2026 и ФАОП ОВЗ. Скачивайте готовые из каталога — или создайте свой материал через ИИ за 30 секунд.</p>
+        <p style="margin:0; color:#475569;">Выберите материал из каталога или создайте свой с помощью ИИ. Предпросмотр бесплатный. <?= htmlspecialchars(materialAccessTerms($db)['download'], ENT_QUOTES, 'UTF-8') ?></p>
       </div>
       <div style="display:flex; gap:12px; flex-wrap:wrap;">
         <a href="/materialy/katalog/" class="rd-btn rd-btn-primary">Каталог материалов</a>
@@ -315,14 +347,14 @@ include __DIR__ . '/includes/header-redesign.php';
   <div class="rd-wrap">
     <div class="reveal">
       <div class="rd-eyebrow">Почему мы</div>
-      <h2 class="rd-section-title">Почему педагоги выбирают ФГОС.ПРО</h2>
+      <h2 class="rd-section-title">Почему педагоги выбирают «<?= PUBLIC_SITE_NAME ?>»</h2>
     </div>
     <ul class="rd-advantages reveal">
-      <li>✅ Диплом за 2 рабочих дня — или до 5 дней при загрузке</li>
-      <li>✅ Принимается при аттестации во всех регионах РФ</li>
+      <li>✅ Электронные дипломы доступны в личном кабинете</li>
+      <li>✅ Документы для портфолио</li>
       <li>✅ Резидент Сколково и официальное СМИ (проверьте в реестре)</li>
-      <li>✅ Цена от 169 ₽, акция «2+1» — третье участие бесплатно</li>
-      <li>✅ Бессрочное хранение дипломов в личном кабинете</li>
+      <li>✅ <?= $competitionCost ?></li>
+      <li>✅ Можно оформить групповую заявку</li>
     </ul>
   </div>
 </section>
@@ -332,23 +364,23 @@ include __DIR__ . '/includes/header-redesign.php';
   <div class="rd-wrap">
     <div class="reveal">
       <div class="rd-eyebrow">Как это работает</div>
-      <h2 class="rd-section-title">Три шага до диплома</h2>
+      <h2 class="rd-section-title">Как получить диплом конкурса</h2>
     </div>
     <div class="rd-steps reveal-stagger">
       <div class="rd-step">
         <div class="rd-step-n">1</div>
         <h4>Выберите мероприятие</h4>
-        <p>Конкурс, олимпиаду, вебинар или курс. Фильтр по уровню образования и теме.</p>
+        <p>Выберите конкурс по возрасту участника и теме работы.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">2</div>
         <h4>Оформите участие</h4>
-        <p>Регистрация за минуту. Оплата картой через ЮКассу — защищено по PCI DSS.</p>
+        <p>Проверьте данные участника, номинацию и условия оформления.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">3</div>
         <h4>Получите документ</h4>
-        <p>Диплом, сертификат или удостоверение в личный кабинет — храним бессрочно.</p>
+        <p><?= competitionDiplomaAvailabilityText() ?></p>
       </div>
     </div>
   </div>
@@ -384,9 +416,9 @@ window.rdOffersData = <?php $offersData['kursy'] = array_values(array_filter($of
       <div class="rd-trust-head rd-section-head">
         <div>
           <div class="rd-eyebrow">Документы и аккредитации</div>
-          <h2 class="rd-section-title">Все документы в порядке. Можно проверить.</h2>
+          <h2 class="rd-section-title">Документы и реестры</h2>
         </div>
-        <p class="rd-section-sub">Мы — официальное СМИ и резидент Сколково с лицензией на образовательную деятельность. Каждый документ можно проверить по реестру.</p>
+        <p class="rd-section-sub">Здесь собраны сведения о лицензии на образовательную деятельность, регистрации СМИ и статусе резидента Сколково.</p>
       </div>
       <div class="rd-trust-cards reveal-stagger">
         <div class="rd-trust-card">
@@ -421,32 +453,7 @@ window.rdOffersData = <?php $offersData['kursy'] = array_values(array_filter($of
         <h2 class="rd-section-title">Частые вопросы</h2>
         <p class="rd-section-sub">Не нашли ответ? Напишите на <a href="mailto:info@fgos.pro" style="color:var(--indigo-600)">info@fgos.pro</a> или позвоните <a href="tel:+79223044413" style="color:var(--indigo-600)">+7 (922) 304-44-13</a>. Ежедневно 9:00–21:00.</p>
       </div>
-      <div class="rd-faq-list reveal-stagger">
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Вы выдаёте официальные дипломы? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Да, все дипломы выдаются от имени зарегистрированного СМИ (Эл. №ФС 77-74524) и являются официальными документами. Принимаются при аттестации педагогов, для портфолио учителей и учеников.</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Как можно оплатить участие? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Оплата через ЮКассу — банковской картой (Visa, MasterCard, МИР), электронными кошельками или со счёта мобильного. Все платежи защищены по стандарту PCI DSS.</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Сколько стоит участие в конкурсе? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Стоимость зависит от конкурса и номинации. Базовая — от 169 ₽. По акции «2+1»: при оплате двух участий третье — бесплатно.</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Есть ли образовательная лицензия? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Да, № Л035-01212-59/00203856 от 17.12.2021. Портал также является резидентом инновационного центра «Сколково».</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Сколько хранятся дипломы в личном кабинете? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Бессрочно. Скачать диплом снова можно в любой момент.</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Сколько времени займёт получение диплома? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Обработка заявки и выдача диплома — до 2 рабочих дней после оплаты. При большой загрузке срок может увеличиться до 3–5 дней.</div></div>
-        </div>
-      </div>
+      <?php renderFaqList($homeFaq); ?>
     </div>
   </div>
 </section>

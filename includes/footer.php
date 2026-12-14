@@ -6,7 +6,7 @@
                 <div class="footer-column">
                     <h4>О портале</h4>
                     <p><?php
-if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(403); die('CLI only'); } echo SITE_NAME ?? 'Педагогический портал'; ?> - платформа для проведения всероссийских и международных конкурсов для педагогов и школьников.</p>
+if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(403); die('CLI only'); } echo PUBLIC_SITE_NAME; ?> - платформа для проведения всероссийских и международных конкурсов для педагогов и школьников.</p>
                 </div>
 
                 <div class="footer-column">
@@ -61,6 +61,7 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
                     <h4>Помощь</h4><p><a href="/dou/">Дошкольное образование</a> · <a href="/nachalnaya-shkola/">Начальная школа</a> · <a href="/spo/">СПО</a> · <a href="/dopolnitelnoe-obrazovanie/">Дополнительное образование</a></p>
                     <p>
                         <a href="/svedeniya/">Сведения об организации</a><br>
+                        <a href="/redakciya/">Редакция блога</a><br>
                         <a href="/pages/contacts.php">Контакты</a><br>
                         <a href="/polzovatelskoe-soglashenie/">Пользовательское соглашение</a><br>
                         <a href="/politika-konfidencialnosti/">Политика конфиденциальности</a><br>
@@ -103,7 +104,7 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
             </div>
 
             <div class="footer-bottom">
-                &copy; <?php echo date('Y'); ?> <?php echo SITE_NAME ?? 'Педагогический портал'; ?>. Все права защищены.
+                &copy; <?php echo date('Y'); ?> <?php echo PUBLIC_SITE_NAME; ?>. Все права защищены.
             </div>
         </div>
     </footer>

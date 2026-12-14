@@ -4,8 +4,8 @@
   <div class="rd-wrap rd-foot-grid">
     <div class="rd-foot-about">
       <a class="rd-logo rd-logo-foot" href="/" style="display:inline-flex;margin-bottom:16px;" aria-label="<?php
-if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(403); die('CLI only'); } echo htmlspecialchars(SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
-        <img src="/assets/images/logo.svg" alt="Педагогический портал">
+if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(403); die('CLI only'); } echo htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
+        <img src="/assets/images/logo.svg" alt="<?= PUBLIC_SITE_NAME ?>">
       </a>
       <p>Педагогический портал — платформа для проведения всероссийских и международных конкурсов для педагогов и школьников.</p>
       <p style="margin-top:16px;color:#c2cdff;">+7 (922) 304-44-13<br>info@fgos.pro<br>Ежедневно 9:00–21:00</p>
@@ -39,8 +39,9 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
       <h5>Публикации</h5>
       <a href="/zhurnal/">Журнал публикаций</a>
       <a href="/publikaciya-dlya-pedagogov/">Опубликовать материал</a><a href="/generator-statej/">Генератор статей</a>
-      <a href="/publikaciya-dlya-pedagogov/#pravila">Получить сертификат</a>
+      <a href="/publikaciya-dlya-pedagogov/#pravila">Свидетельство о публикации</a>
       <a href="/blog/">Блог</a>
+      <a href="/redakciya/">Редакция блога</a>
       <a href="/novosti/">Новости</a>
       <h5 style="margin-top:24px;">Курсы</h5>
       <a href="/kursy/povyshenie-kvalifikatsii/">Повышение квалификации</a>
@@ -67,7 +68,7 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
       121205, Россия, г. Москва, вн.тер.г. Муниципальный округ Можайский,<br>
       тер. Инновационного центра Сколково, б-р Большой, д. 42, стр. 1 · Лицензия № Л035-01212-59/00203856 от 17.12.2021 г.
     </div>
-    <div>© <?php echo date('Y'); ?> ФГОС.про. Все права защищены.</div>
+    <div>© <?php echo date('Y'); ?> <?= PUBLIC_SITE_NAME ?>. Все права защищены.</div>
   </div>
 </footer>
 

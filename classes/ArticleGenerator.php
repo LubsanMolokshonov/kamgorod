@@ -336,7 +336,7 @@ PROMPT;
                 'author_name' => $session['author_name'],
                 'organization' => $session['organization'],
                 'position' => $session['position'] ?? '',
-                'price' => 499.00,
+                'price' => (float)PUBLICATION_CERTIFICATE_PRICE,
             ]);
 
             // Обновить сессию

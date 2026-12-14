@@ -55,11 +55,11 @@ $quizPassed = $quizResult && $quizResult['passed'];
 // Load certificate data
 $certObj = new WebinarCertificate($db);
 $existingCert = $certObj->getByRegistrationId($registrationId);
-$certificatePrice = $webinar['certificate_price'] ?? 169;
+require_once __DIR__ . '/../includes/document-terms.php';
+$certificateOffer = currentDocumentOffer($db, (float)($webinar['certificate_price'] ?? 200));
 $certificateHours = $webinar['certificate_hours'] ?? 2;
 
-// Video URL
-$videoUrl = $webinar['video_url'] ?: 'https://clck.ru/3RmQ2D';
+require_once __DIR__ . '/../includes/lecture-recording.php';
 
 // Page meta
 $pageTitle = 'Видеолекция: ' . $webinar['title'] . ' | ' . SITE_NAME;
@@ -97,11 +97,14 @@ include __DIR__ . '/../includes/header.php';
                 <span class="step-number <?php echo $quizPassed ? 'step-done' : ''; ?>">1</span>
                 <h2>Посмотрите запись вебинара</h2>
             </div>
-            <p>Просмотрите запись вебинара перед прохождением теста.</p>
-            <a href="<?php echo htmlspecialchars($videoUrl); ?>" target="_blank" rel="noopener" class="btn-watch-recording">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                Смотреть запись вебинара
-            </a>
+            <?php if (lectureRecordingAvailable($webinar)): ?>
+                <p>Просмотрите запись вебинара перед прохождением теста.</p>
+                <a href="<?= htmlspecialchars(trim($webinar['video_url']), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener" class="btn-watch-recording">
+                    Смотреть запись вебинара
+                </a>
+            <?php else: ?>
+                <p>Ссылка на запись временно недоступна. Напишите на <a href="mailto:info@fgos.pro">info@fgos.pro</a> и укажите название видеолекции.</p>
+            <?php endif; ?>
             <?php if (!empty($webinar['materials_url'])): ?>
                 <a href="<?php echo htmlspecialchars($webinar['materials_url']); ?>" target="_blank" rel="noopener" class="btn-download-materials">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -192,7 +195,7 @@ include __DIR__ . '/../includes/header.php';
             <?php else: ?>
                 <p>Вы успешно прошли тест! Теперь можете оформить именной сертификат участника вебинара на <?php echo $certificateHours; ?> ч.</p>
                 <a href="/pages/webinar-certificate.php?registration_id=<?php echo $registrationId; ?>" class="btn-certificate-order">
-                    Оформить сертификат (<?php echo number_format($certificatePrice, 0, ',', ' '); ?> ₽)
+                    Оформить сертификат (<?php echo htmlspecialchars($certificateOffer, ENT_QUOTES, 'UTF-8'); ?>)
                 </a>
             <?php endif; ?>
         </div>

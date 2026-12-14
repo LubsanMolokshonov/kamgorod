@@ -21,7 +21,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
 <?php
-function sitemapUrl($loc, $priority = '0.5', $changefreq = 'monthly', $lastmod = null) {
+function sitemapUrl($loc, $priority = '0.5', $changefreq = 'monthly', $lastmod = null, ?string $publishedAt = null) {
     global $db;
     static $seen = [], $contentDates = null;
     if ($contentDates === null) {
@@ -50,12 +50,9 @@ function sitemapUrl($loc, $priority = '0.5', $changefreq = 'monthly', $lastmod =
     echo "    <url>\n";
     echo "        <loc>" . htmlspecialchars($loc) . "</loc>\n";
     // Технический updated_at не доказывает содержательное изменение.
-    $lastmod = $contentDates[$path] ?? null;
+    $lastmod = seoEditorialDate($contentDates[$path] ?? null, $publishedAt);
     if ($lastmod) {
-        $ts = is_numeric($lastmod) ? (int)$lastmod : strtotime($lastmod);
-        if ($ts > 0) {
-            echo "        <lastmod>" . date('Y-m-d', $ts) . "</lastmod>\n";
-        }
+        echo "        <lastmod>" . $lastmod . "</lastmod>\n";
     }
     echo "        <changefreq>{$changefreq}</changefreq>\n";
     echo "        <priority>{$priority}</priority>\n";
@@ -88,11 +85,12 @@ foreach (seoCatalogArchive()['journal_empty'] as $archivePath => $unused) {
         sitemapUrl($baseUrl . $archivePath, '0.6', 'weekly');
     }
 }
-$primaryPublication = $db->prepare("SELECT 1 FROM publications WHERE id = ? AND slug = ? AND status = 'published'");
+$primaryPublication = $db->prepare("SELECT published_at FROM publications WHERE id = ? AND slug = ? AND status = 'published'");
 foreach (publicationSeoRegistry()['pages'] as $archivePath => $rule) {
     if (($rule['action'] ?? '') !== 'PRIMARY') continue;
     $primaryPublication->execute([$rule['id'], basename($archivePath)]);
-    if ($primaryPublication->fetchColumn()) sitemapUrl($baseUrl . $archivePath, '0.7', 'monthly');
+    $primaryDate = $primaryPublication->fetchColumn();
+    if ($primaryDate !== false) sitemapUrl($baseUrl . $archivePath, '0.7', 'monthly', null, $primaryDate ?? '');
 }
 
 // Префетч MAX(updated_at) по основным таблицам — для каталогов и главной
@@ -193,6 +191,7 @@ foreach ($svedMap as $urlPath => $file) {
 }
 
 // Служебные страницы
+sitemapUrl($baseUrl . '/redakciya/', '0.6', 'monthly');
 sitemapUrl($baseUrl . '/o-portale/', '0.6', 'monthly', fileLastmod($rootDir . '/pages/about.php'));
 sitemapUrl($baseUrl . '/polzovatelskoe-soglashenie/', '0.3', 'yearly', fileLastmod($rootDir . '/pages/terms.php'));
 sitemapUrl($baseUrl . '/politika-konfidencialnosti/', '0.3', 'yearly', fileLastmod($rootDir . '/pages/privacy.php'));
@@ -350,15 +349,15 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 // 6. ПУБЛИКАЦИИ
 // ========================================
 
-$stmt = $db->query("SELECT slug, updated_at FROM publications WHERE status = 'published' AND (redirect_to_slug IS NULL OR redirect_to_slug = '') AND source IN ('upload', 'generator') AND noindex = 0 AND indexable_at IS NOT NULL AND indexable_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR) ORDER BY published_at DESC");
+$stmt = $db->query("SELECT slug, published_at FROM publications WHERE status = 'published' AND (redirect_to_slug IS NULL OR redirect_to_slug = '') AND source IN ('upload', 'generator') AND noindex = 0 AND indexable_at IS NOT NULL AND indexable_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR) ORDER BY published_at DESC");
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-    sitemapUrl($baseUrl . '/publikaciya/' . $row['slug'] . '/', '0.7', 'monthly', $row['updated_at']);
+    sitemapUrl($baseUrl . '/publikaciya/' . $row['slug'] . '/', '0.7', 'monthly', null, $row['published_at'] ?? '');
 }
 
 // Статьи блога — отдельный префикс /blog/, не /publikaciya/
-$stmt = $db->query("SELECT slug, updated_at FROM publications WHERE status = 'published' AND (redirect_to_slug IS NULL OR redirect_to_slug = '') AND source = 'blog' AND noindex = 0 AND indexable_at IS NOT NULL AND indexable_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR) ORDER BY published_at DESC");
+$stmt = $db->query("SELECT slug, published_at FROM publications WHERE status = 'published' AND (redirect_to_slug IS NULL OR redirect_to_slug = '') AND source = 'blog' AND noindex = 0 AND indexable_at IS NOT NULL AND indexable_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR) ORDER BY published_at DESC");
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-    sitemapUrl($baseUrl . '/blog/' . $row['slug'] . '/', '0.7', 'weekly', $row['updated_at']);
+    sitemapUrl($baseUrl . '/blog/' . $row['slug'] . '/', '0.7', 'weekly', null, $row['published_at'] ?? '');
 }
 
 // У новостей есть собственная дата содержательной правки с точностью до секунды.
@@ -434,9 +433,9 @@ try {
 sitemapUrl($baseUrl . '/material-adapter/', '0.6', 'monthly', fileLastmod($rootDir . '/pages/material-adapter.php'));
 
 // Детальные страницы материалов
-$stmt = $db->query("SELECT slug, updated_at FROM materials WHERE status = 'published' ORDER BY published_at DESC");
+$stmt = $db->query("SELECT slug, published_at FROM materials WHERE status = 'published' ORDER BY published_at DESC");
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-    sitemapUrl($baseUrl . '/material/' . $row['slug'] . '/', '0.7', 'monthly', $row['updated_at']);
+    sitemapUrl($baseUrl . '/material/' . $row['slug'] . '/', '0.7', 'monthly', null, $row['published_at'] ?? '');
 }
 ?>
 </urlset>

@@ -5,6 +5,7 @@
  */
 
 session_start();
+require_once __DIR__ . '/../includes/seo-editorial.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/Publication.php';
@@ -52,18 +53,18 @@ if ($currentTag) {
     $tagName = $currentTag['name'];
     $h1Plain = 'Статьи по теме «' . $tagName . '»';
     $h1Html = 'Статьи по теме <span class="accent">«' . htmlspecialchars($tagName, ENT_QUOTES, 'UTF-8') . '»</span>';
-    $pageTitle = $tagName . ' — блог ' . SITE_NAME;
+    $pageTitle = $tagName . ' — блог ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Статьи редакции по теме «' . $tagName . '».';
 } elseif ($currentType) {
     $typeName = $currentType['name'];
     $h1Plain = $typeName . ' в блоге';
     $h1Html = htmlspecialchars($typeName, ENT_QUOTES, 'UTF-8') . ' <span class="accent">в блоге</span>';
-    $pageTitle = $typeName . ' — блог ' . SITE_NAME;
+    $pageTitle = $typeName . ' — блог ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Материалы редакции: ' . mb_strtolower($typeName) . '.';
 } else {
     $h1Plain = 'Блог';
     $h1Html = 'Блог';
-    $pageTitle = 'Блог — статьи для педагогов | ' . SITE_NAME;
+    $pageTitle = 'Блог — статьи для педагогов | ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Редакционные статьи и материалы для педагогов: методика, тренды образования, разборы полезных практик.';
 }
 
@@ -92,7 +93,7 @@ $jsonLd = [
     '@id' => $canonicalUrl . '#collection',
     'isPartOf' => [
         '@type' => 'WebSite',
-        'name' => SITE_NAME,
+        'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL
     ]
 ];
@@ -102,13 +103,8 @@ $jsonLd['mainEntity'] = ['@type' => 'ItemList', 'itemListElement' => array_map(
     $publications, array_keys($publications)
 )];
 $jsonLdArray = [$jsonLd, ['@context' => 'https://schema.org', '@type' => 'Blog',
-    '@id' => SITE_URL . '/blog/#blog', 'url' => SITE_URL . '/blog/', 'name' => 'Блог', 'inLanguage' => 'ru-RU']];
+    '@id' => SITE_URL . '/blog/#blog', 'url' => SITE_URL . '/blog/', 'name' => 'Блог', 'inLanguage' => 'ru-RU', 'author' => seoBlogAuthor()]];
 
-$russianMonths = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-function bl_format_date($iso, $months) {
-    $date = new DateTime($iso);
-    return $date->format('d') . ' ' . $months[$date->format('n') - 1] . ' ' . $date->format('Y');
-}
 function bl_posts_word($n) {
     $lastDigit = $n % 10;
     $lastTwo = $n % 100;
@@ -121,12 +117,6 @@ function bl_posts_word($n) {
 include __DIR__ . '/../includes/header-redesign.php';
 ?>
 
-<section class="rd-section" style="padding:32px 0 24px;">
-  <div class="rd-wrap">
-
-  </div>
-</section>
-
 <?php if ($showLanding): ?>
 <section class="rd-section" style="padding-top:0;">
   <div class="rd-wrap">
@@ -135,7 +125,7 @@ include __DIR__ . '/../includes/header-redesign.php';
         <div class="rd-eyebrow">Блог</div>
         <h1 class="rd-section-title">Статьи для педагогов</h1>
       </div>
-      <p class="rd-section-sub">Методика, разборы практик и материалы от редакции <?php echo htmlspecialchars(SITE_NAME); ?>.</p>
+      <p class="rd-section-sub">Методика, примеры уроков и практические материалы от <a href="/redakciya/">редакции ФГОС-практикума</a>.</p>
     </div>
   </div>
 </section>
@@ -235,7 +225,9 @@ include __DIR__ . '/../includes/header-redesign.php';
                 </div>
                 <?php endif; ?>
                 <div class="pub-meta-line">
-                  <span><?php echo bl_format_date($pub['published_at'], $russianMonths); ?></span>
+                  <?php if ($published = seoPublicationTime($pub['published_at'])): ?>
+                    <time datetime="<?= $published ?>"><?= seoReadableDate($published) ?></time>
+                  <?php endif; ?>
                   <span class="meta-views">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                     <?php echo number_format($pub['views_count']); ?>

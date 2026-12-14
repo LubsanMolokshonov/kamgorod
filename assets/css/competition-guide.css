@@ -1,0 +1,28 @@
+#competition-guide {
+    scroll-margin-top: 90px;
+    color: var(--ink-700, #334155);
+    font-size: 16px;
+    line-height: 1.55;
+}
+#competition-guide .rd-wrap { max-width: 900px; }
+#competition-guide h3 { margin: 24px 0 12px; }
+#competition-guide p, #competition-guide ul { margin: 16px 0; }
+#competition-guide ul { padding-inline-start: 1.25em; }
+#competition-guide li + li { margin-top: 12px; }
+#competition-guide a { color: var(--indigo-700, #4338ca); text-decoration: underline; }
+#competition-guide table {
+    width: 100%;
+    margin-top: 24px;
+    border-collapse: collapse;
+    text-align: left;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+#competition-guide th, #competition-guide td {
+    border: 1px solid var(--ink-200, #e2e8f0);
+    padding: clamp(8px, 2vw, 16px);
+    vertical-align: top;
+    text-align: left;
+}
+#competition-guide thead { background: var(--indigo-50, #eef2ff); color: var(--indigo-800, #3730a3); }

@@ -4,11 +4,13 @@
  */
 
 session_start();
+require_once __DIR__ . '/../includes/seo-editorial.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/Material.php';
 require_once __DIR__ . '/../classes/UserTokens.php';
 require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/material-terms.php';
 require_once __DIR__ . '/../includes/course-card.php';
 
 $materialObj = new Material($db);
@@ -42,7 +44,7 @@ $additionalJS = ['/assets/js/course-card.js?v=' . filemtime(__DIR__ . '/../asset
 
 if (!$material || (!$isPublished && !$isAuthor && !$isAdmin && !$isOwnerAnon)) {
     http_response_code(404);
-    $pageTitle = 'Материал не найден — ' . SITE_NAME;
+    $pageTitle = 'Материал не найден — ' . PUBLIC_SITE_NAME;
     $noindex = true;
     include __DIR__ . '/../includes/header-redesign.php';
     echo '<div class="rd-wrap" style="padding:80px 20px; text-align:center;">'
@@ -57,6 +59,8 @@ if ($isPublished) {
     $materialObj->incrementViews((int)$material['id']);
 }
 
+$materialTerms = materialAccessTerms($db);
+$unlimited = $materialTerms['unlimited'];
 $tags = $materialObj->getTags((int)$material['id']);
 
 // Похожие материалы (перелинковка): тот же тип в приоритете, добор свежими
@@ -79,7 +83,7 @@ if ($materialHtml !== '' && !$isLocked && $inlineCard) {
     $materialHtml = ccInjectAfterMiddleHeading($materialHtml, renderCourseCard($inlineCard, 'inline'));
 }
 
-$pageTitle       = ($material['meta_title'] ?: $material['title']) . ' | ' . SITE_NAME;
+$pageTitle       = ($material['meta_title'] ?: $material['title']) . ' | ' . PUBLIC_SITE_NAME;
 $pageDescription = $material['meta_description'] ?: mb_substr(strip_tags($material['description'] ?? ''), 0, 200);
 $canonicalUrl    = SITE_URL . '/material/' . rawurlencode($material['slug']) . '/';
 
@@ -138,9 +142,7 @@ $schema = [
     'url' => $canonicalUrl,
     'inLanguage' => 'ru',
     'learningResourceType' => $material['type_name'] ?? 'Учебный материал',
-    'isAccessibleForFree' => ((int)$material['token_cost'] === 0),
-    'datePublished' => date('c', strtotime($material['published_at'] ?: $material['created_at'])),
-    'dateModified' => date('c', strtotime($material['updated_at'] ?? $material['created_at'])),
+    'isAccessibleForFree' => !$isLocked && (int)$material['token_cost'] === 0,
     'audience' => [
         '@type' => 'EducationalAudience',
         'educationalRole' => 'teacher',
@@ -152,7 +154,7 @@ $schema = [
     ],
     'publisher' => [
         '@type' => 'Organization',
-        'name' => defined('SITE_NAME') ? SITE_NAME : 'fgos.pro',
+        'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL,
     ],
 ];
@@ -185,14 +187,13 @@ $additionalCSS[] = '/assets/css/reviews.css?v=' . filemtime(__DIR__ . '/../asset
 $additionalJS = $additionalJS ?? [];
 $additionalJS[] = '/assets/js/reviews.js?v=' . filemtime(__DIR__ . '/../assets/js/reviews.js');
 
-require_once __DIR__ . '/../includes/seo-editorial.php';
-$schema = seoEditorialSchema($schema,seoEditorial(seoPageData($db)));
-$schemaJson = json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_HEX_TAG);
-
+$pageEditorial = $isPublished ? seoEditorial(seoPageData($db), $material) : [];
+$articlePublishedTime = $isPublished ? seoPublicationTime($material['published_at']) : null;
+$articleModifiedTime = $pageEditorial['content_updated_at'] ?? null;
+if ($articlePublishedTime) $schema['datePublished'] = $articlePublishedTime;
+$jsonLd = $schema;
 include __DIR__ . '/../includes/header-redesign.php';
 ?>
-
-<script type="application/ld+json"><?= $schemaJson ?></script>
 
 <section class="mat-page">
   <div class="rd-wrap mat-detail">
@@ -213,7 +214,10 @@ include __DIR__ . '/../includes/header-redesign.php';
     <?php endif; ?>
 
     <h1><?= htmlspecialchars(seoHeading($material['title']), ENT_QUOTES, 'UTF-8') ?></h1>
-        <?= renderSeoEditorial($seoPage ?? []) ?>
+    <?php if ($articlePublishedTime): ?>
+      <p>Опубликовано <time datetime="<?= $articlePublishedTime ?>"><?= seoReadableDate($articlePublishedTime) ?></time></p>
+    <?php endif; ?>
+    <?= renderSeoEditorial($seoPage ?? [], $pageEditorial) ?>
 
     <?php if (!empty($programs)): ?>
       <div class="mat-detail-tags">
@@ -254,12 +258,17 @@ include __DIR__ . '/../includes/header-redesign.php';
         <h3 style="margin:0 0 8px;">Материал готов 🎉</h3>
         <p style="margin:0 0 16px; color:#475569;">Скачайте полную версию (<?= htmlspecialchars($dlFormatLabel, ENT_QUOTES, 'UTF-8') ?>) — готово к печати и редактированию.</p>
         <button type="button" id="unlock-btn" class="rd-btn rd-btn-primary" data-material="<?= (int)$material['id'] ?>">
-          Скачать за <?= $unlockCost ?> токенов
+          <?= $unlimited || $unlockCost === 0 ? 'Скачать' : 'Скачать за ' . $unlockCost . ' токенов' ?>
         </button>
-        <?php if ($currentUserId): ?>
-          <p style="margin:12px 0 0; font-size:14px; color:#64748b;">Ваш баланс: <strong><?= number_format((int)$balance, 0, '', ' ') ?></strong> токенов<?php if ((int)$balance < $unlockCost): ?> · <a href="/material-balance/">пополнить</a><?php endif; ?></p>
+        <?php if ($unlimited): ?>
+          <p>Ваш безлимитный доступ позволяет скачать файл без списания токенов.</p>
+        <?php elseif ($currentUserId): ?>
+          <p style="margin:12px 0 0; font-size:14px; color:#64748b;">Ваш баланс: <strong><?= number_format((int)$balance, 0, '', ' ') ?></strong> токенов<?php if ((int)$balance < $unlockCost): ?> · <a href="/material-balance/"><?= $materialTerms['balanceAction'] ?></a><?php endif; ?></p>
         <?php else: ?>
-          <p style="margin:12px 0 0; font-size:14px; color:#64748b;">Первый материал бесплатно — дарим <?= $bonus ?> токенов при регистрации.</p>
+          <p style="margin:12px 0 0; font-size:14px; color:#64748b;">При регистрации начислим <?= $bonus ?> токенов.</p>
+        <?php endif; ?>
+        <?php if (!$unlimited && $materialTerms['subscriptionOnly']): ?>
+          <p>Пополнение доступно <a href="/podpiska/">по подписке</a>.</p>
         <?php endif; ?>
         <div id="unlock-error" class="mat-error" style="display:none; margin-top:12px;"></div>
       </div>
@@ -268,7 +277,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div id="reg-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:1000; align-items:center; justify-content:center; padding:20px;">
         <div style="background:#fff; border-radius:16px; max-width:420px; width:100%; padding:28px; box-shadow:0 20px 60px rgba(0,0,0,.25);">
           <h3 style="margin:0 0 6px;">Куда сохранить материал?</h3>
-          <p style="margin:0 0 18px; color:#64748b; font-size:14px;">Первый материал бесплатно. Дарим <?= $bonus ?> токенов на старт.</p>
+          <p style="margin:0 0 18px; color:#64748b; font-size:14px;">При регистрации начислим <?= $bonus ?> токенов.</p>
           <div class="mat-field"><label>Email <span class="req">*</span></label><input type="email" id="reg-email" placeholder="example@mail.ru" required></div>
           <div class="mat-field"><label>ФИО <span class="req">*</span></label><input type="text" id="reg-name" placeholder="Иванов Иван Иванович" required></div>
           <label class="checkbox-label" style="display:flex; gap:8px; align-items:flex-start; font-size:13px; margin:10px 0 16px;">
@@ -313,7 +322,7 @@ include __DIR__ . '/../includes/header-redesign.php';
                       if (d && d.code === 'unauthorized') { modal.style.display = 'flex'; return; }
                       var msg = (d && d.error) ? d.error : 'Не удалось разблокировать';
                       if (d && d.code === 'not_enough_tokens' && d.buy_url) {
-                          msg += ' <a href="' + d.buy_url + '">Пополнить →</a>';
+                          msg += ' <a href="' + d.buy_url + '"><?= $materialTerms['balanceAction'] ?> →</a>';
                       }
                       showErr(unlockError, msg);
                   })
@@ -354,8 +363,8 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div class="mat-download">
         <div class="dl-count">↓ <?= (int)$material['downloads_count'] ?> скачиваний</div>
         <div class="dl-cost">
-          <?php if ((int)$material['token_cost'] > 0): ?>
-            Скачивание: <strong><?= (int)$material['token_cost'] ?> токенов</strong>
+          <?php if ((int)$material['token_cost'] > 0 && !$isAuthor && !$unlimited): ?>
+            Первое скачивание — <strong><?= (int)$material['token_cost'] ?> токенов</strong>
           <?php else: ?>
             <strong>Скачать бесплатно</strong>
           <?php endif; ?>
@@ -373,7 +382,7 @@ include __DIR__ . '/../includes/header-redesign.php';
     <?php if (!empty($material['type_slug'])): ?>
       <div class="mat-similar">
         <h3>Нужен похожий материал под ваш класс?</h3>
-        <p>Сгенерируйте свой за 30 секунд через ИИ.</p>
+        <p>Создайте свой материал с бесплатным предпросмотром. <?= $materialTerms['download'] ?></p>
         <a href="/material-generator/<?= htmlspecialchars($material['type_slug'], ENT_QUOTES, 'UTF-8') ?>/" class="rd-btn rd-btn-primary">Сгенерировать похожий →</a>
       </div>
     <?php endif; ?>
@@ -403,7 +412,7 @@ include __DIR__ . '/../includes/header-redesign.php';
               <?php endif; ?>
               <div class="mat-card-foot">
                 <span>↓ <?= (int)$rm['downloads_count'] ?></span>
-                <span><?= (int)$rm['token_cost'] > 0 ? (int)$rm['token_cost'] . ' токенов' : 'Бесплатно' ?></span>
+                <span><?= materialCostLabel((int)$rm['token_cost'], $unlimited) ?></span>
               </div>
             </a>
           <?php endforeach; ?>

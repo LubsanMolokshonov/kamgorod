@@ -120,8 +120,12 @@ function catalogPolicy(PDO $pdo, string $section, array $options, ?int $total = 
             && !empty($override['meta_title']) && !empty($override['intro_text'])
             && competitionClassificationReady($pdo, $options);
     }
-    if ($page === 1 && seoCatalogArchiveLanding($base)) {
-        $hasLanding = true;
+    $archive = $page === 1 ? seoCatalogArchiveLanding($base) : [];
+    if ($archive) {
+        // У четырёх тематик есть собственный редакционный текст. В новом каталоге
+        // даже для них ожидаем полной классификации исторических карточек.
+        $hasLanding = empty($archive['guide']) || !CatalogListing::usesCompetitionFacts()
+            || competitionClassificationReady($pdo, $options);
     }
     return catalogIndexPolicy($section, $options, $total, $hasLanding, $page);
 }

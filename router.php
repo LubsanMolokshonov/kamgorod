@@ -106,6 +106,7 @@ $routes = [
     ["#^vebinar/([a-z0-9-]+)/?$#", 'pages/webinar.php', ['slug']],
 
     // ---- ЖУРНАЛ / ПУБЛИКАЦИИ ----
+    ["#^publikaciya-dlya-pedagogov/(?:metodicheskaya-razrabotka/)?$#", 'pages/seo-landing.php', []],
     ["#^zhurnal/(methodology|article|research|program|presentation|masterclass|project|experience)/?$#", 'pages/journal.php', ['type']],
     ["#^zhurnal/($auds)/([a-z0-9-]+)/([a-z0-9-]+)/?$#", 'pages/journal.php', ['ac', 'at', 'as']],
     ["#^zhurnal/($auds)/([a-z0-9-]+)/?$#", 'pages/journal.php', ['ac', 'at']],
@@ -182,6 +183,7 @@ $routes = [
 
     // ---- СЛУЖЕБНЫЕ СТРАНИЦЫ ----
     ["#^o-portale/?$#", 'pages/about.php', []],
+    ["#^redakciya/?$#", 'pages/editorial.php', []],
     ["#^polzovatelskoe-soglashenie/?$#", 'pages/terms.php', []],
     ["#^politika-konfidencialnosti/?$#", 'pages/privacy.php', []],
     ["#^oferta-kursy/?$#", 'pages/oferta-courses.php', []],

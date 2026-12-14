@@ -15,6 +15,7 @@ require_once __DIR__ . '/../classes/MaterialType.php';
 require_once __DIR__ . '/../classes/TokenPackage.php';
 require_once __DIR__ . '/../classes/UserTokens.php';
 require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/material-terms.php';
 require_once __DIR__ . '/../includes/material-tracking.php';
 
 // Логируем визит и захватываем UTM/funnel_session_id (точка входа воронки материалов)
@@ -22,16 +23,17 @@ trackMaterialVisit($db, '/materialy/');
 
 $materialObj = new Material($db);
 $typeObj     = new MaterialType($db);
-$packageObj  = new TokenPackage($db);
+$materialTerms = materialAccessTerms($db);
+$unlimited = $materialTerms['unlimited'];
 
 $types        = $typeObj->getWithCounts();
-$packages     = $packageObj->getActive();
+$packages     = !$unlimited && !$materialTerms['subscriptionOnly'] ? (new TokenPackage($db))->getActive() : [];
 $latest       = $materialObj->getPublished(8, 0, ['sort' => 'date']);
 $totalCount   = $materialObj->countPublished([]);
 
 $userId  = $_SESSION['user_id'] ?? null;
 $balance = null;
-if ($userId) {
+if ($userId && !$unlimited) {
     $tokens  = new UserTokens($db);
     $balance = $tokens->getBalance((int)$userId);
 }
@@ -48,8 +50,8 @@ $typeEmoji = [
     'ktp-fragment'    => '📅',
 ];
 
-$pageTitle = 'Материалы ФОП через ИИ — создавайте и адаптируйте уроки за 30 секунд | ' . SITE_NAME;
-$pageDescription = 'Генерируйте техкарты, конспекты, рабочие листы, тесты, презентации и классные часы под ФОП и ФАОП ОВЗ. Адаптируйте свои материалы под класс через ИИ. Первый материал бесплатно.';
+$pageTitle = 'Материалы ФОП через ИИ — создание и адаптация материалов к урокам | ' . PUBLIC_SITE_NAME;
+$pageDescription = 'Генерируйте техкарты, конспекты, рабочие листы, тесты, презентации и классные часы под ФОП и ФАОП ОВЗ. Адаптируйте свои материалы под класс через ИИ. Предпросмотр бесплатный. ' . $materialTerms['download'];
 $canonicalUrl = SITE_URL . '/materialy/';
 $rdActivePage = 'materialy';
 $additionalCSS = ['/assets/css/materials.css?v=' . filemtime(__DIR__ . '/../assets/css/materials.css')];
@@ -60,21 +62,25 @@ $schema = [
     'name'     => 'ИИ-генератор и адаптер материалов ФОП',
     'description' => $pageDescription,
     'url'      => $canonicalUrl,
-    'provider' => ['@type' => 'Organization', 'name' => SITE_NAME, 'url' => SITE_URL],
+    'provider' => ['@type' => 'Organization', 'name' => PUBLIC_SITE_NAME, 'url' => SITE_URL],
     'areaServed' => 'RU',
     'audience'   => ['@type' => 'EducationalAudience', 'educationalRole' => 'teacher'],
 ];
 
-// FAQPage — тексты зеркалят видимый FAQ-блок внизу страницы
 require_once __DIR__ . '/../includes/faq-helper.php';
+require_once __DIR__ . '/../classes/MaterialAdapter.php';
 $signupBonus = UserTokens::signupBonus();
+$adaptTerms = materialAdaptationTerms(MaterialAdapter::tokenCost(), $unlimited);
+$downloadTerms = 'Предпросмотр бесплатный. ' . $materialTerms['download'];
+if (!$unlimited) {
+    $downloadTerms .= ' Стоимость зависит от типа материала и указана в форме. При регистрации начисляется ' . $signupBonus . ' токенов.';
+}
 $faqItems = [
-    ['q' => 'Что такое токены и сколько их нужно?', 'a' => 'Токены — внутренняя валюта генератора. Один материал стоит 10–25 токенов в зависимости от типа. При регистрации дарим ' . $signupBonus . ' токенов — этого хватает на первый материал бесплатно. Дальше баланс пополняется пакетами.'],
-    ['q' => 'Материалы соответствуют ФОП и ФГОС 2026?', 'a' => 'Да. Промпты выстроены под требования ФОП, ФАОП ОВЗ и ФГОС 2026: корректная структура, цели, УУД и этапы. Перед использованием материал всегда стоит проверить — это черновик, который вы доводите под себя.'],
-    ['q' => 'В каком формате я получу материал?', 'a' => 'Техкарты, конспекты, тесты, классные часы и КТП — в DOCX, рабочие листы — в PDF, презентации — в PPTX. Все файлы готовы к печати и редактированию.'],
-    ['q' => 'Чем адаптация отличается от генерации?', 'a' => 'Генерация создаёт материал с нуля по вашим параметрам. Адаптация берёт ваш готовый текст (чужой конспект, программу, техкарту) и переписывает его под нужные требования — например, упрощает под ОВЗ или переводит на другой класс.'],
-    ['q' => 'Сколько времени занимает генерация?', 'a' => 'Обычно 20–40 секунд. Адаптация готового материала — 15–30 секунд. Файл сразу появляется в вашем кабинете.'],
-    ['q' => 'Токены сгорают?', 'a' => 'Нет, купленные токены не имеют срока действия. Если генерация завершилась ошибкой, токены автоматически возвращаются на баланс.'],
+    ['q' => 'Сколько стоит скачивание файла?', 'a' => $downloadTerms],
+    ['q' => 'Как проверить соответствие программе?', 'a' => 'Укажите класс и программу в задании. Сверьте предложенные цели, содержание и планируемые результаты с вашей рабочей программой. Проверьте задания и ответы перед уроком.'],
+    ['q' => 'В каком формате я получу материал?', 'a' => 'Формат зависит от типа материала. Например, для рабочего листа это PDF, для конспекта — DOCX, для презентации — PPTX. Формат указан на карточке.'],
+    ['q' => 'Чем адаптация отличается от генерации?', 'a' => 'Генератор создаёт черновик по заданной теме. Адаптер перерабатывает ваш текст по инструкции. ' . $adaptTerms . ' Результат можно скопировать со страницы.'],
+    ['q' => 'Сколько времени занимает подготовка?', 'a' => 'Срок зависит от объёма задания и загрузки сервиса. Статус генерации появится на странице. Дождитесь предпросмотра и проверьте результат перед скачиванием.'],
 ];
 
 require_once __DIR__ . '/../includes/breadcrumb-jsonld-helper.php';
@@ -96,16 +102,16 @@ include __DIR__ . '/../includes/header-redesign.php';
   <div class="rd-wrap rd-hero-grid" style="margin-top:24px;">
     <div>
       <div class="rd-pill-row reveal-stagger">
-        <span class="rd-pill"><span class="dot"></span>Под ФГОС 2026 · ФОП · ФАОП ОВЗ</span>
-        <span class="rd-pill indigo">Первый материал бесплатно</span>
+        <span class="rd-pill"><span class="dot"></span>ФОП · ФАОП ОВЗ</span>
+        <span class="rd-pill indigo">Бесплатный предпросмотр</span>
         <span class="rd-pill">DOCX · PDF · PPTX</span>
       </div>
-      <h1 class="rd-hero-title rd-hero-title-sm reveal">Материалы к урокам <span class="accent">за 30 секунд</span> — с помощью ИИ</h1>
+      <h1 class="rd-hero-title rd-hero-title-sm reveal">Материалы к урокам <span class="accent">с помощью ИИ</span></h1>
       <p class="rd-hero-sub reveal">Создавайте технологические карты, конспекты, рабочие листы, тесты, презентации и классные часы под свой предмет и класс. Или вставьте готовый материал — ИИ адаптирует его под ОВЗ, другой класс или требования ФОП-2026.</p>
       <div class="rd-hero-bullets reveal-stagger">
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Готовый файл сразу — скачивайте и используйте на уроке</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Соответствие ФОП, ФАОП ОВЗ и ФГОС 2026</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Экономит часы на подготовке к занятиям</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><?= $materialTerms['download'] ?></div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Выбор класса, программы и учебной цели</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Можно адаптировать свой текст</div>
       </div>
       <div class="rd-hero-cta reveal">
         <a href="/material-generator/" class="rd-btn rd-btn-primary">Сгенерировать материал
@@ -113,10 +119,12 @@ include __DIR__ . '/../includes/header-redesign.php';
         </a>
         <a href="/material-adapter/" class="rd-btn rd-btn-ghost">Адаптировать свой материал</a>
       </div>
-      <?php if ($userId): ?>
-        <p class="mat-hero-balance">Ваш баланс: <strong><?= number_format((int)$balance, 0, '', ' ') ?> токенов</strong> · <a href="/material-balance/">пополнить</a></p>
+      <?php if ($unlimited): ?>
+        <p class="mat-hero-balance">У вас безлимитный доступ к генератору и адаптации.</p>
+      <?php elseif ($userId): ?>
+        <p class="mat-hero-balance">Ваш баланс: <strong><?= number_format((int)$balance, 0, '', ' ') ?> токенов</strong> · <a href="/material-balance/"><?= $materialTerms['balanceAction'] ?></a></p>
       <?php else: ?>
-        <p class="mat-hero-balance"><strong>Первый материал бесплатно</strong> — дарим <?= UserTokens::signupBonus() ?> токенов на старт, регистрация прямо в форме.</p>
+        <p class="mat-hero-balance">При регистрации начислим <strong><?= $signupBonus ?> токенов</strong>. Стоимость скачивания указана на карточке.</p>
       <?php endif; ?>
     </div>
 
@@ -161,7 +169,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       </div>
       <div class="rd-float-card rd-fc-cat-2">
         <div class="rd-fc-icon">⚡</div>
-        <div class="rd-fc-text"><div class="rd-fc-t">Готово за 30 сек.</div><div class="rd-fc-s">ИИ генерирует файл</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t">Предпросмотр</div><div class="rd-fc-s">Проверьте черновик</div></div>
       </div>
     </div>
   </div>
@@ -170,10 +178,10 @@ include __DIR__ . '/../includes/header-redesign.php';
 <!-- USP-полоска -->
 <div class="rd-usps">
   <div class="rd-wrap rd-usp-grid reveal-stagger">
-    <div class="rd-usp"><div class="ic">🤖</div><div><div class="t">Генерация через ИИ</div><div class="s">7 типов материалов</div></div></div>
+    <div class="rd-usp"><div class="ic">🤖</div><div><div class="t">Генерация через ИИ</div><div class="s">По теме и классу</div></div></div>
     <div class="rd-usp"><div class="ic">🔄</div><div><div class="t">Адаптация под класс</div><div class="s">ОВЗ · ФАОП · ФОП-2026</div></div></div>
     <div class="rd-usp"><div class="ic">📄</div><div><div class="t">DOCX · PDF · PPTX</div><div class="s">готово к печати</div></div></div>
-    <div class="rd-usp"><div class="ic">⚡</div><div><div class="t">~30 секунд</div><div class="s">вместо часов работы</div></div></div>
+    <div class="rd-usp"><div class="ic">⚡</div><div><div class="t">Предпросмотр</div><div class="s">без списания токенов</div></div></div>
   </div>
 </div>
 
@@ -200,10 +208,10 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div class="mat-pain mat-pain-yes">
         <div class="mat-pain-no">С генератором ФГОС-практикума</div>
         <ul>
-          <li>Заполнили 3–5 полей — получили готовый файл</li>
-          <li>Структура и УУД уже по требованиям ФОП</li>
-          <li>Адаптация чужого материала в один клик</li>
-          <li>Любой формат: DOCX, PDF, PPTX</li>
+          <li>Укажите тему и класс, чтобы получить черновик</li>
+          <li>Проверьте структуру и УУД по своей программе</li>
+          <li>Адаптация своего текста под другой класс</li>
+          <li>DOCX, PDF или PPTX в зависимости от типа материала</li>
         </ul>
       </div>
     </div>
@@ -216,9 +224,9 @@ include __DIR__ . '/../includes/header-redesign.php';
     <div class="rd-section-head reveal">
       <div>
         <div class="rd-eyebrow">Что можно создать</div>
-        <h2 class="rd-section-title">7 типов материалов под любой урок</h2>
+        <h2 class="rd-section-title">Выберите материал для урока</h2>
       </div>
-      <p class="rd-section-sub">Выберите тип, укажите предмет, класс и тему — ИИ соберёт готовый документ. Стоимость указана в токенах.</p>
+      <p class="rd-section-sub">Укажите предмет, класс и тему. ИИ подготовит черновик в выбранном формате.</p>
     </div>
     <div class="mat-types-grid reveal-stagger">
       <?php foreach ($types as $t): ?>
@@ -228,7 +236,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <p><?= htmlspecialchars($t['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
           <div class="mat-type-foot">
             <span class="mat-fmt"><?= strtoupper(htmlspecialchars($t['output_format'], ENT_QUOTES, 'UTF-8')) ?></span>
-            <span class="mat-cost"><strong><?= (int)$t['token_cost_default'] ?></strong> токенов</span>
+            <span class="mat-cost"><strong><?= materialCostLabel((int)$t['token_cost_default'], $unlimited) ?></strong></span>
           </div>
         </a>
       <?php endforeach; ?>
@@ -260,7 +268,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div class="rd-step">
         <div class="rd-step-n">3</div>
         <h4>Скачайте файл</h4>
-        <p>ИИ соберёт документ за ~30 секунд. Готово к печати в DOCX, PDF или PPTX.</p>
+        <p>Посмотрите результат бесплатно. <?= $materialTerms['download'] ?></p>
       </div>
     </div>
   </div>
@@ -273,7 +281,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div class="mat-adapt-text">
         <div class="rd-eyebrow">Адаптация материалов</div>
         <h2 class="rd-section-title">Уже есть материал? Адаптируйте его под свой класс</h2>
-        <p>Вставьте конспект, рабочую программу или техкарту и опишите, что изменить: упростить под ОВЗ, переделать под другой класс, привести к ФОП-2026 или добавить УУД. ИИ перепишет за 15–30 секунд — результат можно скопировать сразу.</p>
+        <p>Вставьте конспект, рабочую программу или техкарту и опишите, что изменить: упростить под ОВЗ, переделать под другой класс, привести к ФОП-2026 или добавить УУД. <?= $adaptTerms ?> Скопируйте результат и проверьте его перед занятием.</p>
         <div class="rd-hero-cta">
           <a href="/material-adapter/" class="rd-btn rd-btn-primary">Адаптировать материал
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
@@ -291,15 +299,28 @@ include __DIR__ . '/../includes/header-redesign.php';
   </div>
 </section>
 
+<?php if (!$unlimited && $materialTerms['subscriptionOnly']): ?>
+<section class="rd-section tight">
+  <div class="rd-wrap">
+    <?php
+    $ctaHeading = 'Пополнение токенов по подписке';
+    $ctaText = 'Используйте токены на балансе. Если их не хватит, выберите подписку. Тариф «Про» позволяет скачивать и адаптировать материалы без списания токенов.';
+    $ctaButton = 'Смотреть тарифы';
+    $ctaReturn = '/materialy/';
+    include __DIR__ . '/../includes/subscribe-cta.php';
+    ?>
+  </div>
+</section>
+<?php elseif ($packages): ?>
 <!-- Тарифы токенов -->
 <section class="rd-section" style="background:var(--ink-50);">
   <div class="rd-wrap">
     <div class="rd-section-head reveal">
       <div>
         <div class="rd-eyebrow">Тарифы</div>
-        <h2 class="rd-section-title">Платите токенами — только за то, что создаёте</h2>
+        <h2 class="rd-section-title">Токены для скачивания и адаптации</h2>
       </div>
-      <p class="rd-section-sub">Первый материал бесплатно, на старте дарим <?= UserTokens::signupBonus() ?> токенов. Дальше пополняйте баланс пакетами — токены не сгорают.</p>
+      <p class="rd-section-sub">При регистрации начислим <?= $signupBonus ?> токенов. Если их не хватит, можно пополнить баланс.</p>
     </div>
     <div class="mat-packs reveal-stagger">
       <?php foreach ($packages as $i => $p):
@@ -326,6 +347,8 @@ include __DIR__ . '/../includes/header-redesign.php';
   </div>
 </section>
 
+<?php endif; ?>
+
 <!-- Trust band -->
 <section class="rd-section">
   <div class="rd-wrap">
@@ -333,25 +356,25 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div class="rd-trust-head rd-section-head">
         <div>
           <div class="rd-eyebrow">Почему нам можно доверять</div>
-          <h2 class="rd-section-title">Материалы под актуальные требования</h2>
+          <h2 class="rd-section-title">Что проверить перед уроком</h2>
         </div>
-        <p class="rd-section-sub">Промпты выстроены под ФОП, ФАОП ОВЗ и ФГОС 2026. ФГОС-практикум — образовательная организация с лицензией и резидентством Сколково.</p>
+        <p class="rd-section-sub">Сравните черновик с рабочей программой. Уточните формулировки, задания и примеры с учётом особенностей вашего класса.</p>
       </div>
       <div class="rd-trust-cards reveal-stagger">
         <div class="rd-trust-card">
           <div class="badge">📚</div>
-          <h4>По требованиям ФОП</h4>
-          <p>Структура, цели и УУД — как требует обновлённый стандарт.</p>
+          <h4>Цель занятия</h4>
+          <p>Соотнесите цели и задания с планируемыми результатами.</p>
         </div>
         <div class="rd-trust-card">
           <div class="badge">♿</div>
           <h4>Инклюзия и ОВЗ</h4>
-          <p>Адаптация под ФАОП и особенности группы прямо в запросе.</p>
+          <p>Проверьте доступность заданий и инструкций для каждого ребёнка.</p>
         </div>
         <div class="rd-trust-card">
           <div class="badge">⚡</div>
-          <h4>Резидент Сколково</h4>
-          <p>Образовательная лицензия № Л035-01212-59 и статус резидента.</p>
+          <h4>Точность ответов</h4>
+          <p>Решите задания сами и сверьте ответы с ключом.</p>
         </div>
       </div>
     </div>
@@ -381,7 +404,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <?php endif; ?>
           <div class="mat-card-foot">
             <span>↓ <?= (int)$m['downloads_count'] ?></span>
-            <span><?= (int)$m['token_cost'] > 0 ? (int)$m['token_cost'] . ' токенов' : 'Бесплатно' ?></span>
+            <span><?= materialCostLabel((int)$m['token_cost'], $unlimited) ?></span>
           </div>
         </a>
       <?php endforeach; ?>
@@ -400,32 +423,7 @@ include __DIR__ . '/../includes/header-redesign.php';
         <h2 class="rd-section-title">Частые вопросы</h2>
         <p class="rd-section-sub">Не нашли ответ? Напишите на <a href="mailto:info@fgos.pro" style="color:var(--indigo-600)">info@fgos.pro</a> или позвоните <a href="tel:+79223044413" style="color:var(--indigo-600)">+7 (922) 304-44-13</a>.</p>
       </div>
-      <div class="rd-faq-list reveal-stagger">
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Что такое токены и сколько их нужно? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Токены — внутренняя валюта генератора. Один материал стоит 10–25 токенов в зависимости от типа. При регистрации дарим <?= UserTokens::signupBonus() ?> токенов — этого хватает на первый материал бесплатно. Дальше баланс пополняется пакетами.</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Материалы соответствуют ФОП и ФГОС 2026? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Да. Промпты выстроены под требования ФОП, ФАОП ОВЗ и ФГОС 2026: корректная структура, цели, УУД и этапы. Перед использованием материал всегда стоит проверить — это черновик, который вы доводите под себя.</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">В каком формате я получу материал? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Техкарты, конспекты, тесты, классные часы и КТП — в DOCX, рабочие листы — в PDF, презентации — в PPTX. Все файлы готовы к печати и редактированию.</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Чем адаптация отличается от генерации? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Генерация создаёт материал с нуля по вашим параметрам. Адаптация берёт ваш готовый текст (чужой конспект, программу, техкарту) и переписывает его под нужные требования — например, упрощает под ОВЗ или переводит на другой класс.</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Сколько времени занимает генерация? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Обычно 20–40 секунд. Адаптация готового материала — 15–30 секунд. Файл сразу появляется в вашем кабинете.</div></div>
-        </div>
-        <div class="rd-faq-item">
-          <button class="rd-faq-q">Токены сгорают? <span class="pm">+</span></button>
-          <div class="rd-faq-a"><div>Нет, купленные токены не имеют срока действия. Если генерация завершилась ошибкой, токены автоматически возвращаются на баланс.</div></div>
-        </div>
-      </div>
+      <?php renderFaqList($faqItems); ?>
     </div>
   </div>
 </section>
@@ -435,7 +433,7 @@ include __DIR__ . '/../includes/header-redesign.php';
   <div class="rd-wrap">
     <div class="mat-final reveal">
       <h2>Соберите первый материал прямо сейчас</h2>
-      <p>Первый материал бесплатно — попробуйте генератор прямо сейчас.</p>
+      <p>Посмотрите черновик бесплатно. <?= $materialTerms['download'] ?></p>
       <div class="rd-hero-cta" style="justify-content:center;">
         <a href="/material-generator/" class="rd-btn rd-btn-primary">Сгенерировать материал
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>

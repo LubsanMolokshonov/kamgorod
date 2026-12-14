@@ -101,7 +101,7 @@ document.addEventListener('DOMContentLoaded', function() {
             btnText.style.display = 'none';
             btnLoader.style.display = 'inline-flex';
         } else {
-            payBtn.innerHTML = '<span class="spinner-small"></span> Переход к оплате...';
+            payBtn.innerHTML = '<span class="spinner-small"></span> Переход в корзину…';
         }
         payBtn.disabled = true;
 

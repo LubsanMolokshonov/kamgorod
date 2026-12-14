@@ -457,6 +457,7 @@ RewriteRule ^svedeniya/dostupnaya-sreda/?$ pages/svedeniya/dostupnaya-sreda.php 
 # ================================================
 
 RewriteRule ^o-portale/?$ pages/about.php [L,QSA]
+RewriteRule ^redakciya/?$ pages/editorial.php [L,QSA]
 RewriteRule ^polzovatelskoe-soglashenie/?$ pages/terms.php [L,QSA]
 RewriteRule ^politika-konfidencialnosti/?$ pages/privacy.php [L,QSA]
 RewriteRule ^oferta-kursy/?$ pages/oferta-courses.php [L,QSA]

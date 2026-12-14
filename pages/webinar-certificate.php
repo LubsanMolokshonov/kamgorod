@@ -77,6 +77,7 @@ $certificateHours = $registration['certificate_hours'] ?? 2;
 // A/B-тест: в варианте B сертификат выдаётся только по подписке (не-подписчику).
 require_once __DIR__ . '/../classes/SubscriptionService.php';
 require_once __DIR__ . '/../classes/PricingMode.php';
+require_once __DIR__ . '/../includes/document-terms.php';
 $pmIsSubscriber     = (new SubscriptionService($db))->coversCertificates((int)verifiedAccountId($db));
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
 
@@ -122,7 +123,7 @@ include __DIR__ . '/../includes/header.php';
                             <span class="spinner"></span>
                         </div>
                         <h3>Сертификат формируется</h3>
-                        <p>Оплата прошла успешно. Сертификат будет готов в ближайшее время.</p>
+                        <p>Сертификат будет готов в ближайшее время.</p>
                         <a href="/pages/cabinet.php?tab=events" class="btn btn-submit">Проверить в личном кабинете</a>
                     </div>
                 <?php else: ?>
@@ -195,16 +196,16 @@ include __DIR__ . '/../includes/header.php';
                             ?>
                         <?php else: ?>
                             <div class="price-block">
-                                <span class="price-label">Стоимость сертификата:</span>
-                                <span class="price-value"><?php echo number_format($certificatePrice, 0, ',', ' '); ?> &#8381;</span>
+                                <span class="price-label">Сертификат</span>
+                                <span class="price-value"><?php echo htmlspecialchars(documentOfferLabel((float)$certificatePrice, $pmIsSubscriber, $pmSubscriptionOnly), ENT_QUOTES, 'UTF-8'); ?></span>
                             </div>
 
                             <button type="submit" class="btn btn-submit">
-                                ПЕРЕЙТИ К ОПЛАТЕ
+                                ПЕРЕЙТИ В КОРЗИНУ
                             </button>
 
                             <p class="form-hint">
-                                После оплаты сертификат будет доступен<br>для скачивания в личном кабинете
+                                После оформления сертификат будет доступен<br>для скачивания в личном кабинете
                             </p>
                         <?php endif; ?>
                     </form>
@@ -623,14 +624,14 @@ document.addEventListener('DOMContentLoaded', function() {
             } else {
                 alert(data.message || 'Произошла ошибка');
                 btn.disabled = false;
-                btn.textContent = 'ПЕРЕЙТИ К ОПЛАТЕ';
+                btn.textContent = 'ПЕРЕЙТИ В КОРЗИНУ';
                 if (overlay) overlay.style.display = 'none';
             }
         })
         .catch(err => {
             alert('Ошибка при обработке запроса');
             btn.disabled = false;
-            btn.textContent = 'ПЕРЕЙТИ К ОПЛАТЕ';
+            btn.textContent = 'ПЕРЕЙТИ В КОРЗИНУ';
             if (overlay) overlay.style.display = 'none';
         });
     });

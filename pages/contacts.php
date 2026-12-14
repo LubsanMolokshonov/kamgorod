@@ -10,8 +10,8 @@ require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../includes/session.php';
 
 // Page metadata
-$pageTitle = 'Контакты | ' . SITE_NAME;
-$pageDescription = 'Контактная информация портала «ФГОС-Практикум». Телефон технической поддержки, email, реквизиты организации.';
+$pageTitle = 'Контакты | ' . PUBLIC_SITE_NAME;
+$pageDescription = 'Контактная информация портала «ФГОС-практикум». Телефон технической поддержки, email, реквизиты организации.';
 
 // Include header
 $useRedesignBody = true;

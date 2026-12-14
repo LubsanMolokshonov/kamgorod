@@ -11,8 +11,9 @@ require_once __DIR__ . '/../classes/AudienceType.php';
 require_once __DIR__ . '/../includes/session.php';
 
 // Page metadata
-$pageTitle = 'О портале | ' . SITE_NAME;
-$pageDescription = 'Педагогический портал «ФГОС-Практикум» — платформа для проведения всероссийских конкурсов для педагогов и школьников. Официальное СМИ.';
+$pageTitle = 'О портале | ' . PUBLIC_SITE_NAME;
+require_once __DIR__ . '/../includes/competition-presentation.php';
+$pageDescription = 'Педагогический портал «ФГОС-практикум» — платформа для проведения всероссийских конкурсов для педагогов и школьников. Официальное СМИ.';
 
 // Include header
 $useRedesignBody = true;
@@ -23,7 +24,7 @@ include __DIR__ . '/../includes/header.php';
 <section class="about-hero">
     <div class="container">
         <div class="about-hero-content">
-            <h1>О портале «ФГОС-Практикум»</h1>
+            <h1>О портале «ФГОС-практикум»</h1>
             <p>Мы помогаем педагогам и школьникам раскрыть свой потенциал через участие во всероссийских конкурсах и олимпиадах</p>
             <div class="about-hero-badge">
                 <span class="badge-icon">
@@ -52,8 +53,7 @@ include __DIR__ . '/../includes/header.php';
             </p>
             <p class="mission-text">
                 За годы работы мы провели сотни конкурсов, в которых приняли участие тысячи педагогов
-                и школьников со всей России. Каждый участник получает официальный диплом, который
-                можно использовать для портфолио, аттестации и поступления.
+                и школьников со всей России. Условия участия и оформления диплома указаны в карточке мероприятия.
             </p>
         </div>
         <div class="mission-image">
@@ -114,7 +114,7 @@ include __DIR__ . '/../includes/header.php';
                 </svg>
             </div>
             <h3>Официальные дипломы</h3>
-            <p>Все дипломы выдаются от имени зарегистрированного СМИ и принимаются при аттестации педагогов и для портфолио учеников.</p>
+            <p><?= competitionPortfolioText(['pedagogi']) ?></p>
         </div>
 
         <div class="advantage-card">
@@ -125,7 +125,7 @@ include __DIR__ . '/../includes/header.php';
                 </svg>
             </div>
             <h3>Быстрое рассмотрение</h3>
-            <p>Результаты конкурса и диплом доступны в личном кабинете в течение 2 рабочих дней после подачи заявки.</p>
+            <p><?= competitionDiplomaAvailabilityText() ?></p>
         </div>
 
         <div class="advantage-card">

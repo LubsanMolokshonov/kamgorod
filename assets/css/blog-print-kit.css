@@ -1,0 +1,57 @@
+.pub-article--blog .pub-meta { margin-top: 16px; }
+.pub-article--blog .editorial-review time { display: inline-block; white-space: nowrap; }
+.pub-article--blog .author-name[href],
+.pub-article--blog .seo-editorial a {
+    color: var(--indigo-600);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.pub-article--blog .editorial-review strong {
+    color: var(--ink-900);
+}
+.pub-article--blog .blog-print-kit {
+    margin: 24px 0;
+    padding: clamp(16px, 3vw, 24px);
+    border: 1px solid #cdd7f9;
+    border-radius: 16px;
+    background: #f5f7ff;
+    color: var(--ink-900);
+}
+.pub-article--blog .blog-print-kit strong {
+    font: 700 20px/1.3 var(--font-sans);
+}
+.pub-article--blog .blog-print-kit p {
+    margin: 8px 0 16px;
+    font: 400 16px/1.5 var(--font-sans);
+}
+.blog-print-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.blog-print-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 16px;
+    font: 600 15px/1.4 var(--font-sans);
+    text-align: center;
+    color: #333b99;
+    background: #fff;
+    border-radius: 10px;
+    border: 1px solid #8994ce;
+    text-decoration: none;
+}
+.blog-print-actions a:first-child {
+    background: #403ca1;
+    color: #fff;
+    border-color: #403ca1;
+}
+.blog-print-actions a:is(:hover, :focus-visible) {
+    background: #29246e;
+    color: #fff;
+}
+@media (max-width: 580px) {
+    .blog-print-actions a { width: 100%; }
+}

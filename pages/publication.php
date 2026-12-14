@@ -4,6 +4,7 @@
  */
 
 session_start();
+require_once __DIR__ . '/../includes/seo-editorial.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/Publication.php';
@@ -76,7 +77,7 @@ if ($publication && $publication['status'] === 'published' && $publication['sour
 
 if (!$publication || $publication['status'] !== 'published') {
     header('HTTP/1.0 404 Not Found');
-    $pageTitle = 'Публикация не найдена | ' . SITE_NAME;
+    $pageTitle = 'Публикация не найдена | ' . PUBLIC_SITE_NAME;
     $rdActivePage = 'zhurnal';
     $additionalCSS = ['/assets/css/competition-detail.css', '/assets/css/journal-redesign.css'];
     include __DIR__ . '/../includes/header-redesign.php';
@@ -168,7 +169,7 @@ if ($articleHtml !== '' && $inlineCard) {
 
 $authorUrl = '/avtor/' . (int)$publication['user_id'] . '/';
 
-$pageTitle = ($publication['meta_title'] ?: $publication['title']) . ' | ' . SITE_NAME;
+$pageTitle = ($publication['meta_title'] ?: $publication['title']) . ' | ' . PUBLIC_SITE_NAME;
 $pageDescription = mb_substr($publication['meta_description'] ?: $publication['annotation'], 0, 160);
 $canonicalUrl = SITE_URL . '/publikaciya/' . $publication['slug'] . '/';
 $noindex = !$publicationObj->isIndexable($publication);
@@ -199,6 +200,9 @@ $ogType = 'article';
 $ogImage = !empty($publication['cover_image_url'])
     ? SITE_URL . '/' . ltrim($publication['cover_image_url'], '/')
     : SITE_URL . '/og-image/publication/' . $publication['slug'] . '.jpg';
+$pageEditorial = seoEditorial(seoPageData($db), $publication);
+$articlePublishedTime = seoPublicationTime($publication['published_at']);
+$articleModifiedTime = $pageEditorial['content_updated_at'] ?? null;
 $jsonLd = [
     '@context' => 'https://schema.org',
     '@type' => 'Article',
@@ -211,15 +215,14 @@ $jsonLd = [
         'name' => $publication['author_name'] ?? '',
         'url' => SITE_URL . $authorUrl,
     ],
-    'datePublished' => date('c', strtotime($publication['published_at'])),
-    'dateModified' => date('c', strtotime($publication['updated_at'] ?? $publication['published_at'])),
     'publisher' => [
         '@type' => 'Organization',
-        'name' => SITE_NAME,
+        'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL . '/',
         'logo' => SITE_URL . '/assets/images/logo.svg'
     ]
 ];
+if ($articlePublishedTime) $jsonLd['datePublished'] = $articlePublishedTime;
 if (!empty($tags)) {
     $jsonLd['keywords'] = array_column($tags, 'name');
 }
@@ -237,18 +240,8 @@ $breadcrumbs = [
     ['label' => $publication['title']]
 ];
 
-$months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-$pubDate = new DateTime($publication['published_at']);
-$pubDateStr = $pubDate->format('d') . ' ' . $months[$pubDate->format('n') - 1] . ' ' . $pubDate->format('Y');
-
 include __DIR__ . '/../includes/header-redesign.php';
 ?>
-
-<section class="rd-section" style="padding:32px 0 24px;">
-  <div class="rd-wrap">
-
-  </div>
-</section>
 
 <section class="rd-section" style="padding-top:0;">
   <div class="rd-wrap">
@@ -264,7 +257,6 @@ include __DIR__ . '/../includes/header-redesign.php';
         <?php endif; ?>
 
         <h1><?php echo htmlspecialchars(seoHeading($publication['title'])); ?></h1>
-        <?= renderSeoEditorial($seoPage ?? []) ?>
 
         <div class="pub-meta">
           <div class="author-block">
@@ -277,16 +269,20 @@ include __DIR__ . '/../includes/header-redesign.php';
             </div>
           </div>
           <div class="meta-stats">
+            <?php if ($articlePublishedTime): ?>
             <span class="meta-item">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              <?php echo $pubDateStr; ?>
+              <time datetime="<?= $articlePublishedTime ?>"><?= seoReadableDate($articlePublishedTime) ?></time>
             </span>
+            <?php endif; ?>
             <span class="meta-item">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              <?php echo number_format($publication['views_count']); ?> просмотров
+              Просмотры&nbsp;<?= number_format((int)$publication['views_count'], 0, ',', ' ') ?>
             </span>
           </div>
         </div>
+
+        <?= renderSeoEditorial($seoPage ?? [], $pageEditorial, $authorUrl) ?>
 
         <?php if (!empty($tags)): ?>
         <div class="pub-tags">
@@ -327,7 +323,7 @@ include __DIR__ . '/../includes/header-redesign.php';
         <?php else: ?>
         <div class="pub-cta-card">
           <h3>Хотите опубликовать свой материал?</h3>
-          <p>Поделитесь опытом с&nbsp;коллегами и&nbsp;получите официальное свидетельство о&nbsp;публикации.</p>
+          <p>Поделитесь опытом с&nbsp;коллегами. После публикации можно отдельно оформить свидетельство.</p>
           <a href="/opublikovat/" class="rd-btn">Опубликовать статью
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
           </a>
@@ -379,7 +375,7 @@ include __DIR__ . '/../includes/header-redesign.php';
               <li>
                 <a href="<?= htmlspecialchars($relatedUrl, ENT_QUOTES, 'UTF-8') ?>">
                   <span class="related-title"><?php echo htmlspecialchars($rel['title']); ?></span>
-                  <span class="related-author"><?php echo htmlspecialchars($rel['author_name']); ?></span>
+                  <span class="related-author"><?php echo htmlspecialchars(portalPublicationByline($rel), ENT_QUOTES, 'UTF-8'); ?></span>
                 </a>
               </li>
             <?php endforeach; ?>
@@ -403,7 +399,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div>
         <div class="rd-eyebrow">Журнал «ФГОС‑Практикум»</div>
         <h2>Опубликуйте свою работу</h2>
-        <p>Размещение бесплатное, свидетельство о&nbsp;публикации с&nbsp;QR — за&nbsp;5&nbsp;минут.</p>
+        <p>Размещение после проверки бесплатно. Свидетельство о&nbsp;публикации оформляется по&nbsp;желанию.</p>
       </div>
       <div class="actions">
         <a href="/opublikovat/" class="rd-btn rd-btn-primary">Опубликовать бесплатно</a>

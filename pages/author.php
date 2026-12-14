@@ -23,7 +23,7 @@ $publications = $user ? array_values(array_filter($publicationObj->getByUser($id
 // (профили обычных зарегистрированных пользователей не открываем).
 if (!$user || empty($publications)) {
     header('HTTP/1.0 404 Not Found');
-    $pageTitle = 'Автор не найден | ' . SITE_NAME;
+    $pageTitle = 'Автор не найден | ' . PUBLIC_SITE_NAME;
     $rdActivePage = 'zhurnal';
     $additionalCSS = ['/assets/css/journal-redesign.css'];
     include __DIR__ . '/../includes/header-redesign.php';
@@ -102,7 +102,7 @@ $firstPubYear = $firstPubDate ? (new DateTime($firstPubDate))->format('Y') : nul
 // --- Авто-описание автора: уникальный фактический абзац для каждой страницы ---
 $sumParts = [];
 $sumParts[] = $authorName . ' — автор ' . $pubCount . ' ' . $pubWord
-            . ' на педагогическом портале «Каменный город».';
+            . ' на педагогическом портале «ФГОС-практикум».';
 if (!empty($authorTypeNames)) {
     $sumParts[] = 'Публикует: ' . implode(', ', array_map('mb_strtolower', $authorTypeNames)) . '.';
 }
@@ -126,15 +126,15 @@ $authorSummary = implode(' ', $sumParts);
 // --- FAQ + микроразметка Schema.org/FAQPage (общий для всех авторов) ---
 require_once __DIR__ . '/../includes/faq-helper.php';
 $faqItems = [
-    ['q' => 'Как стать автором на портале «Каменный город»?', 'a' => 'Зарегистрируйтесь на портале и отправьте свой материал через форму <a href="/opublikovat/">публикации</a>. После проверки редакцией материал появится в журнале, а у вас откроется личная страница автора.'],
+    ['q' => 'Как стать автором на портале «ФГОС-практикум»?', 'a' => 'Зарегистрируйтесь на портале и отправьте свой материал через форму <a href="/opublikovat/">публикации</a>. После проверки редакцией материал появится в журнале, а у вас откроется личная страница автора.'],
     ['q' => 'Как опубликовать свой материал?', 'a' => 'Загрузите методическую разработку, конспект, статью или сценарий через форму <a href="/opublikovat/">«Опубликовать материал»</a>. Укажите тип материала и аудиторию — после модерации публикация станет доступна другим педагогам.'],
     ['q' => 'Сколько стоит свидетельство о публикации?', 'a' => 'После публикации материала вы можете оформить именное свидетельство о публикации в СМИ. Актуальную стоимость и образец документа вы увидите в личном кабинете при оформлении.'],
     ['q' => 'Можно ли редактировать опубликованный материал?', 'a' => 'Да. Обратитесь в службу поддержки — мы поможем внести правки в текст публикации или в данные автора.'],
 ];
 
-$pageTitle = htmlspecialchars($authorName) . ' — автор публикаций | ' . SITE_NAME;
+$pageTitle = htmlspecialchars($authorName) . ' — автор публикаций | ' . PUBLIC_SITE_NAME;
 $pageDescription = htmlspecialchars(mb_substr(
-    $user['author_bio'] ? strip_tags($user['author_bio']) : ($authorName . ' — автор образовательных материалов на портале «Каменный город».'),
+    $user['author_bio'] ? strip_tags($user['author_bio']) : ($authorName . ' — автор образовательных материалов на портале «ФГОС-практикум».'),
     0, 160
 ));
 $rdActivePage = 'zhurnal';

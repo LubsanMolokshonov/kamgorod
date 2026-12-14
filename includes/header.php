@@ -3,7 +3,6 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
 // Initialize session for user authentication check
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/asset-helpers.php';
-require_once __DIR__ . '/../classes/CatalogListing.php';
 initSession();
 
 // A/B-тест моделей оплаты: резолвим вариант ДО любого вывода (нужно для setcookie).
@@ -31,7 +30,10 @@ if (!empty($archiveCatalogCopy)) {
 }
 if (!empty($seoPage['meta_title'])) $pageTitle = $seoPage['meta_title'];
 if (!empty($seoPage['meta_description'])) $pageDescription = $seoPage['meta_description'];
-if (!empty($jsonLd) && in_array($jsonLd['@type'] ?? '', ['Article','BlogPosting','Course','LearningResource'],true)) $jsonLd = seoEditorialSchema($jsonLd,seoEditorial($seoPage));
+require_once __DIR__ . '/public-brand.php';
+$pageTitle = portalTitle($pageTitle ?? PUBLIC_SITE_NAME);
+$pageEditorial ??= seoEditorial($seoPage);
+if (!empty($jsonLd) && in_array($jsonLd['@type'] ?? '', ['Article','BlogPosting','Course','LearningResource'],true)) $jsonLd = seoEditorialSchema($jsonLd, $pageEditorial);
 if (!empty($archiveCatalogCopy) && ($jsonLd['@type'] ?? '') === 'CollectionPage') {
     $jsonLd['name'] = $pageTitle;
     $jsonLd['description'] = $pageDescription;
@@ -50,7 +52,7 @@ if (!empty($jsonLdArray)) {
             $seoSchema['url'] = $canonicalUrl;
         }
         if (is_array($seoSchema) && in_array($seoSchema['@type'] ?? '', ['Article','BlogPosting','Course','LearningResource'], true)) {
-            $seoSchema = seoEditorialSchema($seoSchema, seoEditorial($seoPage));
+            $seoSchema = seoEditorialSchema($seoSchema, $pageEditorial);
         }
     }
     unset($seoSchema);
@@ -67,7 +69,7 @@ $canonicalUrl = $canonicalUrl ?? (rtrim(SITE_URL, '/') . (parse_url($_SERVER['RE
 $breadcrumbPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $pageBreadcrumbs = [];
 $useSharedBreadcrumbs = isset($db) && http_response_code() < 400 && (
-    preg_match('~^/(kursy|konkursy|olimpiady|vebinary|vebinar|publikaciya|publikacii|zhurnal|blog|novosti|material|materialy|material-generator|material-adapter|opublikovat|podpiska|team|o-portale|svedeniya|dou|spo|nachalnaya-shkola|srednyaya-starshaya-shkola)(/|$)~', $breadcrumbPath)
+    preg_match('~^/(kursy|konkursy|olimpiady|vebinary|vebinar|publikaciya|publikacii|zhurnal|blog|novosti|material|materialy|material-generator|material-adapter|opublikovat|podpiska|team|redakciya|o-portale|svedeniya|dou|spo|nachalnaya-shkola|srednyaya-starshaya-shkola)(/|$)~', $breadcrumbPath)
     || $breadcrumbPath === '/pages/contacts.php');
 if ($useSharedBreadcrumbs) {
     require_once __DIR__ . '/breadcrumb-jsonld-helper.php';
@@ -86,7 +88,7 @@ if ($useSharedBreadcrumbs) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= htmlspecialchars(generateCSRFToken(), ENT_QUOTES, 'UTF-8') ?>">
-    <title><?php echo htmlspecialchars($pageTitle ?? 'Педагогический портал', ENT_QUOTES, 'UTF-8'); ?></title>
+    <title><?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?></title>
     <meta name="description" content="<?php echo htmlspecialchars($pageDescription ?? 'Всероссийские конкурсы для педагогов и школьников', ENT_QUOTES, 'UTF-8'); ?>">
 <?php $resolvedRobots = $robotsContent ?? (!empty($noindex) ? 'noindex, nofollow' : null); ?>
 <?php if ($resolvedRobots): ?>
@@ -101,11 +103,11 @@ if ($useSharedBreadcrumbs) {
 
     <!-- Open Graph -->
 <?php if (empty($ogImage)) $ogImage = SITE_URL . '/assets/images/og-home.jpg'; ?>
-    <meta property="og:title" content="<?php echo htmlspecialchars($pageTitle ?? SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
+    <meta property="og:title" content="<?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?>">
     <meta property="og:description" content="<?php echo htmlspecialchars($pageDescription ?? '', ENT_QUOTES, 'UTF-8'); ?>">
     <meta property="og:url" content="<?php echo htmlspecialchars($canonicalUrl, ENT_QUOTES, 'UTF-8'); ?>">
     <meta property="og:type" content="<?php echo $ogType ?? 'website'; ?>">
-    <meta property="og:site_name" content="<?php echo SITE_NAME; ?>">
+    <meta property="og:site_name" content="<?php echo PUBLIC_SITE_NAME; ?>">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:image" content="<?php echo $ogImage; ?>">
     <meta property="og:image:width" content="1200">
@@ -113,11 +115,13 @@ if ($useSharedBreadcrumbs) {
 
 <?php if (!empty($articlePublishedTime)): ?>
     <meta property="article:published_time" content="<?= htmlspecialchars($articlePublishedTime, ENT_QUOTES, 'UTF-8') ?>">
-    <meta property="article:modified_time" content="<?= htmlspecialchars($jsonLdArray[0]['dateModified'] ?? $articleModifiedTime, ENT_QUOTES, 'UTF-8') ?>">
+<?php if (!empty($articleModifiedTime)): ?>
+    <meta property="article:modified_time" content="<?= htmlspecialchars($articleModifiedTime, ENT_QUOTES, 'UTF-8') ?>">
+<?php endif; ?>
 <?php endif; ?>
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="<?php echo htmlspecialchars($pageTitle ?? SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
+    <meta name="twitter:title" content="<?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?>">
     <meta name="twitter:description" content="<?php echo htmlspecialchars($pageDescription ?? '', ENT_QUOTES, 'UTF-8'); ?>">
     <meta name="twitter:image" content="<?php echo $ogImage; ?>">
 
@@ -206,7 +210,6 @@ if ($useSharedBreadcrumbs) {
 <?php
 // Поддержка нескольких JSON-LD блоков: $jsonLdArray (массив), $jsonLd (одиночный), $breadcrumbJsonLd
 $allJsonLd = [];
-if (!empty($jsonLd) && in_array($jsonLd['@type'] ?? '', ['Article','BlogPosting','Course','LearningResource'],true)) $jsonLd = seoEditorialSchema($jsonLd,seoEditorial($seoPage));
 if (!empty($jsonLdArray)) {
     $allJsonLd = $jsonLdArray;
 } elseif (!empty($jsonLd)) {
@@ -221,7 +224,7 @@ if (!empty($breadcrumbJsonLd)) {
 foreach ($allJsonLd as $ld):
 ?>
     <script type="application/ld+json">
-<?php echo json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_PRETTY_PRINT); ?>
+<?php echo json_encode(portalSchemaBrand($ld), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_PRETTY_PRINT); ?>
     </script>
 <?php endforeach; ?>
 
@@ -241,8 +244,8 @@ $isLoggedIn = isset($_SESSION['user_email']);
 <!-- Sticky хедер (редизайн) -->
 <div class="rd-topbar">
   <div class="rd-wrap rd-nav">
-    <a class="rd-logo" href="/" aria-label="<?php echo htmlspecialchars(SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
-      <img src="/assets/images/logo.svg" alt="Педагогический портал">
+    <a class="rd-logo" href="/" aria-label="<?php echo htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
+      <img src="/assets/images/logo.svg" alt="<?= PUBLIC_SITE_NAME ?>">
     </a>
 
     <nav class="rd-nav-links" aria-label="Основная навигация">
@@ -267,7 +270,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
       <div class="rd-nav-item rd-has-dd">
         <a class="rd-nav-link<?php echo $rdActivePage === 'materialy' ? ' active' : ''; ?>" href="/materialy/">Материалы ФОП</a>
         <div class="rd-nav-dd">
-          <a class="rd-sd-item" href="/material-generator/"><div class="ico">⚡</div><div><div class="t">ИИ-генератор материалов</div><div class="s">Сделать материал под ваш урок за 30 секунд</div></div></a>
+          <a class="rd-sd-item" href="/material-generator/"><div class="ico">⚡</div><div><div class="t">ИИ-генератор материалов</div><div class="s">Бесплатный предпросмотр перед скачиванием</div></div></a>
           <a class="rd-sd-item" href="/material-adapter/"><div class="ico">🔄</div><div><div class="t">Адаптировать материал</div><div class="s">Подогнать под ОВЗ / другой класс</div></div></a>
           <a class="rd-sd-item" href="/materialy/katalog/"><div class="ico">🗂️</div><div><div class="t">Каталог материалов</div><div class="s">Готовые техкарты, конспекты, тесты, презентации</div></div></a>
         </div>
@@ -286,11 +289,9 @@ $isLoggedIn = isset($_SESSION['user_email']);
         </label>
         <div class="rd-search-dd" id="rdSearchDd">
           <div class="rd-search-dd-section">Быстрые переходы</div>
-          <a class="rd-sd-item" href="/konkursy/"><div class="ico">🏆</div><div><div class="t">Конкурсы для педагогов</div><div class="s">Электронные дипломы<?php
-            $quickCompetitionPrice = isset($db) ? (new CatalogListing($db, 'konkursy'))->minimumCompetitionPrice() : 0;
-            echo PricingMode::isSubscriptionOnly() ? ' · по подписке' : ($quickCompetitionPrice > 0 ? ' · от ' . number_format($quickCompetitionPrice, 0, ',', ' ') . ' ₽' : ''); ?></div></div></a>
-          <a class="rd-sd-item" href="/olimpiady/"><div class="ico">🎓</div><div><div class="t">Всероссийские олимпиады</div><div class="s">Бесплатно · диплом за 30 сек.</div></div></a>
-          <a class="rd-sd-item" href="/kursy/"><div class="ico">📚</div><div><div class="t">Курсы повышения квалификации</div><div class="s">КПК и переподготовка · с удостоверением</div></div></a>
+          <a class="rd-sd-item" href="/konkursy/"><div class="ico">🏆</div><div><div class="t">Конкурсы для педагогов</div><div class="s">Электронные дипломы · <?= PricingMode::isSubscriptionOnly() ? 'по подписке' : 'условия в карточке' ?></div></div></a>
+          <a class="rd-sd-item" href="/olimpiady/"><div class="ico">🎓</div><div><div class="t">Всероссийские олимпиады</div><div class="s">Бесплатный тест · диплом за 1–3 место</div></div></a>
+          <a class="rd-sd-item" href="/kursy/"><div class="ico">📚</div><div><div class="t">Курсы повышения квалификации</div><div class="s">Удостоверение КПК или диплом ПП</div></div></a>
           <a class="rd-sd-item" href="/opublikovat/"><div class="ico">📝</div><div><div class="t">Опубликовать статью</div><div class="s">Свидетельство о публикации</div></div></a>
         </div>
       </div>
@@ -322,8 +323,8 @@ $isLoggedIn = isset($_SESSION['user_email']);
 <div class="rd-mobile-menu" id="rdMobileMenu">
   <div class="rd-mobile-menu-panel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <a class="rd-logo" href="/" aria-label="<?php echo htmlspecialchars(SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
-        <img src="/assets/images/logo.svg" alt="Педагогический портал">
+      <a class="rd-logo" href="/" aria-label="<?php echo htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
+        <img src="/assets/images/logo.svg" alt="<?= PUBLIC_SITE_NAME ?>">
       </a>
       <button type="button" class="rd-menu-btn" id="rdMenuClose" aria-label="Закрыть">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>

@@ -45,11 +45,13 @@ if (isset($_SESSION['user_id'])) {
     $userData = $userStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 }
 
-$countResult = $database->queryOne("SELECT COUNT(*) as total FROM publications WHERE status = 'published'");
-$totalPublications = $countResult['total'] ?? 0;
+require_once __DIR__ . '/../classes/Publication.php';
+require_once __DIR__ . '/../includes/document-terms.php';
+$totalPublications = (new Publication($db))->countPublished();
+$certificateOffer = currentDocumentOffer($db, (float)PUBLICATION_CERTIFICATE_PRICE);
 
-$pageTitle = 'Генератор статей для педагогов | ' . SITE_NAME;
-$pageDescription = 'Сгенерируйте педагогическую статью за 3 минуты с помощью ИИ. Опубликуйтесь в журнале и получите свидетельство о публикации в СМИ.';
+$pageTitle = 'Генератор статей для педагогов | ' . PUBLIC_SITE_NAME;
+$pageDescription = 'Создайте черновик педагогической статьи с помощью ИИ. Проверьте текст и опубликуйте его бесплатно. Свидетельство оформляется отдельно.';
 $canonicalUrl = SITE_URL . '/generator-statej/';
 
 $rdActivePage = 'zhurnal';
@@ -77,14 +79,14 @@ include __DIR__ . '/../includes/header-redesign.php';
   <div class="rd-wrap" style="margin-top:24px;text-align:center;">
     <div class="rd-pill-row reveal-stagger" style="justify-content:center;">
       <span class="rd-pill"><span class="dot"></span>ИИ‑генератор</span>
-      <span class="rd-pill indigo">3 минуты до статьи</span>
-      <span class="rd-pill">Свидетельство СМИ 499&nbsp;₽</span>
+      <span class="rd-pill indigo">Черновик с помощью ИИ</span>
+      <span class="rd-pill"><?= documentTermsLabel('Свидетельство', $certificateOffer) ?></span>
     </div>
     <h1 class="rd-hero-title rd-hero-title-sm reveal" style="max-width:920px;margin:0 auto;">
-      Сгенерируйте педагогическую статью за&nbsp;<span class="accent">3&nbsp;минуты</span>
+      Подготовьте <span class="accent">педагогическую статью</span>
     </h1>
     <p class="rd-hero-sub reveal" style="max-width:760px;margin:14px auto 0;">
-      Искусственный интеллект напишет профессиональную статью по&nbsp;вашей теме. Опубликуйтесь в&nbsp;журнале и&nbsp;получите свидетельство о&nbsp;публикации в&nbsp;СМИ.
+      Опишите тему, проверьте предложенный текст и добавьте примеры из своей практики. Публикация бесплатна, свидетельство оформляется по желанию.
     </p>
     <div class="rd-hero-cta reveal" style="justify-content:center;margin-top:28px;">
       <button type="button" class="rd-btn rd-btn-primary" id="startGeneratorBtn">
@@ -102,22 +104,22 @@ include __DIR__ . '/../includes/header-redesign.php';
     <div class="rd-usp">
       <div class="ic">📰</div>
       <div>
-        <div class="t"><?php echo number_format($totalPublications + 1250, 0, '', ' '); ?>+ публикаций</div>
+        <div class="t">Работ в журнале — <?= number_format($totalPublications, 0, ',', ' ') ?></div>
         <div class="s">в электронном журнале</div>
       </div>
     </div>
     <div class="rd-usp">
       <div class="ic">⚡</div>
       <div>
-        <div class="t">Готово за 3 минуты</div>
-        <div class="s">генерация и публикация</div>
+        <div class="t">Вы решаете</div>
+        <div class="s">когда опубликовать статью</div>
       </div>
     </div>
     <div class="rd-usp">
       <div class="ic">📜</div>
       <div>
         <div class="t">Свидетельство СМИ</div>
-        <div class="s">Эл. №ФС 77‑74524 · 499&nbsp;₽</div>
+        <div class="s"><?= $certificateOffer ?></div>
       </div>
     </div>
   </div>
@@ -129,7 +131,7 @@ include __DIR__ . '/../includes/header-redesign.php';
     <div class="reveal" style="text-align:center;">
       <div class="rd-eyebrow" style="justify-content:center;">Как это работает</div>
       <h2 class="rd-section-title" style="margin-left:auto;margin-right:auto;">4 шага до публикации</h2>
-      <p class="rd-section-sub" style="margin-left:auto;margin-right:auto;">От темы до свидетельства о&nbsp;публикации — занимает считанные минуты.</p>
+      <p class="rd-section-sub" style="margin-left:auto;margin-right:auto;">До публикации вы сможете проверить и изменить текст.</p>
     </div>
     <div class="rd-steps four reveal-stagger" style="margin-top:32px;">
       <div class="rd-step">
@@ -139,8 +141,8 @@ include __DIR__ . '/../includes/header-redesign.php';
       </div>
       <div class="rd-step">
         <div class="rd-step-n">2</div>
-        <h4>ИИ напишет статью</h4>
-        <p>Нейросеть сгенерирует профессиональный педагогический текст за&nbsp;30&nbsp;секунд.</p>
+        <h4>Получите черновик</h4>
+        <p>ИИ предложит структуру и текст по вашей теме. Время подготовки зависит от объёма задания.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">3</div>
@@ -150,7 +152,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div class="rd-step">
         <div class="rd-step-n">4</div>
         <h4>Опубликуйте</h4>
-        <p>Статья появится в&nbsp;журнале, а&nbsp;вы&nbsp;получите свидетельство о&nbsp;публикации.</p>
+        <p>Подтвердите размещение в журнале. Затем вы сможете оформить свидетельство.</p>
       </div>
     </div>
   </div>
@@ -170,15 +172,15 @@ include __DIR__ . '/../includes/header-redesign.php';
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         </div>
         <h4>Экономия времени</h4>
-        <div class="rd-card-meta">Не&nbsp;нужно тратить часы на&nbsp;написание. Статья готова за&nbsp;3&nbsp;минуты.</div>
+        <div class="rd-card-meta">Используйте предложенный план как основу для описания своего опыта.</div>
       </div>
       <div class="rd-card">
         <div class="rd-card-pat"></div>
         <div class="gen-bn-ic">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
         </div>
-        <h4>Профессиональный текст</h4>
-        <div class="rd-card-meta">ИИ&nbsp;знает стандарты педагогических публикаций и&nbsp;ФГОС.</div>
+        <h4>Проверка перед публикацией</h4>
+        <div class="rd-card-meta">Проверьте факты, ссылки на документы и соответствие вашей программе.</div>
       </div>
       <div class="rd-card">
         <div class="rd-card-pat"></div>
@@ -186,7 +188,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         </div>
         <h4>Свидетельство СМИ</h4>
-        <div class="rd-card-meta">Официальное свидетельство о&nbsp;публикации для аттестации.</div>
+        <div class="rd-card-meta">Свидетельство о публикации можно приложить к портфолио.</div>
       </div>
       <div class="rd-card">
         <div class="rd-card-pat"></div>
@@ -346,7 +348,7 @@ include __DIR__ . '/../includes/header-redesign.php';
         <div class="generation-loader">
           <div class="loader-spinner"></div>
           <h2>Генерируем статью...</h2>
-          <p>Это займёт 20-40&nbsp;секунд. Пожалуйста, не&nbsp;закрывайте страницу.</p>
+          <p>Готовим черновик. Пожалуйста, не закрывайте страницу.</p>
           <div class="generation-progress-bar">
             <div class="generation-progress-fill"></div>
           </div>
@@ -436,13 +438,13 @@ include __DIR__ . '/../includes/header-redesign.php';
           <div class="success-actions">
             <a href="#" class="rd-btn rd-btn-ghost" id="viewPublicationLink" target="_blank">Посмотреть публикацию</a>
             <a href="#" class="rd-btn rd-btn-primary" id="getCertificateLink">
-              Оформить свидетельство за&nbsp;499&nbsp;₽
+              Оформить свидетельство
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </a>
           </div>
 
           <div class="success-note">
-            <p>Свидетельство о&nbsp;публикации в&nbsp;СМИ подтвердит вашу публикацию для аттестации и&nbsp;портфолио.</p>
+            <p><?= documentTermsLabel('Свидетельство', $certificateOffer) ?>. Учёт документа при аттестации зависит от требований вашей комиссии.</p>
           </div>
         </div>
       </div>

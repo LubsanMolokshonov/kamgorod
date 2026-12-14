@@ -31,6 +31,7 @@ if (file_exists($envFile)) {
             // возвращать оплаты на промежуточный этап «Оплаченная сделка».
             // Флаг классификации ниже преобразуется из строки в настоящий bool.
             if (!in_array($key, [
+                'PUBLIC_SITE_NAME',
                 'EMAIL_SENDING_ENABLED',
                 'SUBSCRIPTION_AUTORENEW_ENABLED',
                 'BITRIX24_COURSE_STAGE_PAID',
@@ -64,6 +65,8 @@ if (!defined('PUBLIC_SITE_URL')) {
     define('PUBLIC_SITE_URL', $__publicSiteUrl);
     unset($__publicSiteUrl, $__publicSiteHost);
 }
+// Публичное название независимо от конфигурации рассылок и реквизитов документов.
+if (!defined('PUBLIC_SITE_NAME')) define('PUBLIC_SITE_NAME', 'ФГОС-практикум');
 if (!defined('SITE_NAME')) define('SITE_NAME', $_ENV['SITE_NAME'] ?? 'Педагогический портал');
 if (!defined('APP_ENV')) define('APP_ENV', $_ENV['APP_ENV'] ?? 'local');
 // Включать после предметной приемки классификации всего действующего каталога.

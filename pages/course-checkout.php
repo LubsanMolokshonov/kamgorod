@@ -161,7 +161,7 @@ $bootstrap = !$enrollmentId && !$isPost;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Оплата курса — ФГОС-Практикум</title>
+    <title>Оплата курса — ФГОС-практикум</title>
     <link rel="stylesheet" href="/assets/css/course-checkout.css?v=<?= filemtime(__DIR__ . '/../assets/css/course-checkout.css') ?>">
     <?php if (!empty($installment['available'])): ?>
         <meta name="csrf-token" content="<?= htmlspecialchars($installmentCsrf, ENT_QUOTES, 'UTF-8') ?>">
@@ -173,7 +173,7 @@ $bootstrap = !$enrollmentId && !$isPost;
 </head>
 <body>
 <main class="checkout-card">
-    <p class="checkout-brand">ФГОС-Практикум</p>
+    <p class="checkout-brand">ФГОС-практикум</p>
     <h1>Оплата курса</h1>
     <?php if ($bootstrap): ?>
         <p id="checkout-link-status" role="status">Открываем страницу оплаты…</p>

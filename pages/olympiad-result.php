@@ -43,21 +43,22 @@ $olympiadTitle = $result['olympiad_title'];
 $olympiadSlug = $result['olympiad_slug'];
 $olympiadId = $result['olympiad_id'];
 $fullName = $result['full_name'];
-$diplomaPrice = $result['diploma_price'] ?? 229;
+$diplomaPrice = $result['diploma_price'] ?? OLYMPIAD_DIPLOMA_PRICE;
 
 // A/B-тест: в варианте B диплом олимпиады оформляется только по подписке (не-подписчику).
 require_once __DIR__ . '/../classes/SubscriptionService.php';
 require_once __DIR__ . '/../classes/PricingMode.php';
+require_once __DIR__ . '/../includes/olympiad-terms.php';
 $pmOlympUserId      = $_SESSION['user_id'] ?? null;
 $pmIsSubscriber     = $pmOlympUserId ? (new SubscriptionService($db))->coversCertificates((int)$pmOlympUserId) : false;
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
-$diplomaCartLabel   = $pmSubscriptionOnly ? 'Получить диплом по подписке' : ('Добавить диплом в корзину за ' . intval($diplomaPrice) . ' ₽');
-$diplomaCtaLabel    = $pmSubscriptionOnly ? 'Получить диплом по подписке' : ('Оформить диплом за ' . intval($diplomaPrice) . ' ₽');
+$diplomaCartLabel = olympiadDiplomaCta((float)$diplomaPrice, $pmIsSubscriber, $pmSubscriptionOnly, true);
+$diplomaCtaLabel = olympiadDiplomaCta((float)$diplomaPrice, $pmIsSubscriber, $pmSubscriptionOnly);
 
 // Кросс-сейл «2+1»: родственные олимпиады (та же аудитория/предмет).
 // Показываем только тем, кто заработал диплом (есть мотивация добрать до 3).
 $relatedOlympiads = [];
-if (!empty($placement)) {
+if ($placement && !$pmIsSubscriber && !$pmSubscriptionOnly) {
     $relatedOlympiads = (new Olympiad($db))->getRelatedOlympiads((int)$olympiadId, 3);
 }
 
@@ -137,7 +138,7 @@ if ($canQuickCheckout) {
 $csrfToken = generateCSRFToken();
 
 // Page metadata
-$pageTitle = 'Результат олимпиады — ' . htmlspecialchars($olympiadTitle) . ' | ' . SITE_NAME;
+$pageTitle = 'Результат олимпиады — ' . htmlspecialchars($olympiadTitle) . ' | ' . PUBLIC_SITE_NAME;
 $pageDescription = 'Результат олимпиады «' . htmlspecialchars($olympiadTitle) . '». Оформите диплом с указанием места.';
 $noindex = true;
 
@@ -916,7 +917,7 @@ include __DIR__ . '/../includes/header.php';
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M9 12L11 14L15 10M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    <?php echo $pmSubscriptionOnly ? 'Получить диплом по подписке' : ('Оформить диплом олимпиады за ' . intval($diplomaPrice) . ' руб'); ?>
+                    <?= htmlspecialchars($diplomaCtaLabel, ENT_QUOTES, 'UTF-8') ?>
                 </a>
                 <p class="olympiad-cta-hint">Диплом будет сгенерирован автоматически с вашими данными</p>
                 <?php endif; ?>
@@ -941,10 +942,9 @@ include __DIR__ . '/../includes/header.php';
         <div class="olympiad-upsell">
             <div class="olympiad-upsell-head">
                 <span class="olympiad-upsell-badge">🎁 Акция «2+1»</span>
-                <h2 class="olympiad-upsell-title">Третий диплом — бесплатно</h2>
+                <h2 class="olympiad-upsell-title">Соберите три диплома в одной корзине</h2>
                 <p class="olympiad-upsell-sub">
-                    Пройдите ещё 2 олимпиады по своим темам — за два оплаченных диплома
-                    третий мы оформим бесплатно. Тесты бесплатные, по 10 вопросов.
+                    Среди трёх индивидуальных заявок бесплатной станет самая недорогая. Для групп действуют отдельные скидки.
                 </p>
             </div>
 
@@ -967,7 +967,7 @@ include __DIR__ . '/../includes/header.php';
 
             <p class="olympiad-upsell-cross">
                 Или соберите комплект из <a href="/konkursy/">конкурсов</a> и
-                <a href="/vebinary/">вебинаров</a> — акция «2+1» действует на всё в корзине.
+                <a href="/vebinary/">вебинаров</a> — для индивидуальных заявок действует акция «2+1».
             </p>
         </div>
         <?php endif; ?>

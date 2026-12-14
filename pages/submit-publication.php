@@ -27,18 +27,13 @@ if (isset($_SESSION['user_id'])) {
     $userData = $userStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 }
 
-$countResult = $database->queryOne("SELECT COUNT(*) as total FROM publications WHERE status = 'published'");
-$totalPublications = $countResult['total'] ?? 0;
+require_once __DIR__ . '/../classes/Publication.php';
+require_once __DIR__ . '/../includes/document-terms.php';
+$totalPublications = (new Publication($db))->countPublished();
+$certificateOffer = currentDocumentOffer($db, (float)PUBLICATION_CERTIFICATE_PRICE);
 
-// A/B-тест: в варианте B (не-подписчик) цены свидетельства нет — оформляется по подписке.
-require_once __DIR__ . '/../classes/PricingMode.php';
-require_once __DIR__ . '/../classes/SubscriptionService.php';
-$pmUserId = $_SESSION['user_id'] ?? null;
-$pmIsSubscriber = $pmUserId ? (new SubscriptionService($db))->coversCertificates((int)$pmUserId) : false;
-$pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
-
-$pageTitle = 'Опубликовать статью бесплатно и получить свидетельство | ' . SITE_NAME;
-$pageDescription = 'Опубликуйте статью бесплатно в электронном педагогическом журнале — материал разместят после проверки, платно только свидетельство о публикации для аттестации.';
+$pageTitle = 'Бесплатная публикация в педагогическом журнале | ' . PUBLIC_SITE_NAME;
+$pageDescription = 'Опубликуйте статью бесплатно в электронном педагогическом журнале — материал разместят после проверки, свидетельство о публикации оформляется отдельно.';
 
 $rdActivePage = 'zhurnal';
 $additionalCSS = [
@@ -57,12 +52,12 @@ include __DIR__ . '/../includes/header-redesign.php';
   </div>
   <div class="rd-wrap" style="margin-top:24px;text-align:center;">
     <div class="rd-pill-row reveal-stagger" style="justify-content:center;">
-      <span class="rd-pill"><span class="dot"></span><?php echo number_format($totalPublications + 1250, 0, '', ' '); ?>+ публикаций</span>
-      <span class="rd-pill indigo">Свидетельство <?php echo $pmSubscriptionOnly ? 'по подписке' : htmlspecialchars(number_format((float)PUBLICATION_CERTIFICATE_PRICE, 0, ',', ' ')) . '&nbsp;₽'; ?></span>
+      <span class="rd-pill"><span class="dot"></span>Работ в журнале — <?= number_format($totalPublications, 0, ',', ' ') ?></span>
+      <span class="rd-pill indigo"><?= documentTermsLabel('Свидетельство', $certificateOffer) ?></span>
       <span class="rd-pill">После проверки материала</span>
     </div>
-    <h1 class="rd-hero-title rd-hero-title-sm reveal" style="max-width:880px;margin:0 auto;">Опубликуйте статью бесплатно и&nbsp;получите <span class="accent">свидетельство о&nbsp;публикации</span></h1>
-    <p class="rd-hero-sub reveal" style="max-width:720px;margin:14px auto 0;">Ваш материал разместят в&nbsp;электронном педагогическом журнале и&nbsp;он&nbsp;станет доступен коллегам по&nbsp;всей России.</p>
+    <h1 class="rd-hero-title rd-hero-title-sm reveal" style="max-width:880px;margin:0 auto;">Опубликуйте материал в <span class="accent">педагогическом журнале</span></h1>
+    <p class="rd-hero-sub reveal" style="max-width:720px;margin:14px auto 0;">Загрузите свою работу. После успешной проверки она бесплатно появится в журнале. Свидетельство можно оформить отдельно.</p>
   </div>
 </section>
 
@@ -77,7 +72,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div class="body">
         <div class="badge">Новое · ИИ‑генератор</div>
         <h2>Нет готовой статьи?</h2>
-        <p>Искусственный интеллект напишет педагогическую статью по&nbsp;вашей теме за&nbsp;3&nbsp;минуты.</p>
+        <p>ИИ подготовит черновик по вашей теме. Проверьте его и дополните своими примерами.</p>
       </div>
       <div class="arrow">Сгенерировать →</div>
     </a>
@@ -257,13 +252,13 @@ include __DIR__ . '/../includes/header-redesign.php';
             <!-- Submit -->
             <div class="rd-form-submit">
               <button type="submit" class="rd-btn rd-btn-primary" id="submitBtn">
-                <span class="btn-text">Опубликовать и&nbsp;получить свидетельство</span>
+                <span class="btn-text">Отправить на проверку</span>
                 <span class="btn-loader" style="display:none;">
                   <span class="spinner-small"></span>
                   Загрузка...
                 </span>
               </button>
-              <p class="submit-hint">После загрузки вы&nbsp;перейдёте к&nbsp;оформлению свидетельства<?php echo $pmSubscriptionOnly ? ' по подписке' : ' (' . htmlspecialchars(number_format((float)PUBLICATION_CERTIFICATE_PRICE, 0, ',', ' ')) . '&nbsp;₽)'; ?></p>
+              <p class="submit-hint">После успешной проверки материал бесплатно появится в журнале. Свидетельство оформляется по желанию.</p>
             </div>
           </form>
         </div>
@@ -299,10 +294,10 @@ include __DIR__ . '/../includes/header-redesign.php';
         <div class="rd-side-benefits">
           <h3>Почему стоит опубликоваться?</h3>
           <ul>
-            <li><span class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Официальное свидетельство для&nbsp;аттестации</span></li>
+            <li><span class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Свидетельство для портфолио</span></li>
             <li><span class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Публикация в&nbsp;СМИ (Эл.&nbsp;№ФС&nbsp;77‑74524)</span></li>
             <li><span class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Доступ коллегам по&nbsp;всей России</span></li>
-            <li><span class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Свидетельство сразу после оплаты</span></li>
+            <li><span class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Ссылка на опубликованную работу</span></li>
           </ul>
         </div>
 
@@ -327,7 +322,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           </details>
           <details>
             <summary>Сколько стоит свидетельство о публикации статьи?</summary>
-            <p>Сама публикация в журнале бесплатна. Платно только именное свидетельство о публикации с QR-кодом для проверки в реестре — оно нужно для портфолио и аттестации.</p>
+            <p><?= publicationTerms($certificateOffer) ?> Учёт документа при аттестации зависит от требований вашей комиссии.</p>
           </details>
         </div>
       </aside>

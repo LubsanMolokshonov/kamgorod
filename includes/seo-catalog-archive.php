@@ -42,3 +42,38 @@ function renderArchiveCatalogLinks(array $copy): void
     </ul></nav>
     <?php
 }
+
+/** Практические примеры и таблица выбора для тематических страниц конкурсов. */
+function renderCompetitionGuide(array $guide): void
+{
+    $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+    ?>
+    <section class="rd-section" id="competition-guide" aria-labelledby="competition-guide-title">
+      <div class="rd-wrap">
+        <h2 class="rd-section-title" id="competition-guide-title"><?= $escape($guide['heading']) ?></h2>
+        <table aria-labelledby="competition-guide-title">
+          <thead><tr>
+            <?php foreach ($guide['columns'] as $label): ?>
+              <th scope="col"><?= $escape($label) ?></th>
+            <?php endforeach; ?>
+          </tr></thead>
+          <tbody>
+            <?php foreach ($guide['rows'] as [$work, $tip]): ?>
+              <tr><th scope="row"><?= $escape($work) ?></th><td><?= $escape($tip) ?></td></tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+        <p><?= $escape($guide['advice']) ?></p>
+        <h3>Примеры номинаций</h3>
+        <ul>
+          <?php foreach ($guide['examples'] as $example): ?>
+            <li><a href="/konkursy/<?= rawurlencode($example['slug']) ?>/"><?= $escape($example['name']) ?></a>.
+              <?= $escape($example['details']) ?></li>
+          <?php endforeach; ?>
+        </ul>
+        <p><?= $escape(competitionProcessText()) ?></p>
+        <a href="/konkursy/">Другие направления конкурсов</a>
+      </div>
+    </section>
+    <?php
+}

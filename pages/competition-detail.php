@@ -28,7 +28,7 @@ if ($competition && !empty($competition['redirect_to_slug'])) {
 
 if (!$competition) {
     http_response_code(404);
-    $pageTitle = 'Конкурс не найден | ' . SITE_NAME;
+    $pageTitle = 'Конкурс не найден | ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Запрашиваемый конкурс не найден';
     $noindex = true;
     $rdActivePage = 'konkursy';
@@ -58,7 +58,7 @@ $specializations = $competitionObj->getSpecializations($competition['id']);
 
 $competitionSummary = $competitionContent['intro'] ?? ($competition['title'] . '. Участники: ' . $competition['target_participants'] . '. ' . competitionProcessText());
 $competitionSummary .= ' ' . competitionApplicantText($competitionFacts['participant_roles'] ?? []);
-$pageTitle = $competition['title'] . ' | ' . SITE_NAME;
+$pageTitle = $competition['title'] . ' | ' . PUBLIC_SITE_NAME;
 $pageDescription = mb_substr($competitionSummary, 0, 300);
 $canonicalUrl = SITE_URL . '/konkursy/' . $competition['slug'] . '/';
 
@@ -68,7 +68,7 @@ $jsonLd = [
     'name' => $competition['title'],
     'description' => mb_substr(strip_tags($competitionSummary), 0, 300),
     'url' => SITE_URL . '/konkursy/' . $competition['slug'] . '/',
-    'publisher' => ['@type' => 'Organization', 'name' => SITE_NAME, 'url' => SITE_URL],
+    'publisher' => ['@type' => 'Organization', '@id' => rtrim(SITE_URL, '/') . '/#organization', 'name' => PUBLIC_SITE_NAME, 'url' => SITE_URL],
     'mainEntity' => [
         '@type' => 'Service',
         'name' => 'Оформление участия: ' . $competition['title'],
@@ -98,8 +98,7 @@ $groupRegistrationUrl = '/pages/group-registration.php?product_type=competition&
 // FAQ-блок + микроразметка Schema.org/FAQPage.
 // Гибрид: пул с названием конкурса ({product}) → детерминированный поднабор по id конкурса.
 require_once __DIR__ . '/../includes/faq-helper.php';
-require_once __DIR__ . '/../includes/faq-pool-helper.php';
-$faqItems = competitionFaq($competition, $nominations, $competitionFacts['participant_roles'] ?? []);
+require_once __DIR__ . '/../includes/document-terms.php';
 // Отзывы продукта + микроразметка рейтинга (aggregateRating/review)
 require_once __DIR__ . '/../classes/Review.php';
 require_once __DIR__ . '/../includes/review-schema-helper.php';
@@ -119,18 +118,18 @@ $additionalJS = $additionalJS ?? [];
 $additionalJS[] = '/assets/js/reviews.js?v=' . filemtime(__DIR__ . '/../assets/js/reviews.js');
 
 // A/B-тест: в варианте B (не-подписчик) поштучной цены нет — диплом доступен только по подписке.
-require_once __DIR__ . '/../classes/PricingMode.php';
-require_once __DIR__ . '/../classes/SubscriptionService.php';
 $pmUserId = $_SESSION['user_id'] ?? null;
 $pmIsSubscriber = $pmUserId ? (new SubscriptionService($db))->coversCertificates((int)$pmUserId) : false;
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() || $pmIsSubscriber;
 
 if ($pmSubscriptionOnly) unset($jsonLd['mainEntity']['offers']);
+$offer = documentOfferLabel((float)$competition['price'], $pmIsSubscriber, $pmSubscriptionOnly);
+$paymentText = $pmSubscriptionOnly ? 'Диплом ' . $offer . '.' : 'Индивидуальное участие — ' . $offer . '.';
+$faqItems = competitionFaq($competition, $nominations, $competitionFacts['participant_roles'] ?? [], $paymentText, $pmSubscriptionOnly);
 $jsonLdArray = [$jsonLd, buildFaqJsonLd($faqItems)];
 
 include __DIR__ . '/../includes/header-redesign.php';
 
-$priceFormatted = number_format($competition['price'], 0, ',', ' ');
 
 ?>
 
@@ -144,17 +143,20 @@ $priceFormatted = number_format($competition['price'], 0, ',', ' ');
     <div class="cd-hero-grid">
       <div class="cd-hero-content">
         <div class="rd-pill-row reveal-stagger">
-          <span class="rd-pill"><span class="dot"></span>Конкурс для <?php echo htmlspecialchars($competition['target_participants_genitive'] ?? $competition['target_participants']); ?></span>
+          <span class="rd-pill"><span class="dot"></span><?= htmlspecialchars(!empty($competition['target_participants_genitive'])
+            ? 'Конкурс для ' . $competition['target_participants_genitive']
+            : 'Участники · ' . $competition['target_participants'], ENT_QUOTES, 'UTF-8') ?></span>
           <?php if ($deadline_formatted !== ''): ?><span class="rd-pill indigo"><?php echo htmlspecialchars($deadline_formatted); ?></span><?php endif; ?>
         </div>
 
         <h1 class="cd-hero-title reveal"><?php echo htmlspecialchars(seoHeading($competition['title'])); ?></h1>
         <?= renderSeoEditorial($seoPage ?? []) ?>
+        <p class="rd-hero-sub"><?= htmlspecialchars($paymentText, ENT_QUOTES, 'UTF-8') ?> Укажите номинацию и название работы. Файл загружать не нужно.</p>
 
         <div class="cd-hero-bullets reveal-stagger">
           <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Дистанционный формат</div>
           <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Одноэтапный</div>
-          <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Диплом сразу после оплаты</div>
+          <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Диплом в личном кабинете</div>
           <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Данные участника в дипломе</div>
         </div>
 
@@ -213,8 +215,8 @@ $priceFormatted = number_format($competition['price'], 0, ',', ' ');
       </div>
       <div class="cd-benefit">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
-        <h3>Быстрый результат</h3>
-        <p>Получите диплом сразу после оплаты — без ожидания.</p>
+        <h3>Диплом в PDF</h3>
+        <p><?= competitionDiplomaAvailabilityText() ?></p>
       </div>
       <div class="cd-benefit">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg></div>
@@ -223,8 +225,13 @@ $priceFormatted = number_format($competition['price'], 0, ',', ' ');
       </div>
       <div class="cd-benefit">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></div>
-        <h3>Акция 2+1</h3>
-        <p>При оплате двух конкурсов третий — бесплатно.</p>
+        <?php if ($pmSubscriptionOnly): ?>
+          <h3>Подписка</h3>
+          <p><?= htmlspecialchars($paymentText, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php else: ?>
+          <h3>Акция «2+1»</h3>
+          <p><?= competitionPromotionText() ?></p>
+        <?php endif; ?>
       </div>
     </div>
   </div>
@@ -306,8 +313,8 @@ $priceFormatted = number_format($competition['price'], 0, ',', ' ');
           <div class="price-row">По подписке</div>
           <div class="price-note">Диплом входит в подписку для портфолио — без поштучной оплаты</div>
           <?php else: ?>
-          <div class="price-row"><?php echo $priceFormatted; ?> ₽</div>
-          <div class="price-note">Третий конкурс — бесплатно при оплате двух</div>
+          <div class="price-row"><?= htmlspecialchars($offer, ENT_QUOTES, 'UTF-8') ?></div>
+          <div class="price-note">Итоговую стоимость со скидками вы увидите в корзине</div>
           <?php endif; ?>
         </div>
       </div>
@@ -326,8 +333,8 @@ $priceFormatted = number_format($competition['price'], 0, ',', ' ');
       <div class="note">Диплом конкурса входит в подписку для портфолио — оформляется без поштучной оплаты.</div>
       <?php else: ?>
       <div class="label">Стоимость участия</div>
-      <div class="amount"><?php echo $priceFormatted; ?> ₽</div>
-      <div class="note">При оплате двух конкурсов третий — бесплатно. Итоговая стоимость группы рассчитывается в форме.</div>
+      <div class="amount"><?= htmlspecialchars($offer, ENT_QUOTES, 'UTF-8') ?></div>
+      <div class="note"><?= competitionPromotionText() ?></div>
       <?php endif; ?>
       <a href="<?php echo $registrationUrl; ?>" class="rd-btn rd-btn-primary">
         Принять участие
@@ -432,7 +439,7 @@ $priceFormatted = number_format($competition['price'], 0, ',', ' ');
 
 <section id="pravila" class="rd-section"><div class="rd-wrap">
 <h2>Условия оформления и положение</h2>
-<?= generateRegulationsContent($competition, $competitionContent) ?>
+<?= generateRegulationsContent($competition, $competitionContent, $pmSubscriptionOnly ? $paymentText : null) ?>
 <p><a href="/ajax/download-regulations.php?competition_id=<?= (int)$competition['id'] ?>">Скачать условия в PDF</a></p>
 <?= competitionRelatedLinks('/konkursy/' . $competition['slug'] . '/') ?>
 </div></section>
@@ -452,13 +459,13 @@ $priceFormatted = number_format($competition['price'], 0, ',', ' ');
       </div>
       <div class="rd-step">
         <div class="rd-step-n">2</div>
-        <h4>Оплата</h4>
-        <p>Оплата через ЮKassa: банковские карты, электронные кошельки, СБП.</p>
+        <h4>Подтверждение заявки</h4>
+        <p><?= $pmSubscriptionOnly ? 'Проверьте условия подписки и оформите диплом.' : 'Проверьте сумму в корзине и оплатите участие через ЮКассу.' ?></p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">3</div>
         <h4>Доступ к кабинету</h4>
-        <p>Доступ к личному кабинету открывается автоматически сразу после оплаты.</p>
+        <p><?= competitionDiplomaAvailabilityText() ?></p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">4</div>
@@ -475,16 +482,16 @@ $priceFormatted = number_format($competition['price'], 0, ',', ' ');
     <div class="rd-trust-band reveal" style="text-align:center;">
       <div class="rd-trust-head" style="max-width:none;">
         <span class="rd-eyebrow">Готовы участвовать?</span>
-        <h2 style="color:#fff;font:700 clamp(28px, 3vw, 40px) var(--font-sans);letter-spacing:-.02em;margin:0 0 12px;">Получите диплом сегодня</h2>
-        <p style="color:#c2cdff;font-size:16px;line-height:1.55;margin:0 0 28px;">Заполните форму за 2 минуты и получите официальный диплом сразу после оплаты.</p>
+        <h2 style="color:#fff;font:700 clamp(28px, 3vw, 40px) var(--font-sans);letter-spacing:-.02em;margin:0 0 12px;">Оформите участие в конкурсе</h2>
+        <p style="color:#c2cdff;font-size:16px;line-height:1.55;margin:0 0 28px;">Проверьте данные участника, название работы и выбранное место перед оформлением.</p>
         <a href="<?php echo $registrationUrl; ?>" class="rd-btn rd-btn-primary" style="background:#fff;color:var(--indigo-700);">
           Принять участие
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
         <div style="margin-top:24px;display:flex;gap:24px;justify-content:center;flex-wrap:wrap;color:#d6deff;font-size:14px;">
           <span>✓ Дистанционно</span>
-          <span>✓ Диплом сразу</span>
-          <span>✓ Акция 2+1</span>
+          <span>✓ Диплом в PDF</span>
+          <span>✓ <?= $pmSubscriptionOnly ? 'По подписке' : 'Акция «2+1» для одиночных заявок' ?></span>
         </div>
       </div>
     </div>

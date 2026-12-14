@@ -5,6 +5,7 @@
  */
 
 session_start();
+require_once __DIR__ . '/../includes/seo-editorial.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/Publication.php';
@@ -31,7 +32,7 @@ if ($publication && !empty($publication['redirect_to_slug'])) {
 
 if (!$publication || $publication['status'] !== 'published' || $publication['source'] !== 'blog') {
     header('HTTP/1.0 404 Not Found');
-    $pageTitle = 'Статья не найдена | ' . SITE_NAME;
+    $pageTitle = 'Статья не найдена | ' . PUBLIC_SITE_NAME;
     $rdActivePage = 'blog';
     $additionalCSS = ['/assets/css/competition-detail.css', '/assets/css/journal-redesign.css'];
     include __DIR__ . '/../includes/header-redesign.php';
@@ -87,7 +88,7 @@ if ($articleHtml !== '' && $inlineCard) {
 
 $seoTitle = !empty($publication['meta_title']) ? $publication['meta_title'] : $publication['title'];
 $seoDescription = !empty($publication['meta_description']) ? $publication['meta_description'] : $publication['annotation'];
-$pageTitle = $seoTitle . ' | ' . SITE_NAME;
+$pageTitle = $seoTitle . ' | ' . PUBLIC_SITE_NAME;
 $pageDescription = mb_substr($seoDescription, 0, 160);
 $canonicalUrl = SITE_URL . '/blog/' . $publication['slug'] . '/';
 $noindex = !empty($publication['noindex']);
@@ -97,6 +98,7 @@ $rdActivePage = 'blog';
 $additionalCSS = [
     '/assets/css/reviews.css',
     '/assets/css/blog-discussion.css',
+    '/assets/css/blog-print-kit.css',
     '/assets/css/competition-detail.css?v=' . filemtime(__DIR__ . '/../assets/css/competition-detail.css'),
     '/assets/css/journal-redesign.css?v=' . filemtime(__DIR__ . '/../assets/css/journal-redesign.css'),
     '/assets/css/publication-extras.css?v=' . filemtime(__DIR__ . '/../assets/css/publication-extras.css'),
@@ -113,6 +115,11 @@ $ogImage = !empty($publication['cover_image_url'])
     : SITE_URL . '/assets/images/og-journal.jpg';
 
 // Разметка редакционной статьи и опубликованного обсуждения.
+$pageEditorial = seoEditorial(seoPageData($db), $publication);
+$byline = seoBlogAuthor($pageEditorial);
+$bylineUrl = $pageEditorial['author_url'] ?? '/redakciya/';
+$articlePublishedTime = seoPublicationTime($publication['published_at']);
+$articleModifiedTime = $pageEditorial['content_updated_at'] ?? null;
 $jsonLd = [
     '@context' => 'https://schema.org',
     '@type' => 'BlogPosting',
@@ -124,20 +131,14 @@ $jsonLd = [
     'description' => mb_substr(strip_tags($seoDescription), 0, 300),
     'url' => SITE_URL . '/blog/' . $publication['slug'] . '/',
     'image' => $ogImage,
-    'author' => [
-        '@type' => 'Organization',
-        'name' => $publication['author_name'] ?? SITE_NAME,
-        'url' => SITE_URL,
-    ],
-    'datePublished' => date('c', strtotime($publication['published_at'])),
-    'dateModified' => date('c', strtotime($publication['updated_at'] ?? $publication['published_at'])),
     'publisher' => [
         '@type' => 'Organization',
-        'name' => SITE_NAME,
+        'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL . '/',
         'logo' => SITE_URL . '/assets/images/logo.svg'
     ]
 ];
+if ($articlePublishedTime) $jsonLd['datePublished'] = $articlePublishedTime;
 if (!empty($tags)) {
     $jsonLd['keywords'] = array_column($tags, 'name');
 }
@@ -156,12 +157,6 @@ $breadcrumbJsonLd = [
 ];
 $jsonLd = blogDiscussionSchema($jsonLd, $discussionStats, $discussionPage['rows']);
 $jsonLdArray = [$jsonLd, $breadcrumbJsonLd];
-$articlePublishedTime = $jsonLd['datePublished'];
-$articleModifiedTime = $jsonLd['dateModified'];
-
-$months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-$pubDate = new DateTime($publication['published_at']);
-$pubDateStr = $pubDate->format('d') . ' ' . $months[$pubDate->format('n') - 1] . ' ' . $pubDate->format('Y');
 
 // Редакционные страницы открывают все ссылки в новой вкладке, включая шаблонные.
 // Пропускаем скрипты, стили и комментарии: их содержимое не является HTML-ссылками.
@@ -183,12 +178,6 @@ ob_start(static function (string $html): string {
 include __DIR__ . '/../includes/header-redesign.php';
 ?>
 
-<section class="rd-section" style="padding:32px 0 24px;">
-  <div class="rd-wrap">
-
-  </div>
-</section>
-
 <section class="rd-section" style="padding-top:0;">
   <div class="rd-wrap">
     <div class="pub-detail-layout">
@@ -202,25 +191,31 @@ include __DIR__ . '/../includes/header-redesign.php';
         <?php endif; ?>
 
         <h1><?php echo htmlspecialchars(seoHeading($publication['title'])); ?></h1>
-        <?= renderSeoEditorial($seoPage ?? []) ?>
 
         <div class="pub-meta">
           <div class="author-block">
             <div class="author-info">
-              <span class="author-name"><?php echo htmlspecialchars($publication['author_name']); ?></span>
+              <a class="author-name" href="<?= htmlspecialchars($bylineUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($byline['name'], ENT_QUOTES, 'UTF-8') ?></a>
+              <?php if (!empty($pageEditorial['author_role'])): ?>
+                <span class="author-org"><?= htmlspecialchars($pageEditorial['author_role'], ENT_QUOTES, 'UTF-8') ?></span>
+              <?php endif; ?>
             </div>
           </div>
           <div class="meta-stats">
+            <?php if ($articlePublishedTime): ?>
             <span class="meta-item">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              <?php echo $pubDateStr; ?>
+              <time datetime="<?= $articlePublishedTime ?>"><?= seoReadableDate($articlePublishedTime) ?></time>
             </span>
+            <?php endif; ?>
             <span class="meta-item">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              <?php echo number_format($publication['views_count']); ?> просмотров
+              Просмотры&nbsp;<?= number_format((int)$publication['views_count'], 0, ',', ' ') ?>
             </span>
           </div>
         </div>
+
+        <?= renderSeoEditorial($seoPage ?? [], $pageEditorial, $bylineUrl) ?>
 
         <?php if (!empty($tags)): ?>
         <div class="pub-tags">
@@ -234,6 +229,18 @@ include __DIR__ . '/../includes/header-redesign.php';
         <div class="pub-annotation">
           <p><?php echo nl2br(htmlspecialchars($publication['annotation'])); ?></p>
         </div>
+        <?php endif; ?>
+
+        <?php if (in_array($publication['slug'], ['poslovicy-o-trude', 'poslovicy-o-vremenah-goda'], true)):
+          $kitPath = '/assets/docs/' . $publication['slug']; ?>
+          <aside class="blog-print-kit" aria-label="Материалы для печати">
+            <strong>Комплект для занятия</strong>
+            <p>Шесть карточек, задания и подсказки для педагога можно скачать бесплатно без регистрации. Распечатайте три листа А4 с одной стороны, чтобы разрезать карточки.</p>
+            <div class="blog-print-actions">
+              <a href="<?= $kitPath ?>.pdf" download>Для печати · PDF</a>
+              <a href="<?= $kitPath ?>.docx" download>Для редактирования · DOCX</a>
+            </div>
+          </aside>
         <?php endif; ?>
 
         <?php if (!empty($toc)): ?>

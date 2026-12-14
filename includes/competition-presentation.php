@@ -57,6 +57,14 @@ function competitionPortfolioText(array $roles = []): string {
     return $text;
 }
 
+function competitionDiplomaAvailabilityText(): string {
+    return 'Электронный диплом можно скачать в личном кабинете после подтверждения оплаты или оформления по подписке.';
+}
+
+function competitionPromotionText(): string {
+    return 'Добавьте три индивидуальные заявки в одну корзину. Самая недорогая из трёх будет бесплатной. Для групп действуют отдельные скидки.';
+}
+
 function competitionDiscountText(): string {
     require_once __DIR__ . '/group-pricing.php';
     $groups = [];
@@ -72,16 +80,18 @@ function competitionDeadline(array $content): string {
     return !empty($content['year_round']) ? 'Круглогодичный прием' : '';
 }
 
-function competitionFaq(array $competition, array $nominations, array $roles = []): array {
+function competitionFaq(array $competition, array $nominations, array $roles = [], string $paymentText = '', bool $subscriptionOnly = false): array {
     $items = [
         ['q' => 'Кто участвует и кто оформляет заявку?', 'a' => 'Участники: ' . $competition['target_participants'] . '. ' . competitionApplicantText($roles)],
         ['q' => 'Какие номинации доступны?', 'a' => $nominations ? implode('; ', $nominations) . '.' : 'Уточните доступные номинации у поддержки перед оформлением.'],
         ['q' => 'Как оформляется участие?', 'a' => competitionProcessText()],
-        ['q' => 'Когда доступен документ?', 'a' => 'Электронный диплом доступен в личном кабинете после подтверждения оплаты или оформления по условиям вашей подписки.'],
-        ['q' => 'Как узнать итоговую стоимость?', 'a' => 'Цена выбранного варианта и дополнительных документов показывается в форме и корзине до оплаты.'],
-        ['q' => 'Как действуют акция 2+1 и скидка группы?', 'a' => competitionDiscountText()],
+        ['q' => 'Когда доступен документ?', 'a' => competitionDiplomaAvailabilityText()],
+        ['q' => 'Как узнать итоговую стоимость?', 'a' => trim($paymentText . ' Стоимость дополнительных документов и итоговая сумма видны в форме и корзине до оплаты.')],
         ['q' => 'Можно ли использовать диплом в портфолио?', 'a' => competitionPortfolioText($roles)],
     ];
+    if (!$subscriptionOnly) {
+        $items[] = ['q' => 'Как действуют акция 2+1 и скидка группы?', 'a' => competitionDiscountText()];
+    }
     return array_map(static fn($item) => array_map(static fn($v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8'), $item), $items);
 }
 

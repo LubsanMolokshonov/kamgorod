@@ -21,7 +21,7 @@ require_once __DIR__ . '/../classes/Competition.php';
  */
 require_once __DIR__ . '/competition-presentation.php';
 
-function generateRegulationsContent($competition, ?array $content = null) {
+function generateRegulationsContent($competition, ?array $content = null, ?string $subscriptionTerms = null) {
     global $db;
     $facts = isset($db) && $db instanceof PDO ? competitionFacts($db, (int)$competition['id']) : [];
     if ($content === null) $content = $facts['content_json'] ?? [];
@@ -35,9 +35,13 @@ function generateRegulationsContent($competition, ?array $content = null) {
     foreach ($nominations as $nomination) if (is_string($nomination) && trim($nomination) !== '') $html .= '<li>' . $e($nomination) . '</li>';
     $html .= '</ul>';
     $html .= '<h3>Порядок оформления</h3><p>' . $e(competitionProcessText()) . '</p>';
-    $html .= '<h3>Стоимость и документы</h3><p>Базовая стоимость оформления: ' . $e(number_format((float)$competition['price'], 0, ',', ' ')) . ' ₽. Действующие условия подписки, скидки и дополнительные документы учитываются в форме и корзине до оплаты. Электронный диплом доступен в личном кабинете после подтверждения оплаты или оформления по подписке.</p>';
+    // В карточке подписки не показываем альтернативный тариф. В PDF остаются общие условия.
+    $terms = $subscriptionTerms ?? ('Базовая стоимость оформления: ' . number_format((float)$competition['price'], 0, ',', ' ') . ' ₽.');
+    $html .= '<h3>Стоимость и документы</h3><p>' . $e($terms) . ' Действующие условия подписки, скидки и дополнительные документы учитываются в форме и корзине до оплаты. Электронный диплом доступен в личном кабинете после подтверждения оплаты или оформления по подписке.</p>';
     $html .= '<p>' . $e(competitionPortfolioText($facts['participant_roles'] ?? [])) . '</p>';
-    $html .= '<h3>Акции и групповое оформление</h3><p>' . $e(competitionDiscountText()) . '</p>';
+    if ($subscriptionTerms === null) {
+        $html .= '<h3>Акции и групповое оформление</h3><p>' . $e(competitionDiscountText()) . '</p>';
+    }
     foreach (['submission_requirements'=>'Требования к работе', 'assessment'=>'Порядок определения результата', 'rules'=>'Положение конкурса'] as $field=>$label) {
         if (!empty($content[$field])) $html .= '<h3>' . $label . '</h3><p>' . nl2br($e($content[$field])) . '</p>';
     }

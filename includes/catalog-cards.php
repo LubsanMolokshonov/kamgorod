@@ -2,6 +2,7 @@
 if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(403); die('CLI only'); }
 /** Общий рендер карточек: серверная страница и AJAX используют одну разметку. */
 require_once __DIR__ . '/url-helper.php';
+require_once __DIR__ . '/public-brand.php';
 require_once __DIR__ . '/../classes/Course.php';
 require_once __DIR__ . '/../classes/CoursePriceAB.php';
 require_once __DIR__ . '/../classes/Olympiad.php';
@@ -62,7 +63,7 @@ foreach ($items as $item): ?>
 <a class="rd-card" data-product-id="<?= (int)$item['id'] ?>" href="<?= htmlspecialchars(buildProductUrl('konkursy', $item['slug'], $item['id']), ENT_QUOTES, 'UTF-8') ?>">
 <div class="rd-card-pat"></div><div class="rd-card-tags"><span class="rd-tag indigo"><?= htmlspecialchars(COMPETITION_CATEGORIES[$item['category']] ?? '', ENT_QUOTES, 'UTF-8') ?></span></div>
 <h4><?= htmlspecialchars($item['title'], ENT_QUOTES, 'UTF-8') ?></h4><div class="rd-card-meta"><?= htmlspecialchars(mb_substr(strip_tags($item['description'] ?? ''), 0, 120), ENT_QUOTES, 'UTF-8') ?></div>
-<div class="rd-card-foot"><div class="rd-price-now"><?= $subscriptionOnly ? '' : number_format((float)$item['price'], 0, ',', ' ') . ' ₽' ?></div><span class="rd-join-btn">Участвовать</span></div></a>
+<div class="rd-card-foot"><div class="rd-price-now"><?= $subscriptionOnly ? 'По подписке' : number_format((float)$item['price'], 0, ',', ' ') . ' ₽' ?></div><span class="rd-join-btn">Участвовать</span></div></a>
 <?php endforeach; endif; ?>
 <?php if ($section === 'olimpiady'): $olympiads = $items; ?>
 <?php foreach ($olympiads as $olympiad):
@@ -86,7 +87,7 @@ foreach ($items as $item): ?>
                   <?php echo htmlspecialchars(mb_substr(strip_tags($olympiad['description'] ?? ''), 0, 120), ENT_QUOTES, 'UTF-8'); ?>…
                 </div>
                 <div class="rd-card-foot">
-                  <div class="rd-price-now">Бесплатное участие</div>
+                  <div class="rd-price-now">Бесплатный тест</div>
                   <span class="rd-join-btn">Пройти →</span>
                 </div>
               </<?= $oUrl ? 'a' : 'div' ?>>
@@ -107,7 +108,7 @@ foreach ($items as $item): ?>
                 <h4><?php echo htmlspecialchars($pub['title'], ENT_QUOTES, 'UTF-8'); ?></h4>
                 <div class="rd-card-meta">
                   <?php if (!empty($pub['author_name'])): ?>
-                    <?php echo htmlspecialchars($pub['author_name'], ENT_QUOTES, 'UTF-8'); ?> · <?php echo $pubDate; ?>
+                    <?php echo htmlspecialchars(portalPublicationByline($pub), ENT_QUOTES, 'UTF-8'); ?> · <?php echo $pubDate; ?>
                   <?php else: ?>
                     <?php echo $pubDate; ?>
                   <?php endif; ?>

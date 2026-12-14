@@ -17,7 +17,8 @@ function seoPageData(PDO $pdo, ?string $path = null): array {
             $cache[$key] = [];
         }
     }
-    return $cache[$key];
+    // Явная запись в админке, в том числе пустая, заменяет исходную отметку.
+    return $cache[$key] ?: seoInitialReview($path);
 }
 
 function seoHeading(string $fallback): string {
@@ -25,40 +26,155 @@ function seoHeading(string $fallback): string {
     return (string)($seoPage['seo_h1'] ?? '') !== '' ? $seoPage['seo_h1'] : $fallback;
 }
 
-function seoEditorial(array $page): array {
-    return json_decode($page['editorial_json'] ?? '{}', true) ?: [];
+/** Сверены только шесть цитат в каждой опубликованной версии, без именной экспертизы. */
+function seoInitialReview(string $path): array {
+    $sha = match ($path) {
+        '/blog/poslovicy-o-trude/' => 'c80b45ee6132e236c5076e35aedbff6f7e61606ca67e14463ed7f22dbd198829',
+        '/blog/poslovicy-o-vremenah-goda/' => 'a3226f8279e4c5f91782e07fb86c2c9eacb12bea38b99c9c7c77644f99659f45',
+        default => null,
+    };
+    if (!$sha) return [];
+    return ['editorial_json' => json_encode([
+        'editor_name' => 'Редакция ФГОС-практикума',
+        'editor_url' => '/redakciya/',
+        'editor_type' => 'Organization',
+        'reviewed_at' => '2026-12-14',
+        'review_scope' => 'Формулировки шести пословиц сверены со сборником В. И. Даля «Пословицы русского народа».',
+        'review_sha256' => $sha,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)];
+}
+
+function seoReviewHash(array $document): string {
+    return hash('sha256', implode("\0", [
+        $document['title'] ?? '',
+        $document['annotation'] ?? $document['description'] ?? '',
+        $document['content'] ?? '',
+    ]));
+}
+
+/** В БД published_at записана по московским часам. Технический updated_at в UTC не является датой редактуры. */
+function seoPublicationTime(?string $raw): ?string {
+    if (!$raw) return null;
+    $zone = new DateTimeZone('Europe/Moscow');
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $zone);
+    return $date && $date->format('Y-m-d H:i:s') === $raw && $date <= new DateTimeImmutable('now', $zone)
+        ? $date->format(DATE_ATOM) : null;
+}
+
+function seoEditorialDate($value, ?string $publishedAt = null): ?string {
+    if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)) return null;
+    if (!seoPublicationTime($value . ' 00:00:00')) return null;
+    // У даты правки нет времени. В день публикации отдельную дату не выводим.
+    if ($publishedAt !== null && (!seoPublicationTime($publishedAt) || $value <= substr($publishedAt, 0, 10))) return null;
+    return $value;
+}
+
+function seoReadableDate(string $iso): string {
+    $months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    $date = new DateTimeImmutable($iso);
+    return $date->format('j') . ' ' . $months[$date->format('n') - 1] . ' ' . $date->format('Y');
+}
+
+function seoEditorial(array $page, ?array $document = null): array {
+    $data = json_decode($page['editorial_json'] ?? '{}', true);
+    if (!is_array($data)) return [];
+    $publishedAt = $document === null ? null : ($document['published_at'] ?? '');
+    if (!seoEditorialDate($data['content_updated_at'] ?? null, $publishedAt)) unset($data['content_updated_at']);
+
+    $reviewed = seoEditorialDate($data['reviewed_at'] ?? null);
+    if ($document === null || !$reviewed || empty($data['editor_name']) || empty($data['editor_url'])
+        || empty($data['review_scope']) || !is_string($data['review_sha256'] ?? null)
+        || !hash_equals(seoReviewHash($document), $data['review_sha256'])
+        || $reviewed < ($data['content_updated_at'] ?? '')) {
+        // Без подтверждения текущей версии не приписываем проверку человеку или организации.
+        unset($data['reviewed_at'], $data['review_scope'], $data['editor_name'], $data['editor_url'], $data['editor_role'], $data['editor_type']);
+    }
+    return $data;
+}
+
+function seoBlogAuthor(array $editorial = []): array {
+    if (!empty($editorial['author_name']) && !empty($editorial['author_url'])) {
+        return [
+            '@type' => ($editorial['author_type'] ?? '') === 'Organization' ? 'Organization' : 'Person',
+            'name' => $editorial['author_name'],
+            'url' => rtrim(SITE_URL, '/') . $editorial['author_url'],
+        ];
+    }
+    return ['@type' => 'Organization', 'name' => 'Редакция ФГОС-практикума', 'url' => rtrim(SITE_URL, '/') . '/redakciya/'];
 }
 
 function seoEditorialSchema(array $schema, array $editorial): array {
-    foreach (['author', 'editor'] as $role) {
-        if ($role === 'author' && str_starts_with(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?? '', '/publikaciya/')) continue;
-        if (!empty($editorial[$role . '_name']) && !empty($editorial[$role . '_url'])) {
-            $schema[$role] = ['@type' => ($editorial[$role . '_type'] ?? '') === 'Organization' ? 'Organization' : 'Person',
-                'name' => $editorial[$role . '_name'], 'url' => rtrim(SITE_URL, '/') . $editorial[$role . '_url']];
-        }
+    if (($schema['@type'] ?? '') === 'BlogPosting') {
+        $schema['author'] = seoBlogAuthor($editorial);
+    } elseif (($schema['@type'] ?? '') !== 'Article' && !empty($editorial['author_name']) && !empty($editorial['author_url'])) {
+        $schema['author'] = seoBlogAuthor($editorial);
+    }
+    // schema.org/editor принимает только Person. Редакцию-организацию указываем в видимой подписи.
+    if (!empty($editorial['editor_name']) && ($editorial['editor_type'] ?? 'Person') === 'Person') {
+        $schema['editor'] = ['@type' => 'Person', 'name' => $editorial['editor_name'], 'url' => rtrim(SITE_URL, '/') . $editorial['editor_url']];
     }
     if (!empty($editorial['content_updated_at'])) $schema['dateModified'] = $editorial['content_updated_at'];
     if (!empty($editorial['sources'])) $schema['citation'] = array_values($editorial['sources']);
     return $schema;
 }
 
-function renderSeoEditorial(array $page): string {
+function renderSeoEditorial(array $page, ?array $fields = null, ?string $bylineUrl = null): string {
     $e = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
-    $d = seoEditorial($page); $html = '';
-    if (str_starts_with(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?? '', '/publikaciya/')) foreach(['author_name','author_url','author_role'] as $field) unset($d[$field]);
-    foreach (['author' => 'Автор / составитель', 'editor' => 'Редактор'] as $key => $label) {
-        if (empty($d[$key . '_name']) || empty($d[$key . '_url'])) continue;
-        $html .= '<p>' . $label . ': <a href="' . $e($d[$key . '_url']) . '">' . $e($d[$key . '_name']) . '</a>';
-        if (!empty($d[$key . '_role'])) $html .= ' — ' . $e($d[$key . '_role']);
+    $d = $fields ?? seoEditorial($page);
+    $html = '';
+    if ($bylineUrl === null && !empty($d['author_name']) && !empty($d['author_url'])) {
+        $html .= '<p>Автор материала — <a href="' . $e($d['author_url']) . '">' . $e($d['author_name']) . '</a>';
+        if (!empty($d['author_role'])) $html .= ' — ' . $e($d['author_role']);
         $html .= '</p>';
     }
-    if (!empty($d['content_updated_at'])) $html .= '<p>Актуализировано: <time datetime="' . $e($d['content_updated_at']) . '">' . $e($d['content_updated_at']) . '</time></p>';
-    if (!empty($d['reviewed_at']) && !empty($d['editor_name'])) $html .= '<p>Проверено редактором: ' . $e($d['reviewed_at']) . '</p>';
+    if (!empty($d['content_updated_at'])) {
+        $html .= '<p>Обновлено <time datetime="' . $e($d['content_updated_at']) . '">' . seoReadableDate($d['content_updated_at']) . '</time></p>';
+    }
+    if (!empty($d['reviewed_at'])) {
+        $byEditorialTeam = $d['editor_url'] === '/redakciya/' && $d['editor_url'] === $bylineUrl;
+        $label = $byEditorialTeam ? 'Редакционная проверка' : 'Проверка материала';
+        $html .= '<p class="editorial-review"><strong>' . $label . '</strong> <time datetime="' . $e($d['reviewed_at']) . '">' . seoReadableDate($d['reviewed_at']) . '</time>';
+        if (!$byEditorialTeam) {
+            $html .= '<br><a href="' . $e($d['editor_url']) . '">' . $e($d['editor_name']) . '</a>';
+            if (!empty($d['editor_role'])) $html .= ', ' . $e($d['editor_role']);
+        }
+        $html .= '</p><p>' . $e($d['review_scope']) . '</p>';
+    }
     if (!empty($d['sources'])) {
-        $html .= '<p>Первоисточники:</p><ul>';
+        $html .= '<p>Первоисточники</p><ul>';
         foreach ($d['sources'] as $source) $html .= '<li><a href="' . $e($source) . '" rel="noopener">' . $e($source) . '</a></li>';
         $html .= '</ul>';
     }
     if (!empty($page['intro_text'])) $html = '<p>' . nl2br($e($page['intro_text'])) . '</p>' . $html;
     return $html !== '' ? '<section class="seo-editorial" aria-label="Сведения о материале">' . $html . '</section>' : '';
+}
+
+/** Админка сверяет хеш с исходным текстом без вставок шаблона, рекламы и комментариев. */
+function seoReviewDocument(PDO $db, string $path): ?array {
+    if (!preg_match('~^/(blog|publikaciya|material)/([a-z0-9-]+)/$~D', $path, $parts)) return null;
+    $sql = match ($parts[1]) {
+        'material' => "SELECT title, description, content, published_at FROM materials WHERE status = 'published' AND slug = ?",
+        'blog' => "SELECT title, annotation, content, published_at FROM publications WHERE source = 'blog' AND status = 'published' AND slug = ?",
+        'publikaciya' => "SELECT title, annotation, content, published_at FROM publications WHERE source <> 'blog' AND status = 'published' AND slug = ?",
+    };
+    $query = $db->prepare($sql);
+    $query->execute([$parts[2]]);
+    return $query->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+function seoValidateReview(array $data, ?array $document): void {
+    if ($document && isset($data['content_updated_at']) && !seoEditorialDate($data['content_updated_at'], $document['published_at'] ?? '')) {
+        throw new InvalidArgumentException('Укажите дату содержательной правки после дня публикации.');
+    }
+    if (!array_intersect(['reviewed_at', 'review_scope', 'review_sha256', 'editor_name', 'editor_url'], array_keys($data))) return;
+    if (!$document) throw new InvalidArgumentException('Подтвердить проверку можно на странице статьи, публикации или учебного материала.');
+    if (trim($data['editor_name'] ?? '') === '' || empty($data['editor_url']) || trim($data['review_scope'] ?? '') === '' || !seoEditorialDate($data['reviewed_at'] ?? null)) {
+        throw new InvalidArgumentException('Для отметки нужны имя или редакция, ссылка, дата и описание проверки.');
+    }
+    if ($data['reviewed_at'] < ($data['content_updated_at'] ?? '')) {
+        throw new InvalidArgumentException('Дата проверки предшествует правке текста. Снимите отметку или проверьте новую версию.');
+    }
+    if (!hash_equals(seoReviewHash($document), $data['review_sha256'] ?? '')) {
+        throw new InvalidArgumentException('Хеш не соответствует текущей версии. Снимите отметку или повторно сверьте текст.');
+    }
 }

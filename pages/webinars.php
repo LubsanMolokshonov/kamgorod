@@ -12,6 +12,13 @@ require_once __DIR__ . "/../classes/AudienceType.php";
 require_once __DIR__ . "/../includes/seo-url.php";
 require_once __DIR__ . "/../includes/catalog-meta.php";
 
+require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/document-terms.php';
+require_once __DIR__ . '/../includes/webinar-schema-helper.php';
+require_once __DIR__ . '/../classes/WebinarQuiz.php';
+
+initSession();
+$now = new DateTimeImmutable();
 $webinarObj = new Webinar($db);
 
 // Маппинг sc (URL slug) → status (internal key) для SEO URL из .htaccess
@@ -86,7 +93,11 @@ if (!empty($selectedSpec)) {
 $totalWebinars = $catalogListing->count();
 if ($catalogRequest['page'] > max(1, (int)ceil($totalWebinars / CatalogListing::PAGE_SIZE))) catalogNotFound();
 $webinars = $catalogListing->page($catalogRequest['page']);
-$counts = $webinarObj->countByStatus();
+$counts = [];
+foreach (['upcoming' => 'upcoming', 'recordings' => 'recordings', 'autowebinars' => 'videolecture'] as $key => $filter) {
+    $options = array_replace($catalogOptions, ['status' => $filter]);
+    $counts[$key] = $status === $filter ? $totalWebinars : (new CatalogListing($db, 'vebinary', $options, $catalogRequest['q']))->count();
+}
 
 // Counts per filter — скрываем пустые пункты + noindex пустых страниц
 $baseStatusFilters = [];
@@ -142,20 +153,20 @@ $hasAnyFilter      = !empty($status) || $hasAudienceFilter;
 $audienceSeoPhrase = buildAudienceSeoPhrase($selectedCategoryData, $selectedTypeData, $selectedSpecData ?? null);
 
 // Дефолтные тексты (fallback)
-$h1Subtext = 'Смотрите видеолекции и прямые эфиры от ведущих экспертов в сфере образования. Бесплатное участие, сертификат на 2 ак. часа — для аттестации и портфолио.';
+$h1Subtext = 'Выберите тему и формат. Даты эфиров, условия просмотра и оформления сертификата указаны в карточках.';
 $h2Title   = 'Выберите вебинар или видеолекцию';
-$h2Subtext = 'Найдено: <strong>' . (int)$totalWebinars . '</strong>. Все с возможностью получить именной сертификат.';
+$h2Subtext = 'Найдено: <strong>' . (int)$totalWebinars . '</strong>.';
 
 if ($hasAudienceFilter && $audienceSeoPhrase !== '') {
     $seo = buildCatalogSeoBlocks([
         'phrase'         => $audienceSeoPhrase,
         'count'          => $totalWebinars,
-        'titleTpl'       => $catalogBase . ' {phrase} 2026 года — соответствие ФГОС | ' . SITE_NAME,
-        'descriptionTpl' => 'Вебинары и видеолекции {phrase} для учителей, педагогов и школьников. Именные сертификаты на 2 ак. часа соответствуют ФГОС и принимаются при аттестации.',
+        'titleTpl'       => $catalogBase . ' {phrase} | ' . PUBLIC_SITE_NAME,
+        'descriptionTpl' => 'Вебинары и видеолекции {phrase}. Программа, спикеры, условия участия и получения сертификата.',
         'h1Tpl'          => $catalogBase . ' {phrase}',
-        'h1SubtextTpl'   => 'Смотрите вебинары {phrase} от ведущих экспертов в сфере образования. Бесплатное участие, именной сертификат на 2 ак. часа — для аттестации и портфолио.',
+        'h1SubtextTpl'   => 'Выберите вебинар {phrase}. Условия участия и оформления сертификата указаны в карточках.',
         'h2Tpl'          => 'Выберите вебинар {phrase} под свой уровень',
-        'h2SubtextTpl'   => 'Найдено: <strong>{count}</strong> вебинаров {phrase}. Все с возможностью получить именной сертификат.',
+        'h2SubtextTpl'   => 'Найдено: <strong>{count}</strong> вебинаров {phrase}.',
     ]);
     $pageTitle       = $seo['title'];
     $pageDescription = $seo['description'];
@@ -168,8 +179,8 @@ if ($hasAudienceFilter && $audienceSeoPhrase !== '') {
         'base'             => $catalogBase,
         'audiencePhrase'   => buildAudiencePhrase($selectedCategoryData, $selectedTypeData, $selectedSpecData ?? null),
         'hasFilter'        => $hasAnyFilter,
-        'titleSuffix'      => ' | ' . SITE_NAME,
-        'descriptionTpl'   => '{h1}. Бесплатное участие, именной сертификат на 2 ак. часа — для аттестации и портфолио.',
+        'titleSuffix'      => ' | ' . PUBLIC_SITE_NAME,
+        'descriptionTpl'   => '{h1}. Программы, спикеры, даты эфиров и условия оформления сертификата.',
         'h1FallbackPrefix' => 'Вебинары для педагогов с ',
         'h1FallbackAccent' => 'именным сертификатом',
     ]);
@@ -190,33 +201,36 @@ $additionalJS = ["/assets/js/audience-filter.js?v=" . filemtime(__DIR__ . "/../a
 $earlyHeadScripts = ['<script>' . file_get_contents(__DIR__ . '/../assets/js/catalog-scroll.js') . '</script>'];
 
 // A/B-тест: в варианте B (не-подписчик) цены сертификата в каталоге скрыты — только по подписке.
-require_once __DIR__ . "/../classes/PricingMode.php";
-require_once __DIR__ . "/../classes/SubscriptionService.php";
 $pmUserId = $_SESSION['user_id'] ?? null;
 $pmIsSubscriber = $pmUserId ? (new SubscriptionService($db))->coversCertificates((int)$pmUserId) : false;
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
 
 // FAQ-блок + микроразметка Schema.org/FAQPage
 require_once __DIR__ . "/../includes/faq-helper.php";
+$certificateTerms = $pmIsSubscriber ? 'Сертификат входит в вашу подписку.'
+    : ($pmSubscriptionOnly ? 'Сертификат можно оформить по подписке.' : 'Стоимость сертификата указана в карточке мероприятия.');
 $faqItems = [
-    ['q' => 'Участие в вебинаре платное?', 'a' => 'Нет, участие в эфирах и видеолекциях бесплатное. ' . ($pmSubscriptionOnly ? 'Именной сертификат участника для портфолио оформляется по подписке — без поштучной оплаты.' : 'Платный — только именной сертификат участника (от 200 ₽).')],
-    ['q' => 'Как получить ссылку на трансляцию?', 'a' => 'После регистрации ссылка на эфир придёт на email. За сутки и за час до начала отправим напоминание.'],
-    ['q' => 'Будет ли запись?', 'a' => 'Да. После эфира мы пришлём ссылку на запись и презентацию спикера. Видеолекции изначально доступны 24/7.'],
-    ['q' => 'Чем отличается вебинар от видеолекции?', 'a' => 'Вебинар — это прямой эфир в назначенное время с возможностью задать вопрос спикеру. Видеолекция — готовая запись, которую можно смотреть в любое время.'],
-    ['q' => 'Как получить сертификат?', 'a' => 'После просмотра пройдите короткий тест из 5 вопросов. Затем оформите именной сертификат на 2 ак. часа — он сразу появится в личном кабинете.'],
-    ['q' => 'Принимается ли сертификат при аттестации?', 'a' => 'Сертификаты выдаются от имени зарегистрированного СМИ (Эл. №ФС 77-74524) и принимаются в портфолио. Для аттестации лучше сочетать с курсами повышения квалификации в ФИС ФРДО.'],
+    ['q' => 'Сколько стоит участие?', 'a' => 'Бесплатные эфиры и видеолекции отмечены в каталоге. Сертификат оформляется по желанию. ' . $certificateTerms],
+    ['q' => 'Как зарегистрироваться?', 'a' => 'Откройте карточку, проверьте формат и заполните форму регистрации. Ваши мероприятия появятся в личном кабинете.'],
+    ['q' => 'Где найти запись?', 'a' => 'Откройте фильтр «Архив записей». Условия просмотра указаны на странице каждого материала.'],
+    ['q' => 'Для сертификата нужен тест?', 'a' => 'Тест нужен для сертификата за видеолекцию. Нужно не менее ' . WebinarQuiz::PASS_THRESHOLD . ' правильных ответов. Для прямого эфира такой тест не требуется.'],
+    ['q' => 'Можно ли использовать сертификат при аттестации?', 'a' => 'Сертификат можно добавить в портфолио. Заранее уточните требования к документам в вашей аттестационной комиссии.'],
 ];
-$faqItems = $archiveCatalogCopy['faq'] ?? $faqItems;
 $jsonLdArray = [buildFaqJsonLd($faqItems)];
-
-// Микроразметка Schema.org/Product для листинга (гибрид рейтинга)
-require_once __DIR__ . "/../includes/listing-schema-helper.php";
-$jsonLdArray[] = buildListingSchema($db, 'webinar', 'vebinary', $pageTitle, $pageDescription, $ogImage, SITE_NAME);
 
 $catalogPolicy = catalogPolicy($db, 'vebinary', $catalogOptions, $totalWebinars, $catalogRequest['page']);
 $canonicalUrl = $catalogPolicy['canonical'];
 $robotsContent = $catalogRequest['q'] !== '' ? 'noindex,follow' : $catalogPolicy['robots'];
 if ($catalogRequest['page'] > 1) $pageTitle .= ' — страница ' . $catalogRequest['page'];
+
+$jsonLdArray[] = [
+    '@context' => 'https://schema.org', '@type' => 'CollectionPage', 'name' => $pageTitle,
+    'url' => $canonicalUrl, 'description' => $pageDescription,
+    'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => array_map(static fn($item, $index) => [
+        '@type' => 'ListItem', 'position' => ($catalogRequest['page'] - 1) * CatalogListing::PAGE_SIZE + $index + 1,
+        'url' => SITE_URL . '/vebinar/' . $item['slug'] . '/', 'name' => $item['title'],
+    ], $webinars, array_keys($webinars))],
+];
 
 // Не формируем ссылки на несовместимые сочетания уровня и специализации.
 $audienceSpecializations = array_values(array_filter($audienceSpecializations, static function($item) use($db,$catalogOptions) {
@@ -237,9 +251,9 @@ include __DIR__ . "/../includes/header-redesign.php";
   <div class="rd-wrap rd-hero-grid" style="margin-top:24px;">
     <div>
       <div class="rd-pill-row reveal-stagger">
-        <span class="rd-pill"><span class="dot"></span><?php echo ($counts["upcoming"] + $counts["autowebinars"]); ?> вебинаров доступно</span>
-        <span class="rd-pill indigo">Бесплатное участие</span>
-        <span class="rd-pill">Сертификат 2 ак. часа</span>
+        <span class="rd-pill"><span class="dot"></span>Найдено мероприятий — <?= $totalWebinars ?></span>
+        <span class="rd-pill indigo">Эфиры и записи</span>
+        <span class="rd-pill">Сертификат по желанию</span>
       </div>
       <h1 class="rd-hero-title rd-hero-title-sm reveal"><?php echo !empty($seoPage['seo_h1']) ? htmlspecialchars(seoHeading(''), ENT_QUOTES, 'UTF-8') : $h1Html; ?></h1>
       <?= renderSeoEditorial($seoPage ?? []) ?>
@@ -247,16 +261,16 @@ include __DIR__ . "/../includes/header-redesign.php";
           <?= htmlspecialchars($archiveCatalogCopy['hero'], ENT_QUOTES, 'UTF-8') ?>
         <?php else: ?><?php echo $h1Subtext; ?><?php endif; ?></p>
       <div class="rd-hero-bullets reveal-stagger">
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Бесплатное участие в прямом эфире</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Видеолекции — смотрите в любое время</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Именной сертификат участника на 2 ак. часа</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Запись эфира и материалы — после участия</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Прямые эфиры по расписанию</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Видеолекции для самостоятельной работы</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Именной сертификат для портфолио</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Тест для сертификата за видеолекцию</div>
       </div>
       <div class="rd-hero-cta reveal">
         <a href="#catalog" class="rd-btn rd-btn-primary"><?= htmlspecialchars($archiveCatalogCopy['primary_cta']['text'] ?? 'Выбрать вебинар', ENT_QUOTES, 'UTF-8') ?>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
-        <span style="font-size:13px;color:var(--ink-500);"><?php echo $pmSubscriptionOnly ? 'Бесплатно · Сертификат по подписке' : 'Бесплатно · Сертификат от 200 ₽'; ?></span>
+        <span style="font-size:13px;color:var(--ink-500);"><?= $certificateTerms ?></span>
       </div>
     </div>
 
@@ -274,11 +288,11 @@ include __DIR__ . "/../includes/header-redesign.php";
       </div>
       <div class="rd-float-card rd-fc-cat-1">
         <div class="rd-fc-icon">🎥</div>
-        <div class="rd-fc-text"><div class="rd-fc-t">Прямой эфир</div><div class="rd-fc-s">+ запись и материалы</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t">Прямой эфир</div><div class="rd-fc-s">по расписанию</div></div>
       </div>
       <div class="rd-float-card rd-fc-cat-2">
         <div class="rd-fc-icon">📜</div>
-        <div class="rd-fc-text"><div class="rd-fc-t">Сертификат 2 ак. ч.</div><div class="rd-fc-s">именной, для портфолио</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t">Сертификат</div><div class="rd-fc-s">именной, для портфолио</div></div>
       </div>
     </div>
   </div>
@@ -287,10 +301,10 @@ include __DIR__ . "/../includes/header-redesign.php";
 <!-- USP-полоска -->
 <div class="rd-usps">
   <div class="rd-wrap rd-usp-grid reveal-stagger">
-    <div class="rd-usp"><div class="ic">🆓</div><div><div class="t">Бесплатно</div><div class="s">участие в эфирах и видеолекциях</div></div></div>
-    <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Сертификат 2 ак. часа</div><div class="s">именной, для аттестации</div></div></div>
-    <div class="rd-usp"><div class="ic">🎬</div><div><div class="t">Запись и материалы</div><div class="s">чек-листы, презентации</div></div></div>
-    <div class="rd-usp"><div class="ic">⏰</div><div><div class="t">В удобное время</div><div class="s">видеолекции 24/7</div></div></div>
+    <div class="rd-usp"><div class="ic">📅</div><div><div class="t">Расписание</div><div class="s">время эфиров указано по Москве</div></div></div>
+    <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Сертификат</div><div class="s">по желанию, для портфолио</div></div></div>
+    <div class="rd-usp"><div class="ic">🎬</div><div><div class="t">Архив</div><div class="s">доступные записи вебинаров</div></div></div>
+    <div class="rd-usp"><div class="ic">⏰</div><div><div class="t">Длительность</div><div class="s">указана в карточке</div></div></div>
   </div>
 </div>
 
@@ -381,31 +395,36 @@ include __DIR__ . "/../includes/header-redesign.php";
         <?php else: ?>
           <div class="rd-grid reveal-stagger" id="webinarsGrid">
             <?php foreach ($webinars as $webinar):
-                $dateInfo = Webinar::formatDateTime($webinar["scheduled_at"]);
-                $isUpcoming = in_array($webinar["status"], ["scheduled", "live"]);
-                $isAuto     = $webinar["status"] === "videolecture";
-                $isFree     = !empty($webinar["is_free"]);
+                $format = webinarFormat($webinar, $now);
+                $isUpcoming = $format['type'] === 'event';
+                $isAuto = $format['type'] === 'lecture';
+                $unavailable = $isAuto && !lectureRecordingAvailable($webinar);
+                $dateInfo = $isUpcoming ? Webinar::formatDateTime($webinar['scheduled_at']) : null;
+                $certificateOffer = documentOfferLabel((float)($webinar['certificate_price'] ?? 200), $pmIsSubscriber, $pmSubscriptionOnly);
+                $isFree = !empty($webinar['is_free']) && $format['type'] !== 'archive';
             ?>
               <a class="rd-card rd-card-webinar" href="/vebinar/<?php echo htmlspecialchars($webinar["slug"]); ?>/">
                 <div class="rd-card-pat"></div>
                 <div class="rd-card-tags">
                   <?php if ($isUpcoming): ?>
-                    <span class="rd-tag indigo upcoming">Скоро</span>
-                  <?php elseif ($webinar["status"] === "completed"): ?>
+                    <span class="rd-tag indigo upcoming"><?= $webinar['status'] === Webinar::STATUS_LIVE ? 'В эфире' : 'Скоро' ?></span>
+                  <?php elseif ($format['type'] === 'recording'): ?>
                     <span class="rd-tag recording">Запись</span>
                   <?php elseif ($isAuto): ?>
                     <span class="rd-tag auto">Видеолекция</span>
                   <?php endif; ?>
                   <?php if ($isFree): ?>
-                    <span class="rd-tag free">Бесплатно</span>
+                    <span class="rd-tag free"><?= $unavailable ? "Бесплатная регистрация" : ($isUpcoming ? "Участие бесплатно" : "Бесплатный просмотр") ?></span>
                   <?php endif; ?>
                 </div>
                 <div class="rd-card-date">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                  <?php if ($isAuto): ?>
-                    Доступно в любое время
+                  <?php if ($isUpcoming): ?>
+                    <?= htmlspecialchars($dateInfo['date_full']) ?>, <?= htmlspecialchars($dateInfo['time']) ?> МСК
+                  <?php elseif ($format['type'] === 'archive'): ?>
+                    Регистрация закрыта
                   <?php else: ?>
-                    <?php echo htmlspecialchars($dateInfo["date"]); ?>, <?php echo htmlspecialchars($dateInfo["time"]); ?> МСК
+                    <?= $unavailable ? 'Видео временно недоступно' : 'Просмотр после регистрации' ?>
                   <?php endif; ?>
                 </div>
                 <h4><?php echo htmlspecialchars($webinar["title"]); ?></h4>
@@ -420,12 +439,15 @@ include __DIR__ . "/../includes/header-redesign.php";
                     <span class="name"><?php echo htmlspecialchars($webinar["speaker_name"]); ?></span>
                   </div>
                 <?php endif; ?>
+                <?php if ($format['type'] !== 'archive'): ?>
+                  <div class="rd-card-meta"><?= htmlspecialchars(documentTermsLabel('Сертификат на ' . (int)($webinar['certificate_hours'] ?? 2) . ' ак. ч.', $certificateOffer), ENT_QUOTES, 'UTF-8') ?></div>
+                <?php endif; ?>
                 <div class="rd-card-foot">
                   <div class="rd-meta-row">
                     <span><?php echo (int)$webinar["duration_minutes"]; ?> мин</span>
                     <span><?php echo (int)$webinar["registrations_count"]; ?> участников</span>
                   </div>
-                  <span class="rd-join-btn"><?php echo $isUpcoming ? "Зарегистрироваться" : ($isAuto ? "Смотреть" : "Подробнее"); ?></span>
+                  <span class="rd-join-btn">Подробнее</span>
                 </div>
               </a>
             <?php endforeach; ?>
@@ -446,7 +468,7 @@ include __DIR__ . "/../includes/header-redesign.php";
         <div class="rd-eyebrow">Как это работает</div>
         <h2 class="rd-section-title">Четыре шага до сертификата</h2>
       </div>
-      <p class="rd-section-sub">От выбора вебинара до именного сертификата — за один день.</p>
+      <p class="rd-section-sub">Документ оформляется по желанию.</p>
     </div>
     <div class="rd-steps four reveal-stagger">
       <div class="rd-step">
@@ -457,17 +479,17 @@ include __DIR__ . "/../includes/header-redesign.php";
       <div class="rd-step">
         <div class="rd-step-n">2</div>
         <h4>Зарегистрируйтесь</h4>
-        <p>Бесплатно. Ссылка на участие придёт на email сразу после регистрации.</p>
+        <p>Укажите имя и адрес электронной почты в форме на странице мероприятия.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">3</div>
-        <h4>Смотрите и пройдите тест</h4>
-        <p>Прямой эфир или запись в удобное время. После — короткий тест из 5 вопросов.</p>
+        <h4>Посмотрите материал</h4>
+        <p>Для сертификата за видеолекцию пройдите тест в личном кабинете.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">4</div>
         <h4>Получите сертификат</h4>
-        <p>Именной сертификат участника на 2 ак. часа — в личном кабинете.</p>
+        <p>Проверьте свои данные и оформите сертификат в личном кабинете.</p>
       </div>
     </div>
   </div>
@@ -480,14 +502,14 @@ include __DIR__ . "/../includes/header-redesign.php";
       <div class="rd-trust-grid">
         <div>
           <div class="rd-eyebrow">Документы и аккредитации</div>
-          <h2>Сертификаты выдаём от зарегистрированного СМИ</h2>
-          <p>Мы — официальное СМИ и резидент Сколково с лицензией на образовательную деятельность. Сертификаты участников вебинаров принимаются в портфолио и при аттестации.</p>
+          <h2>Сертификат участника для портфолио</h2>
+          <p>Проверьте, сколько академических часов указано в карточке мероприятия. Если планируете приложить документ к аттестационным материалам, уточните требования комиссии.</p>
         </div>
         <div class="rd-tc-grid">
           <div class="rd-tc"><div class="badge">📜</div><h5>Лицензия</h5><p>№ Л035-01212-59 от 17.12.2021</p></div>
           <div class="rd-tc"><div class="badge">📰</div><h5>СМИ</h5><p>Эл. №ФС 77-74524 от 24.12.2018</p></div>
           <div class="rd-tc"><div class="badge">⚡</div><h5>Сколково</h5><p>Резидент №1127165 от 18.02.2025</p></div>
-          <div class="rd-tc"><div class="badge">✓</div><h5>2 ак. часа</h5><p>в каждом сертификате участника</p></div>
+          <div class="rd-tc"><div class="badge">✓</div><h5>Именной документ</h5><p>проверьте ФИО при оформлении</p></div>
         </div>
       </div>
     </div>
@@ -521,7 +543,7 @@ include __DIR__ . "/../includes/header-redesign.php";
           <p><?= htmlspecialchars($archiveCatalogCopy['bottom_text'], ENT_QUOTES, 'UTF-8') ?></p>
         <?php else: ?>
           <h2>Выберите вебинар и получите сертификат</h2>
-        <p><?php echo ($counts["upcoming"] + $counts["autowebinars"]); ?>+ вебинаров и видеолекций для педагогов. Бесплатное участие, именной сертификат на 2 ак. часа.</p>
+        <p><?= $certificateTerms ?></p>
         <?php endif; ?>
       </div>
       <div class="actions">
