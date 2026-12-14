@@ -7,6 +7,7 @@ session_start();
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/Olympiad.php';
+require_once __DIR__ . '/../classes/OlympiadPageContent.php';
 require_once __DIR__ . '/../includes/session.php';
 
 $slug = $_GET['slug'] ?? '';
@@ -54,7 +55,7 @@ if (!$olympiad) {
 
 require_once __DIR__ . '/../includes/seo-catalog-archive.php';
 $audienceLabel = olympiadVisibleAudience($olympiad);
-$diplomaPrice  = (int)($olympiad['diploma_price'] ?? OLYMPIAD_DIPLOMA_PRICE);
+$diplomaPrice  = (float)($olympiad['diploma_price'] ?? OLYMPIAD_DIPLOMA_PRICE);
 $academicYear  = $olympiad['academic_year'] ?? '';
 
 // A/B-тест: в варианте B (не-подписчик) цены диплома нет — он доступен только по подписке.
@@ -65,19 +66,11 @@ $pmIsSubscriber = $pmUserId ? (new SubscriptionService($db))->coversCertificates
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() || $pmIsSubscriber;
 $diplomaText = olympiadDiplomaTerms($diplomaPrice, $pmIsSubscriber, $pmSubscriptionOnly);
 
-$pageTitle       = htmlspecialchars($olympiad['title']) . ' | Олимпиады | ' . PUBLIC_SITE_NAME;
-$pageDescription = htmlspecialchars(mb_substr($olympiad['description'], 0, 150));
+$metadata = OlympiadPageContent::buildMetadata($olympiad, PUBLIC_SITE_NAME);
+$pageTitle       = $metadata['title'];
+$pageDescription = $metadata['description'];
 $canonicalUrl    = SITE_URL . '/olimpiady/' . $olympiad['slug'] . '/';
 
-$jsonLd = [
-    '@context' => 'https://schema.org',
-    '@type' => 'Quiz',
-    'name' => $olympiad['title'],
-    'description' => mb_substr(strip_tags($olympiad['description']), 0, 300),
-    'url' => SITE_URL . '/olimpiady/' . $olympiad['slug'] . '/',
-    'educationalLevel' => $olympiad['grade'] ?? '',
-    'provider' => ['@type' => 'Organization', '@id' => rtrim(SITE_URL, '/') . '/#organization', 'name' => PUBLIC_SITE_NAME, 'url' => SITE_URL]
-];
 $ogType  = 'article';
 $ogImage = SITE_URL . '/og-image/olympiad/' . $olympiad['slug'] . '.jpg';
 
@@ -91,12 +84,31 @@ $testUrl = '/olimpiada-test/' . (int)$olympiad['id'] . '/';
 $groupRegistrationUrl = '/pages/group-registration.php?product_type=olympiad&product_id=' . (int)$olympiad['id'];
 
 // Уникальный контент деталки. До наполнения новой таблицы используется совместимый fallback.
-require_once __DIR__ . '/../classes/OlympiadPageContent.php';
 $olympiadPageContent = (new OlympiadPageContent($db))->get($olympiad);
 $olympiadDisplayTitle = $olympiadPageContent['title'];
 $benefitBlocks = $olympiadPageContent['benefits'];
 $stepBlocks = $olympiadPageContent['steps'];
 $faqItems = olympiadFaqWithTerms($olympiadPageContent['faq'], $diplomaText);
+
+$jsonLd = [
+    '@context' => 'https://schema.org',
+    '@type' => 'Quiz',
+    'name' => $olympiadDisplayTitle,
+    'description' => $pageDescription . ' ' . $diplomaText,
+    'url' => $canonicalUrl,
+    'image' => $ogImage,
+    'isAccessibleForFree' => true,
+    'offers' => [
+        '@type' => 'Offer',
+        'name' => 'Бесплатный тест',
+        'price' => 0,
+        'priceCurrency' => 'RUB',
+        'availability' => 'https://schema.org/InStock',
+        'url' => SITE_URL . $testUrl,
+    ],
+    'provider' => ['@type' => 'Organization', '@id' => rtrim(SITE_URL, '/') . '/#organization', 'name' => PUBLIC_SITE_NAME, 'url' => SITE_URL],
+];
+if ($metadata['grade'] !== null) $jsonLd['educationalLevel'] = $metadata['grade'];
 
 // FAQ-блок + микроразметка Schema.org/FAQPage.
 require_once __DIR__ . '/../includes/faq-helper.php';
@@ -109,11 +121,7 @@ $reviewEntityName = $olympiad['title'] ?? '';
 $reviewObj   = new Review($db);
 $reviewStats = $reviewObj->getStats($reviewEntityType, $reviewEntityId);
 $reviewList  = $reviewObj->getApproved($reviewEntityType, $reviewEntityId, 20);
-require_once __DIR__ . '/../includes/rating-synthetic-helper.php';
-$reviewSeedKey = $reviewEntityType . ':' . $reviewEntityId;
-$jsonLd['image'] = $ogImage;
-$jsonLd['sku'] = syntheticSku($reviewSeedKey);
-$jsonLd = applyReviewSchema($jsonLd, $reviewStats, $reviewList);
+$jsonLd = applyUserReviewSchema($jsonLd, $reviewObj, $reviewEntityType, $reviewEntityId, $reviewList);
 $additionalCSS[] = '/assets/css/reviews.css?v=' . filemtime(__DIR__ . '/../assets/css/reviews.css');
 $additionalJS = $additionalJS ?? [];
 $additionalJS[] = '/assets/js/reviews.js?v=' . filemtime(__DIR__ . '/../assets/js/reviews.js');
@@ -139,6 +147,9 @@ include __DIR__ . '/../includes/header-redesign.php';
           <?php endif; ?>
           <?php if (!empty($olympiad['subject'])): ?>
             <span class="rd-pill"><?php echo htmlspecialchars($olympiad['subject']); ?></span>
+          <?php endif; ?>
+          <?php if ($metadata['grade'] !== null): ?>
+            <span class="rd-pill"><?= htmlspecialchars($metadata['grade'], ENT_QUOTES, 'UTF-8') ?></span>
           <?php endif; ?>
           <?php if (!$pmSubscriptionOnly): ?><span class="rd-pill">Акция «2+1» для одиночных заявок</span><?php endif; ?>
         </div>
@@ -223,10 +234,10 @@ include __DIR__ . '/../includes/header-redesign.php';
   <div class="rd-wrap">
     <div class="rd-section-head reveal">
       <div>
-        <div class="rd-eyebrow">Документы</div>
-        <h2 class="rd-section-title">Лицензия и аккредитации</h2>
+        <div class="rd-eyebrow">Диплом для портфолио</div>
+        <h2 class="rd-section-title">Документы организатора</h2>
       </div>
-      <p class="rd-section-sub">Наш портал имеет все необходимые документы для ведения образовательной деятельности.</p>
+      <p class="rd-section-sub"><?= competitionPortfolioText(['pedagogi']) ?></p>
     </div>
     <div class="od-license-grid reveal-stagger">
       <div class="od-license-card">
@@ -345,7 +356,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <div class="price-row">По подписке</div>
           <div class="price-note">Диплом входит в подписку для портфолио</div>
           <?php else: ?>
-          <div class="price-row"><?php echo $diplomaPrice; ?> ₽</div>
+          <div class="price-row"><?php echo groupFormatMoney($diplomaPrice); ?> ₽</div>
           <div class="price-note">Тест — бесплатно, оплата только за оформление</div>
           <?php endif; ?>
         </div>
@@ -436,7 +447,7 @@ $olCtaSub     = $olCtaSubs[$olCtaSeed % count($olCtaSubs)];
 </main>
 
 <!-- Фиксированная мобильная кнопка -->
-<div class="cd-mobile-cta" id="cdMobileCta">
+<div class="cd-mobile-cta" id="cdMobileCta" inert>
   <a href="<?php echo $testUrl; ?>" class="rd-btn rd-btn-primary">
     Пройти олимпиаду бесплатно
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
@@ -451,7 +462,9 @@ $olCtaSub     = $olCtaSubs[$olCtaSeed % count($olCtaSubs)];
     var fixedCta = document.getElementById('cdMobileCta');
     if (heroCta && fixedCta) {
       var obs = new IntersectionObserver(function(entries){
-        fixedCta.classList.toggle('visible', !entries[0].isIntersecting);
+        var show = !entries[0].isIntersecting && entries[0].boundingClientRect.bottom <= 0;
+        fixedCta.classList.toggle('visible', show);
+        fixedCta.inert = !show;
       }, { threshold: 0 });
       obs.observe(heroCta);
     }

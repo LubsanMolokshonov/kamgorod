@@ -57,7 +57,7 @@ include __DIR__ . '/../includes/header.php';
 
 <div class="diploma-form-wrapper">
     <div class="diploma-form-container">
-        <h1 class="diploma-form-title">Оформите <span class="highlight-blue">диплом</span> конкурса за 30 секунд</h1>
+        <h1 class="diploma-form-title">Заявка на <span class="highlight-blue">диплом</span> конкурса</h1>
 
         <div class="diploma-form-content">
             <!-- Left side: Form -->

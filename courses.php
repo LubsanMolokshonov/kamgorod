@@ -14,6 +14,7 @@ require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/includes/url-helper.php';
 require_once __DIR__ . '/includes/seo-url.php';
 require_once __DIR__ . '/includes/catalog-seo.php';
+require_once __DIR__ . '/includes/catalog-choice-content.php';
 require_once __DIR__ . '/includes/catalog-cards.php';
 require_once __DIR__ . '/classes/CoursePriceAB.php';
 require_once __DIR__ . '/includes/installment-helper.php';
@@ -124,16 +125,9 @@ if (!empty($courseIdsAll)) {
 }
 
 // Counts per filter (для скрытия пустых)
-$baseFilters = [];
-if ($selectedCategoryData) $baseFilters['audience_category'] = $selectedCategoryData['id'];
-if (!empty($selectedType)) $baseFilters['audience_type']     = $selectedType;
-if (!empty($selectedSpec)) $baseFilters['specialization']    = $selectedSpec;
-
 $programTypeCounts = [];
 foreach (COURSE_PROGRAM_TYPES as $pt => $label) {
-    $ptFilters = $baseFilters;
-    $ptFilters['program_type'] = $pt;
-    $programTypeCounts[$pt] = $courseObj->countByFilters($ptFilters);
+    $programTypeCounts[$pt] = (new CatalogListing($db, 'kursy', array_replace($catalogOptions, ['program_type' => $pt])))->count();
 }
 
 $audienceCategoryCounts = [];
@@ -159,13 +153,8 @@ if (!empty($audienceTypes)) {
 
 $audienceSpecCounts = [];
 if (!empty($audienceSpecializations)) {
-    $specBaseFilters = $catBaseFilters;
-    if ($selectedCategoryData) $specBaseFilters['audience_category'] = $selectedCategoryData['id'];
-    if (!empty($selectedType)) $specBaseFilters['audience_type'] = $selectedType;
     foreach ($audienceSpecializations as $spec) {
-        $asFilters = $specBaseFilters;
-        $asFilters['specialization'] = $spec['slug'];
-        $audienceSpecCounts[$spec['slug']] = $courseObj->countByFilters($asFilters);
+        $audienceSpecCounts[$spec['slug']] = (new CatalogListing($db, 'kursy', array_replace($catalogOptions, ['as' => $spec['slug']])))->count();
     }
 }
 
@@ -200,25 +189,41 @@ if (!empty($selectedSpecData)) {
         ? $selectedSpecData['name_dative']
         : mb_strtolower($selectedSpecData['name'], 'UTF-8');
     $h1Text = $baseTitle . ' по ' . $specDative;
+    if ($selectedTypeData) $h1Text .= ' — для ' . $audiencePhrase;
 } else {
     $h1Text = $baseTitle . ' для ' . $audiencePhrase;
 }
+$courseBase = $catalogRequest['base'];
+$courseLandingHeading = match ($courseBase) {
+    '/kursy/pedagogi/dou/' => 'Курсы для педагогов дошкольного образования',
+    '/kursy/pedagogi/nachalnaya-shkola/' => 'Курсы для педагогов начальной школы',
+    '/kursy/perepodgotovka/matematika/', '/kursy/perepodgotovka/matematika-algebra-geometriya/' =>
+        'Профессиональная переподготовка учителей математики',
+    '/kursy/perepodgotovka/dopolnitelnoe-obrazovanie/' => 'Переподготовка для работы в организациях дополнительного образования',
+    '/kursy/povyshenie-kvalifikatsii/dopolnitelnoe-obrazovanie/' => 'Повышение квалификации для специалистов организаций дополнительного образования',
+    default => null,
+};
+$h1Text = $courseLandingHeading ?? $h1Text;
+$catalogChoice = $catalogRequest['page'] === 1 && $catalogRequest['q'] === '' && $totalCourses > 0
+    ? catalogChoiceContent($courseBase)
+    : null;
+$h1Text = $catalogChoice['h1'] ?? $h1Text;
 
 // Адаптация hero под тип программы
 if ($programType === 'kpk') {
-    $heroSubText   = 'Курсы повышения квалификации для педагогов. Удостоверение о повышении квалификации установленного образца — данные вносим в Федеральный реестр (ФИС ФРДО). Принимается при аттестации и проверках Рособрнадзора.';
+    $heroSubText   = 'Курсы повышения квалификации для педагогов. Удостоверение о повышении квалификации установленного образца. Сведения о выданном документе вносятся в ФИС ФРДО.';
     $heroDocPill   = 'Удостоверение в ФИС ФРДО';
-    $heroDocBullet = 'Удостоверение о повышении квалификации — в ФИС ФРДО, видно на Госуслугах';
+    $heroDocBullet = 'Удостоверение о повышении квалификации — сведения в ФИС ФРДО';
     $heroFcTitle   = 'Удостоверение';
 } elseif ($programType === 'pp') {
-    $heroSubText   = 'Курсы профессиональной переподготовки для педагогов. Диплом о профессиональной переподготовке установленного образца — данные вносим в Федеральный реестр (ФИС ФРДО). Даёт право на ведение нового вида профессиональной деятельности.';
+    $heroSubText   = 'Курсы профессиональной переподготовки для педагогов. Диплом о профессиональной переподготовке установленного образца. Сведения о выданном документе вносятся в ФИС ФРДО.';
     $heroDocPill   = 'Диплом в ФИС ФРДО';
-    $heroDocBullet = 'Диплом о профессиональной переподготовке — в ФИС ФРДО, видно на Госуслугах';
+    $heroDocBullet = 'Диплом о профессиональной переподготовке — сведения в ФИС ФРДО';
     $heroFcTitle   = 'Диплом о ПП';
 } else {
-    $heroSubText   = 'Курсы повышения квалификации и профессиональной переподготовки. Удостоверение или диплом установленного образца — данные вносим в Федеральный реестр (ФИС ФРДО). Принимается при аттестации и проверках Рособрнадзора.';
+    $heroSubText   = 'Курсы повышения квалификации и профессиональной переподготовки. Удостоверение или диплом установленного образца. Сведения о выданном документе вносятся в ФИС ФРДО.';
     $heroDocPill   = 'Удостоверение / Диплом в ФИС ФРДО';
-    $heroDocBullet = 'Удостоверение или диплом — в ФИС ФРДО, видно на Госуслугах';
+    $heroDocBullet = 'Удостоверение или диплом — сведения в ФИС ФРДО';
     $heroFcTitle   = 'ФИС ФРДО';
 }
 
@@ -231,24 +236,14 @@ if ($catalogRequest['base'] === '/kursy/pedagogi/dou/') {
         ? 'Повышение квалификации педагогов ДОУ — работа с дошкольниками'
         : 'Курсы для педагогов ДОУ — работа с дошкольниками';
 }
-$pageDescription = $h1Text . '. Дистанционное обучение с удостоверением установленного образца, внесение в ФИС ФРДО.';
+$pageDescription = $h1Text . '. Дистанционное обучение. ' . $heroDocBullet . '.';
+if (in_array($courseBase, ['/kursy/perepodgotovka/matematika/', '/kursy/perepodgotovka/matematika-algebra-geometriya/'], true)) {
+    $pageDescription = 'Дистанционная профессиональная переподготовка для преподавания математики, алгебры и геометрии в основной и средней школе. Изучите программу и условия получения диплома.';
+}
+$pageTitle = $catalogChoice['title'] ?? $pageTitle;
+$pageDescription = $catalogChoice['description'] ?? $pageDescription;
 
-// Canonical для /kursy/.
-// Срез «pedagogi» без уровня/специализации дублирует корень (H1/description совпадают,
-// «педагогов» — дефолтная аудитория) → каноникалим на родителя без сегмента pedagogi.
 $courseTypeUrlMap = defined('COURSE_TYPE_URL_MAP') ? COURSE_TYPE_URL_MAP : [];
-$canonicalCategory = $selectedCategory;
-if ($selectedCategory === 'pedagogi' && empty($selectedType) && empty($selectedSpec)) {
-    $canonicalCategory = '';
-}
-$canonicalPath = '/kursy/';
-if ($programType !== 'all' && !empty($courseTypeUrlMap[$programType])) {
-    $canonicalPath .= $courseTypeUrlMap[$programType] . '/';
-}
-if ($canonicalCategory) $canonicalPath .= $canonicalCategory . '/';
-if ($selectedType)      $canonicalPath .= $selectedType . '/';
-if ($selectedSpec)      $canonicalPath .= $selectedSpec . '/';
-$canonicalUrl = SITE_URL . $canonicalPath;
 $ogImage = SITE_URL . '/assets/images/og-courses.jpg';
 $rdActivePage = 'kursy';
 
@@ -257,7 +252,7 @@ require_once __DIR__ . '/includes/seeded-shuffle.php';
 require_once __DIR__ . '/includes/faq-pool-helper.php';
 require_once __DIR__ . '/includes/landing-content-helper.php';
 
-$pageKey = landingPageKey($canonicalPath); // напр. 'kursy/perepodgotovka/matematika'
+$pageKey = landingPageKey($courseBase);
 
 // Преподаватели — детерминированно перемешиваем по seed страницы и ограничиваем набор,
 // чтобы на каждой специализации был свой (но стабильный) состав.
@@ -290,7 +285,7 @@ function buildKursyUrl($params) {
     if ($ac) $url .= $ac . '/';
     if ($at) $url .= $at . '/';
     if ($as) $url .= $as . '/';
-    return $url;
+    return $url === '/kursy/perepodgotovka/matematika-algebra-geometriya/' ? courseCatalogCanonicalBase($url) : $url;
 }
 
 $additionalCSS = [
@@ -314,9 +309,9 @@ $faqVars = [
     'category'  => $selectedCategoryData['name'] ?? '',
 ];
 // Гибрид: детерминированный поднабор вопросов по seed страницы + подстановка переменных.
-$faqItems = buildLandingFaq(coursesLandingFaqPool(), $pageKey, $faqVars, 6);
+$faqItems = $catalogChoice === null ? buildLandingFaq(coursesLandingFaqPool(), $pageKey, $faqVars, 6) : [];
 $faqItems = $archiveCatalogCopy['faq'] ?? $faqItems;
-$jsonLdArray = [buildFaqJsonLd($faqItems)];
+$jsonLdArray = $faqItems ? [buildFaqJsonLd($faqItems)] : [];
 
 // Витрина отзывов каталоговой страницы: пользовательские отзывы курсов среза,
 // затем дополнение отзывами landing_reviews до 12.
@@ -327,7 +322,7 @@ $realCourseReviews = !empty($courseIdsAll)
     ? $reviewObj->getApprovedForEntities('course', $courseIdsAll, 24)
     : [];
 
-// нормализация ключей под renderLandingReviews / buildLandingReviewsProductJsonLd
+// Нормализация ключей под renderLandingReviews.
 $landingReviews = array_map(fn($r) => [
     'author_name' => $r['author_name'],
     'rating'      => (int)$r['rating'],
@@ -353,42 +348,16 @@ if (count($landingReviews) < 12) {
 }
 
 // Уникальный SEO-текст посадочной (если сгенерирован под этот page_key).
-$landingSeoHtml = getLandingSeoHtml($db, $pageKey);
-
-// Микроразметка Schema.org/Product для листинга.
-// Есть витрина отзывов → единый Product с реальными review[]+уникальным рейтингом;
-// иначе — generic-гибрид по типу/синтетике.
-require_once __DIR__ . '/includes/listing-schema-helper.php';
-if (!empty($landingReviews)) {
-    $jsonLdArray[] = buildLandingReviewsProductJsonLd($pageTitle, $pageDescription, $ogImage, SITE_NAME, $landingReviews);
-} else {
-    $jsonLdArray[] = buildListingSchema($db, 'course', 'kursy', $pageTitle, $pageDescription, $ogImage, SITE_NAME);
-}
-
-// ItemList: карточки текущего среза каталога (даёт краулеру URL курсов из листинга)
-if (!empty($courses)) {
-    $itemListElements = [];
-    foreach ($courses as $i => $c) {
-        $itemListElements[] = [
-            '@type'    => 'ListItem',
-            'position' => ($catalogRequest['page'] - 1) * $perPage + $i + 1,
-            'url'      => SITE_URL . getCourseUrl($c['slug'], $c['id']),
-            'name'     => $c['title'],
-        ];
-    }
-    $jsonLdArray[] = [
-        '@context'        => 'https://schema.org',
-        '@type'           => 'ItemList',
-        'name'            => $h1Text,
-        'numberOfItems'   => $totalCourses,
-        'itemListElement' => $itemListElements,
-    ];
-}
+$landingSeoHtml = $catalogChoice === null ? getLandingSeoHtml($db, $pageKey) : '';
 
 $catalogPolicy = catalogPolicy($db, 'kursy', $catalogOptions, $totalCourses, $catalogRequest['page']);
 $canonicalUrl = $catalogPolicy['canonical'];
 $robotsContent = $catalogRequest['q'] !== '' ? 'noindex,follow' : $catalogPolicy['robots'];
 if ($catalogRequest['page'] > 1) $pageTitle .= ' — страница ' . $catalogRequest['page'];
+require_once __DIR__ . '/includes/listing-schema-helper.php';
+$jsonLdArray[] = buildCollectionJsonLd($canonicalUrl, $pageTitle, $pageDescription, $courses,
+    static fn(array $item) => getCourseUrl($item['slug'], $item['id']),
+    ($catalogRequest['page'] - 1) * CatalogListing::PAGE_SIZE, $totalCourses);
 $additionalJS[] = '/assets/js/catalog-pagination.js';
 $additionalCSS[] = '/assets/css/catalog-pagination.css';
 
@@ -413,10 +382,16 @@ include __DIR__ . '/includes/header-redesign.php';
       <div class="rd-pill-row reveal-stagger">
         <span class="rd-pill"><span class="dot"></span><?php echo $totalCourses; ?>+ программ обучения</span>
         <span class="rd-pill indigo"><?php echo htmlspecialchars($heroDocPill); ?></span>
-        <span class="rd-pill">Разрешение Сколково № 068</span>
       </div>
-      <h1 class="rd-hero-title rd-hero-title-sm reveal"><?php echo htmlspecialchars(seoHeading($h1Text)); ?><?php if (empty($selectedSpecData) && empty($seoPage['seo_h1'])): ?> — <span class="accent">дистанционно</span><?php endif; ?></h1>
+      <h1 class="rd-hero-title rd-hero-title-sm"><?= htmlspecialchars($catalogChoice['h1'] ?? seoHeading($h1Text), ENT_QUOTES, 'UTF-8') ?><?php if (empty($selectedSpecData) && empty($catalogChoice['h1']) && empty($seoPage['seo_h1']) && $courseLandingHeading === null): ?> — <span class="accent">дистанционно</span><?php endif; ?></h1>
+      <div class="rd-hero-cta">
+        <a href="#catalog" class="rd-btn rd-btn-primary"><?= htmlspecialchars($archiveCatalogCopy['primary_cta']['text'] ?? 'Выбрать курс', ENT_QUOTES, 'UTF-8') ?>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
+        <button type="button" class="rd-btn rd-btn-ghost" onclick="openConsultationModal()">Получить консультацию</button>
+      </div>
       <?= renderSeoEditorial($seoPage ?? []) ?>
+      <?php if (!empty($catalogChoice['intro'])): ?><p class="rd-hero-sub"><?= htmlspecialchars($catalogChoice['intro'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
       <p><a href="/kursy/povyshenie-kvalifikatsii/dlya-uchiteley/">Повышение квалификации для учителей</a></p>
       <?php if ($catalogRequest['base']==='/kursy/' && $catalogRequest['page']===1): ?>
       <nav class="seo-actions" aria-label="Курсы по ступени образования">
@@ -429,33 +404,34 @@ include __DIR__ . '/includes/header-redesign.php';
       </nav>
       <?php endif; ?>
 
-      <p class="rd-hero-sub reveal"><?php if ($archiveCatalogCopy): ?>
+      <p class="rd-hero-sub"><?php if ($archiveCatalogCopy): ?>
           <?= htmlspecialchars($archiveCatalogCopy['hero'], ENT_QUOTES, 'UTF-8') ?>
         <?php else: ?><?php echo htmlspecialchars($heroSubText); ?><?php endif; ?></p>
       <div class="rd-hero-bullets reveal-stagger">
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><?php echo htmlspecialchars($heroDocBullet); ?></div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Дистанционно — учитесь в удобном темпе</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Доступ к материалам сразу после оплаты</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Методист объяснит, как получить доступ</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Оплата для физ. и юр. лиц</div>
       </div>
-      <div class="rd-hero-cta reveal">
-        <a href="#catalog" class="rd-btn rd-btn-primary"><?= htmlspecialchars($archiveCatalogCopy['primary_cta']['text'] ?? 'Выбрать курс', ENT_QUOTES, 'UTF-8') ?>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-        </a>
-        <button type="button" class="rd-btn rd-btn-ghost" onclick="openConsultationModal()">Получить консультацию</button>
-      </div>
+
     </div>
 
     <div class="rd-hero-art rd-hero-art-cat reveal">
       <div class="rd-blob"></div>
+      <?php if ($programType === 'pp'): ?>
+      <a class="rd-skolkovo-doc" href="/svedeniya/platnye-obrazovatelnye-uslugi/">
+        <span class="rd-skolkovo-badge">Условия обучения и выдачи диплома</span>
+      </a>
+      <?php else: ?>
       <div class="rd-skolkovo-doc" data-lightbox="/assets/images/razreshenie-skolkovo-068.png" data-lightbox-group="hero-skolkovo" tabindex="0" role="button" aria-label="Увеличить разрешение Сколково № 068">
-        <span class="rd-skolkovo-badge"><img src="/assets/images/skolkovo.webp" alt="" width="20" height="20">Фонд «Сколково» · № 068</span>
+        <span class="rd-skolkovo-badge"><img src="/assets/images/skolkovo.webp" alt="" width="20" height="20">Разрешение № 068 · программы из приложения</span>
         <img class="rd-skolkovo-img" src="/assets/images/razreshenie-skolkovo-068.png" alt="Разрешение Фонда «Сколково» № 068 на образовательную деятельность" loading="eager" fetchpriority="high">
         <span class="rd-skolkovo-caption">Нажмите, чтобы увеличить</span>
       </div>
+      <?php endif; ?>
       <div class="rd-float-card rd-fc-cat-2">
         <div class="rd-fc-icon">✓</div>
-        <div class="rd-fc-text"><div class="rd-fc-t"><?php echo htmlspecialchars($heroFcTitle); ?></div><div class="rd-fc-s">в ФИС ФРДО · Госуслуги</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t"><?php echo htmlspecialchars($heroFcTitle); ?></div><div class="rd-fc-s">сведения в реестре</div></div>
       </div>
     </div>
   </div>
@@ -466,7 +442,7 @@ include __DIR__ . '/includes/header-redesign.php';
   <div class="rd-wrap rd-usp-grid reveal-stagger">
     <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Установленный образец</div><div class="s">данные в ФИС ФРДО</div></div></div>
     <div class="rd-usp"><div class="ic">💻</div><div><div class="t">Дистанционно</div><div class="s">материалы 24/7</div></div></div>
-    <div class="rd-usp"><div class="ic">⚡</div><div><div class="t">Доступ сразу</div><div class="s">после оплаты</div></div></div>
+    <div class="rd-usp"><div class="ic">⚡</div><div><div class="t">Помощь методиста</div><div class="s">после оплаты</div></div></div>
     <div class="rd-usp"><div class="ic">🏛️</div><div><div class="t">Для юр. лиц</div><div class="s">оплата по счёту</div></div></div>
   </div>
 </div>
@@ -474,27 +450,26 @@ include __DIR__ . '/includes/header-redesign.php';
 <?php if ($archiveCatalogCopy): ?>
   <?php renderArchiveCatalogInfo($archiveCatalogCopy); ?>
 <?php else: ?>
-<!-- Признание Сколково / 8 организаций -->
+<!-- Документы и условия ДПО -->
 <section class="rd-section rd-section-skolkovo">
   <div class="rd-wrap">
     <div class="rd-trust-band reveal">
       <div class="rd-trust-grid">
         <div>
-          <div class="rd-eyebrow">Главное отличие от конкурентов</div>
-          <h2>Обучение, которое признают работодатели и госорганы</h2>
-          <p>В России лишь <strong>8 организаций</strong> имеют разрешение Фонда «Сколково» на образовательную деятельность для педагогов. ФГОС-практикум — одна из них (разрешение №&nbsp;068). С <strong>сентября 2025</strong> при аттестации педагогов и проверках Рособрнадзора принимаются только документы вузов и организаций с таким разрешением — наши программы уже аккредитованы.</p>
+          <h2>Документы и условия дополнительного профессионального образования</h2>
+          <p>Для ДПО педагогов, работающих по основным общеобразовательным программам, и лиц, готовящихся к такой деятельности, перечень организаций установлен <a href="https://www.consultant.ru/document/cons_doc_LAW_140174/72466f2c8cc0866b7dab921ae53b3ff96887e713/">частью 5.2 статьи 47 Закона об образовании</a>. В числе предусмотренных законом организаций есть организации, которые ведут образовательную деятельность на территории инновационного центра «Сколково». <a href="/assets/docs/razreshenie-skolkovo-068.pdf">Приложение к разрешению № 068</a> перечисляет программы повышения квалификации.</p>
           <div class="rd-skolkovo-cta">
-            <a href="#catalog" class="rd-btn rd-btn-primary">Выбрать курс
+            <a href="#catalog" class="rd-btn rd-btn-primary"><?= htmlspecialchars($archiveCatalogCopy['primary_cta']['text'] ?? 'Выбрать курс', ENT_QUOTES, 'UTF-8') ?>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </a>
             <button type="button" class="rd-btn rd-btn-ghost" onclick="openConsultationModal()">Получить консультацию</button>
           </div>
         </div>
         <div class="rd-tc-grid">
-          <div class="rd-tc"><div class="badge">📜</div><h5>Сколково № 068</h5><p>Резидент с правом обучения педагогов</p></div>
-          <div class="rd-tc"><div class="badge">🏛️</div><h5>ФИС ФРДО</h5><p>Запись в федеральном реестре, видно на Госуслугах</p></div>
-          <div class="rd-tc"><div class="badge">✓</div><h5>Принимается при аттестации</h5><p>Рособрнадзор и работодатели</p></div>
-          <div class="rd-tc"><div class="badge">⭐</div><h5>Аккредитованные программы</h5><p>Соответствие требованиям ФГОС</p></div>
+          <div class="rd-tc"><div class="badge">📜</div><h5>Сколково № 068</h5><p>Программы повышения квалификации из приложения</p></div>
+          <div class="rd-tc"><div class="badge">🏛️</div><h5>ФИС ФРДО</h5><p>Сведения о выданных документах о квалификации</p></div>
+          <div class="rd-tc"><div class="badge">✓</div><h5>Документы ДПО</h5><p>Удостоверение после КПК, диплом после переподготовки</p></div>
+          <div class="rd-tc"><div class="badge">⭐</div><h5>Документы организации</h5><p><a href="/svedeniya/dokumenty/">Посмотреть документы</a></p></div>
         </div>
       </div>
     </div>
@@ -510,8 +485,8 @@ include __DIR__ . '/includes/header-redesign.php';
         <div class="rd-eyebrow">Каталог курсов</div>
         <h2 class="rd-section-title"><?= htmlspecialchars($archiveCatalogCopy['catalog_h2'] ?? 'Выберите программу под свой уровень и предмет', ENT_QUOTES, 'UTF-8') ?></h2>
       </div>
-      <p class="rd-section-sub">Найдено: <strong><?php echo $totalCourses; ?></strong> программ. Все с удостоверением установленного образца и записью в ФИС ФРДО.</p>
-      <button class="rd-filter-toggle" id="rdFilterToggle" type="button">
+      <p class="rd-section-sub">Найдено: <strong><?php echo $totalCourses; ?></strong> программ. <?php echo htmlspecialchars($heroDocBullet, ENT_QUOTES, 'UTF-8'); ?>.</p>
+      <button class="rd-filter-toggle" id="rdFilterToggle" type="button" aria-controls="rdFiltersPanel" aria-expanded="false">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
         Фильтры
       </button>
@@ -573,10 +548,15 @@ include __DIR__ . '/includes/header-redesign.php';
         <?php if (!empty($audienceSpecializations)): ?>
         <h4>Специализация</h4>
         <div class="rd-chip-list">
-          <?php foreach ($audienceSpecializations as $as): ?>
-          <div class="rd-chip-row<?php echo $selectedSpec === $as['slug'] ? ' active' : ''; ?>">
+          <?php $specializationUrls = []; ?>
+          <?php foreach ($audienceSpecializations as $as):
+              $specUrl = buildKursyUrl(['program_type' => $programType !== 'all' ? $programType : '', 'ac' => $selectedCategory, 'at' => $selectedType, 'as' => $as['slug']]);
+              if (isset($specializationUrls[$specUrl])) continue;
+              $specializationUrls[$specUrl] = true;
+          ?>
+          <div class="rd-chip-row<?= $specUrl === courseCatalogCanonicalBase($courseBase) ? ' active' : '' ?>">
             <label>
-              <a href="<?php echo buildKursyUrl(['program_type' => $programType !== 'all' ? $programType : '', 'ac' => $selectedCategory, 'at' => $selectedType, 'as' => $as['slug']]); ?>" style="text-decoration:none;color:inherit;"><?php echo htmlspecialchars($as['name'], ENT_QUOTES, 'UTF-8'); ?></a>
+              <a href="<?= htmlspecialchars($specUrl, ENT_QUOTES, 'UTF-8') ?>" style="text-decoration:none;color:inherit;"><?= htmlspecialchars($as['name'], ENT_QUOTES, 'UTF-8') ?></a>
             </label>
           </div>
           <?php endforeach; ?>
@@ -665,9 +645,13 @@ include __DIR__ . '/includes/header-redesign.php';
     <div class="rd-section-head reveal">
       <div>
         <div class="rd-eyebrow">Как это работает</div>
-        <h2 class="rd-section-title">Четыре шага до удостоверения</h2>
+        <h2 class="rd-section-title"><?php echo match ($programType) {
+            'pp' => 'Четыре шага до диплома',
+            'kpk' => 'Четыре шага до удостоверения',
+            default => 'Как проходит обучение',
+        }; ?></h2>
       </div>
-      <p class="rd-section-sub">От выбора программы до удостоверения в ФИС ФРДО — всё дистанционно и в удобном темпе.</p>
+      <p class="rd-section-sub">От выбора программы до получения документа о квалификации — дистанционно.</p>
     </div>
     <div class="rd-steps four reveal-stagger">
       <div class="rd-step">
@@ -683,12 +667,16 @@ include __DIR__ . '/includes/header-redesign.php';
       <div class="rd-step">
         <div class="rd-step-n">3</div>
         <h4>Оплатите обучение</h4>
-        <p>Картой через ЮКассу или по счёту для юр. лиц. Доступ к материалам — сразу.</p>
+        <p>Картой через ЮКассу или по счёту для юр. лиц. <?= htmlspecialchars(Course::ACCESS_AFTER_PAYMENT_TEXT, ENT_QUOTES, 'UTF-8') ?></p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">4</div>
-        <h4>Получите удостоверение</h4>
-        <p>Установленного образца, с записью в ФИС ФРДО. Принимается при аттестации.</p>
+        <h4><?php echo match ($programType) {
+            'pp' => 'Получите диплом',
+            'kpk' => 'Получите удостоверение',
+            default => 'Получите итоговый документ',
+        }; ?></h4>
+        <p><?php echo htmlspecialchars($heroDocBullet, ENT_QUOTES, 'UTF-8'); ?>.</p>
       </div>
     </div>
   </div>
@@ -861,7 +849,11 @@ include __DIR__ . '/includes/header-redesign.php';
     renderLandingReviews($landingReviews, $lrTitle);
 endif; ?>
 
-<?php if (!empty($landingSeoHtml)): ?>
+<?php if ($catalogChoice !== null): ?>
+<section class="rd-section"><div class="rd-wrap"><div class="catalog-choice">
+    <?php renderCatalogChoiceContent($catalogChoice, $courses); ?>
+</div></div></section>
+<?php elseif (!empty($landingSeoHtml)): ?>
 <!-- Уникальный SEO-текст посадочной -->
 <section class="rd-section landing-seo-text">
   <div class="rd-wrap">
@@ -871,6 +863,7 @@ endif; ?>
 <?php endif; ?>
 
 <!-- FAQ -->
+<?php if ($faqItems): ?>
 <section class="rd-section">
   <div class="rd-wrap">
     <div class="rd-faq">
@@ -885,6 +878,7 @@ endif; ?>
     </div>
   </div>
 </section>
+<?php endif; ?>
 
 <!-- Final CTA -->
 <section class="rd-section" style="padding-bottom:64px;">
@@ -896,8 +890,8 @@ endif; ?>
           <h2><?= htmlspecialchars($archiveCatalogCopy['bottom_h2'], ENT_QUOTES, 'UTF-8') ?></h2>
           <p><?= htmlspecialchars($archiveCatalogCopy['bottom_text'], ENT_QUOTES, 'UTF-8') ?></p>
         <?php else: ?>
-          <h2>Выберите программу и начните обучение сегодня</h2>
-        <p><?php echo $totalCourses; ?>+ программ КПК и переподготовки. Удостоверение установленного образца, запись в ФИС ФРДО, дистанционный формат.</p>
+        <h2>Выберите программу и начните обучение сегодня</h2>
+        <p><?php echo $totalCourses; ?>+ программ в этом разделе. <?php echo htmlspecialchars($heroDocBullet, ENT_QUOTES, 'UTF-8'); ?>.</p>
         <?php endif; ?>
       </div>
       <div class="actions">

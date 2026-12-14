@@ -1,0 +1,47 @@
+.catalog-choice {
+  max-width: 56rem;
+  line-height: 1.65;
+}
+
+.catalog-choice h2 {
+  margin: 1.6em 0 .45em;
+  font-size: 1.35rem;
+}
+
+.catalog-choice p,
+.catalog-choice ul,
+.catalog-choice ol {
+  margin: 0 0 .8em;
+}
+
+.catalog-choice ul,
+.catalog-choice ol {
+  padding-inline-start: 1.5em;
+}
+
+.catalog-choice a {
+  color: var(--indigo-700, #3730a3);
+  text-decoration: underline;
+}
+
+.catalog-choice-table {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.catalog-choice-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.catalog-choice-table th,
+.catalog-choice-table td {
+  padding: .6rem .8rem;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid #dfe3ec;
+}
+
+.catalog-choice-table th {
+  background: #f3f5fa;
+}

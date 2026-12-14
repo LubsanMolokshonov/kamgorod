@@ -38,6 +38,18 @@ BASE_URL=https://fgos.pro npx playwright test
 npm run test:smoke
 ```
 
+Проверка оформления из непустой корзины создаёт синтетическую заявку на конкурс.
+Запускайте её на одноразовой локальной базе со штатной схемой, активным платным
+конкурсом и шаблоном диплома. Выключите отправки и фоновые задачи. Переход в
+магазин подменяет Playwright, с ЮKassa этот сценарий не связывается.
+
+```bash
+BASE_URL=http://127.0.0.1:8080 FGOS_QA_COMPETITION_ID=532 FGOS_QA_DIPLOMA_TEMPLATE_ID=1 \
+  npx playwright test cart.spec.js -g 'гостевая корзина'
+```
+
+Числа в команде — примеры. Используйте ID из своей тестовой базы.
+
 ## Что покрыто
 
 | Файл | Что проверяет |
@@ -45,11 +57,26 @@ npm run test:smoke
 | `smoke.spec.js` | HTTP 200, наличие title, подключение main.js/visit-tracker.js, отсутствие console-ошибок на ключевых страницах (вкл. `/materialy/`, `/material-generator/`, `/material-adapter/`) |
 | `visit-tracking.spec.js` | `/ajax/track-visit.php` — создаёт визит, возвращает `ab_variant` A/B, стабильность сплита по session_id, запись в `sessionStorage` |
 | `recommendations.spec.js` | `/ajax/get-cart-recommendations.php` — корректный JSON, `ab_variant`, устойчивость к мусорному `visit_id`, структура карточек (включая `will_be_free`) |
-| `cart.spec.js` | `/korzina/` — пустой state, форма `#paymentForm → /ajax/create-payment.php` с CSRF, canonical на ключевых страницах, 410 на `apple-app-site-association` |
+| `cart.spec.js` | `/korzina/` — пустое состояние, синтетическая заявка, сумма и отправка CSRF и ревизии, тестовый переход к оплате, canonical на ключевых страницах, 410 на `apple-app-site-association` |
 | `materials.spec.js` | Домен «Материалы ФОП»: лендинг → генератор → форма генерации, форма `#generator-form → /ajax/generate-material.php` с csrf, `/material-balance/` редиректит на вход с безопасным return; AJAX-эндпоинты (`generate/unlock/quick-register/buy-tokens/adapt`) отдают JSON-отказ без сайд-эффектов |
 | `catalog-search.spec.js` | Поиск над фильтрами в `/konkursy/`, `/kursy/`, `/olimpiady/` — поле присутствует, фильтрует карточки, очистка восстанавливает |
+| `header-navigation.spec.js` | Шапка на 375, 768 и 1920 px, фокус меню и поиска, быстрые переходы, результаты, пустой ответ, HTTP 503 и повтор запроса через подмену API |
 | `course-detail.spec.js` | Детальная курса: CTA «Записаться на курс», urgency-плашка −10%/10 мин, sticky-бар с названием и ценой, открытие модалки записи, валидация `/ajax/course-enrollment.php` |
 | `journal.spec.js` | Журнал/публикация рендерятся без ошибок; опциональный блок рекомендаций курса ведёт на `/kursy/`; AI-обложки без битого `src` |
+
+### События мобильного поиска
+
+`header-navigation.spec.js` проверяет порядок вызовов `reachGoal` счётчика 106465857.
+
+| Идентификатор цели | Момент вызова |
+|--------------------|---------------|
+| `mobile_search_open` | Открытие поиска кнопкой в шапке |
+| `mobile_search_empty` | Успешный ответ без результатов при открытой выдаче |
+| `mobile_search_error` | Ошибка запроса при открытой выдаче |
+| `mobile_search_result_click` | Выбор найденной карточки касанием, мышью или Enter |
+
+Браузер передаёт имя цели без поисковой фразы и других параметров. Для отчёта в
+Метрике используются цели типа «JavaScript-событие» с этими идентификаторами.
 
 ## Что НЕ покрыто (осознанно)
 

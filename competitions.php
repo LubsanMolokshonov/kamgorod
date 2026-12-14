@@ -9,7 +9,9 @@ require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/includes/url-helper.php';
 require_once __DIR__ . '/includes/seo-url.php';
 require_once __DIR__ . '/includes/catalog-meta.php';
+require_once __DIR__ . '/includes/catalog-choice-content.php';
 require_once __DIR__ . '/includes/competition-presentation.php';
+require_once __DIR__ . '/includes/competition-catalog-filters.php';
 
 // A/B-тест: в варианте B (не-подписчик) цены в каталоге скрыты — дипломы доступны только по подписке.
 require_once __DIR__ . '/includes/document-terms.php';
@@ -19,7 +21,8 @@ $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() || $pmIsSubscriber;
 
 // Маппинг cc (URL slug) → category (internal key) для SEO URL из .htaccess
 if (isset($_GET['cc'])) {
-    $ccMap = defined('COMPETITION_CATEGORY_URL_REVERSE') ? COMPETITION_CATEGORY_URL_REVERSE : [];
+    if (!is_string($_GET['cc'])) catalogNotFound();
+    $ccMap = array_flip(competitionCategoryPaths());
     $_GET['category'] = $ccMap[$_GET['cc']] ?? 'all';
 }
 
@@ -27,40 +30,30 @@ $category         = $_GET['category'] ?? 'all';
 $selectedCategory = $_GET['ac'] ?? '';
 $selectedType     = $_GET['at'] ?? '';
 $selectedSpec     = $_GET['as'] ?? '';
+$selectedOrganizer = $_GET['organizer'] ?? '';
+if ($selectedOrganizer === 'all') $selectedOrganizer = '';
 
-require_once __DIR__ . '/includes/catalog-seo.php';
-$catalogOptions = ['ac' => $selectedCategory, 'at' => $selectedType, 'as' => $selectedSpec, 'category' => $category !== 'all' ? $category : ''];
+$catalogOptions = ['ac' => $selectedCategory, 'at' => $selectedType, 'as' => $selectedSpec,
+    'category' => $category !== 'all' ? $category : '', 'organizer' => $selectedOrganizer];
 $catalogRequest = catalogRequest($db, 'konkursy', $catalogOptions);
-$catalogListing = new CatalogListing($db, 'konkursy', $catalogOptions, $catalogRequest['q']);
+$catalogListing = CatalogListing::competitionCatalog($db, $catalogOptions, $catalogRequest['q']);
 require_once __DIR__ . '/includes/catalog-cards.php';
 
-redirectToSeoUrl('konkursy', [
-    'category' => $category !== 'all' ? $category : '',
-    'ac' => $selectedCategory,
-    'at' => $selectedType,
-    'as' => $selectedSpec,
-]);
+redirectToSeoUrl('konkursy', $catalogOptions);
+$federalCatalog = isFederalCompetitionCatalog($catalogOptions);
 
 // $pageTitle/$pageDescription/$h1 формируются динамически ниже — после загрузки фильтров.
 $canonicalUrl    = SITE_URL . '/konkursy/';
-$ogImage         = SITE_URL . '/assets/images/og-competitions.jpg';
 $rdActivePage    = 'konkursy';
 $additionalCSS   = ['/assets/css/competition-detail.css'];
 $earlyHeadScripts = ['<script>' . file_get_contents(__DIR__ . '/assets/js/catalog-scroll.js') . '</script>'];
 
 $perPage = CatalogListing::PAGE_SIZE;
 
-$validCategories = array_keys(COMPETITION_CATEGORIES);
-if ($category !== 'all' && !in_array($category, $validCategories)) {
-    $category = 'all';
-}
-
 $audienceCatObj = new AudienceCategory($db);
 $audienceTypeObj = new AudienceType($db);
-$audienceCategories = $audienceCatObj->getAllWithProducts('competition');
 
 $selectedCategoryData   = null;
-$audienceTypes          = [];
 $selectedTypeData       = null;
 $audienceSpecializations = [];
 $selectedSpecData = null;
@@ -73,12 +66,6 @@ if ($selectedCategory) {
     if ($selectedCategoryData) {
         // Специализации (предметы) — агрегированные по slug, доступны сразу после выбора аудитории
         $audienceSpecializations = $audienceCatObj->getSpecializations($selectedCategoryData['id']);
-        // Уровни (типы): если специализация выбрана — только применимые, иначе все
-        if ($selectedSpec) {
-            $audienceTypes = $audienceCatObj->getAudienceTypesWithSpec($selectedCategoryData['id'], $selectedSpec);
-        } else {
-            $audienceTypes = $audienceCatObj->getAudienceTypes($selectedCategoryData['id']);
-        }
     }
 }
 
@@ -101,95 +88,31 @@ $hasAnyFilter = ($category !== 'all') || !empty($selectedCategoryData) || !empty
 $selectedCategoryData = competitionAudienceCategory($selectedCategoryData);
 $audienceSeoPhrase = competitionAudienceSeoPhrase($selectedCategoryData, $selectedTypeData, $selectedSpecData);
 
-$competitionObj = new Competition($db);
-$filters = [];
-if ($selectedCategoryData) $filters['audience_category'] = $selectedCategoryData['id'];
-if (!empty($selectedType))  $filters['audience_type'] = $selectedType;
-if (!empty($selectedSpec))  $filters['specialization'] = $selectedSpec;
-if ($category !== 'all')    $filters['category'] = $category;
-
 $totalCompetitions = $catalogListing->count();
 if ($catalogRequest['page'] > max(1, (int)ceil($totalCompetitions / $perPage))) catalogNotFound();
 $competitions = $catalogListing->page($catalogRequest['page']);
-$hasMore = $totalCompetitions > $perPage * $catalogRequest['page'];
-
-// Counts per filter — скрываем пустые пункты + noindex пустых страниц
-$baseCatFilters = [];
-if ($category !== 'all') $baseCatFilters['category'] = $category;
-
-$compCategoryCounts = [];
-foreach (COMPETITION_CATEGORIES as $cat => $label) {
-    $f = [];
-    if ($selectedCategoryData) $f['audience_category'] = $selectedCategoryData['id'];
-    if (!empty($selectedType)) $f['audience_type']     = $selectedType;
-    if (!empty($selectedSpec)) $f['specialization']    = $selectedSpec;
-    $f['category'] = $cat;
-    $compCategoryCounts[$cat] = count($competitionObj->getFilteredCompetitions($f));
+$portalCount = $catalogListing->portalCompetitionCount();
+if (!$federalCatalog && $totalCompetitions === $portalCount) {
+    $ogImage = SITE_URL . '/assets/images/og-competitions.jpg';
 }
-
-$audienceCategoryCounts = [];
-foreach ($audienceCategories as $ac) {
-    $f = $baseCatFilters;
-    $f['audience_category'] = $ac['id'];
-    $audienceCategoryCounts[$ac['slug']] = count($competitionObj->getFilteredCompetitions($f));
-}
-$audienceCategories = array_values(array_filter($audienceCategories, function($ac) use ($audienceCategoryCounts) {
-    return ($audienceCategoryCounts[$ac['slug']] ?? 0) > 0;
-}));
-
-if (!empty($audienceSpecializations) && $selectedCategoryData) {
-    $audienceSpecCounts = [];
-    foreach ($audienceSpecializations as $as) {
-        $f = $baseCatFilters;
-        $f['audience_category'] = $selectedCategoryData['id'];
-        $f['specialization']    = $as['slug'];
-        $audienceSpecCounts[$as['slug']] = count($competitionObj->getFilteredCompetitions($f));
-    }
-    $audienceSpecializations = array_values(array_filter($audienceSpecializations, function($as) use ($audienceSpecCounts) {
-        return ($audienceSpecCounts[$as['slug']] ?? 0) > 0;
-    }));
-}
-
-if (!empty($audienceTypes) && $selectedCategoryData) {
-    $audienceTypeCounts = [];
-    foreach ($audienceTypes as $at) {
-        $f = $baseCatFilters;
-        $f['audience_category'] = $selectedCategoryData['id'];
-        $f['audience_type']     = $at['slug'];
-        if (!empty($selectedSpec)) $f['specialization'] = $selectedSpec;
-        $audienceTypeCounts[$at['slug']] = count($competitionObj->getFilteredCompetitions($f));
-    }
-    $audienceTypes = array_values(array_filter($audienceTypes, function($at) use ($audienceTypeCounts) {
-        return ($audienceTypeCounts[$at['slug']] ?? 0) > 0;
-    }));
-}
-
-if ($totalCompetitions === 0 && (($category !== 'all') || !empty($selectedCategoryData) || !empty($selectedTypeData) || !empty($selectedSpecData))) {
-    $noindex = true;
-}
+$portalCompetitions = array_filter($competitions, static fn(array $item): bool => ($item['catalog_source'] ?? '') !== 'minpros');
 
 // Динамические H1/title/description/тексты
-$h1Subtext = 'Выберите участника, тему и вид работы. Условия оформления и документы указаны в карточках.';
 $h2Title   = 'Выберите конкурс под свой уровень и предмет';
-$h2Subtext = 'Найдено: <strong>' . (int)$totalCompetitions . '</strong> конкурсов. Все с дипломом победителя или участника.';
 
 if ($hasAnyFilter && $audienceSeoPhrase !== '') {
     $seo = buildCatalogSeoBlocks([
         'phrase'         => $audienceSeoPhrase,
         'count'          => $totalCompetitions,
         'titleTpl'       => 'Конкурсы {phrase} | ' . PUBLIC_SITE_NAME,
-        'descriptionTpl' => 'Конкурсы {phrase}: выберите тему и вид работы. Условия оформления, стоимость и документы указаны в карточках.',
+        'descriptionTpl' => 'Конкурсы {phrase}: выберите организатора, тему и вид работы. Условия участия и документы указаны в карточках.',
         'h1Tpl'          => 'Конкурсы {phrase}',
-        'h1SubtextTpl'   => 'Выберите конкурс {phrase}. Перед оформлением проверьте участника, номинацию, стоимость и условия.',
         'h2Tpl'          => 'Выберите конкурс {phrase} под свой уровень',
-        'h2SubtextTpl'   => 'Найдено: <strong>{count}</strong> конкурсов {phrase}. Все с дипломом победителя или участника.',
     ]);
     $pageTitle       = $seo['title'];
     $pageDescription = $seo['description'];
     $h1Html          = $seo['h1_html'];
-    $h1Subtext       = $seo['h1_subtext'];
     $h2Title         = $seo['h2'];
-    $h2Subtext       = $seo['h2_subtext'];
 } else {
     $compCategoryLabels = defined('COMPETITION_CATEGORIES') ? COMPETITION_CATEGORIES : [];
     $catalogBase = ($category !== 'all' && isset($compCategoryLabels[$category]))
@@ -200,7 +123,7 @@ if ($hasAnyFilter && $audienceSeoPhrase !== '') {
         'audiencePhrase'   => buildAudiencePhrase($selectedCategoryData, $selectedTypeData, $selectedSpecData),
         'hasFilter'        => $hasAnyFilter,
         'titleSuffix'      => ' | ' . PUBLIC_SITE_NAME,
-        'descriptionTpl'   => '{h1}. Выберите конкурс по участнику, предмету и типу работы. Сравните условия, стоимость и документы.',
+        'descriptionTpl'   => '{h1}. Выберите конкурс по организатору, участнику, предмету и типу работы. Сравните условия и документы.',
         'h1FallbackPrefix' => 'Конкурсы для педагогов ',
         'h1FallbackAccent' => 'и детей',
     ]);
@@ -209,80 +132,99 @@ if ($hasAnyFilter && $audienceSeoPhrase !== '') {
     $h1Html          = $meta['h1_html'];
 }
 
-// Готовим лёгкий массив для клиентского поиска (с предвычисленными url/label)
-$currentContextForJs = getCurrentAudienceContext();
-
-
-// --- Уникализация посадочной: page_key, FAQ, SEO-текст, витрина отзывов ---
 require_once __DIR__ . '/includes/faq-helper.php';
 require_once __DIR__ . '/includes/faq-pool-helper.php';
 require_once __DIR__ . '/includes/landing-content-helper.php';
 
-$competitionPath = buildSeoUrl('konkursy', [
-    'category' => $category !== 'all' ? $category : '',
-    'ac' => $selectedCategory,
-    'at' => $selectedType,
-    'as' => $selectedSpec,
-]);
-$pageKey = landingPageKey(parse_url($competitionPath, PHP_URL_PATH) ?: $competitionPath);
+$competitionPath = $catalogRequest['base'];
+$pageKey = landingPageKey($competitionPath);
+$archiveCatalogCopy = !$federalCatalog && $portalCount > 0 && $catalogRequest['page'] === 1 && $catalogRequest['q'] === ''
+    ? seoCatalogArchiveLanding($competitionPath) : [];
+$competitionGuide = $archiveCatalogCopy['guide'] ?? [];
+$catalogChoice = !$competitionGuide && !$federalCatalog && $catalogRequest['page'] === 1 && $catalogRequest['q'] === '' && $totalCompetitions > 0
+    ? catalogChoiceContent($competitionPath)
+    : null;
 
-// Старые SEO-тексты смешивали автора и заявителя. Используем контекст конкурса.
-$competitionRoleIntro = competitionCatalogIntro($selectedCategory);
-$landingSeoHtml = '<p>' . htmlspecialchars($competitionRoleIntro, ENT_QUOTES, 'UTF-8') . '</p><p>'
-    . htmlspecialchars(competitionProcessText(), ENT_QUOTES, 'UTF-8') . '</p>';
-$h1Subtext = $competitionRoleIntro;
 $skipSeoPageMetadata = true;
-require_once __DIR__ . '/classes/Review.php';
-$landingReviews = (new Review($db))->getApprovedForEntities('competition', array_column($competitions, 'id'), 12);
-foreach ($landingReviews as &$savedReview) $savedReview['review_date'] = $savedReview['created_at'];
-unset($savedReview);
+$competitionRoleIntro = competitionCatalogIntro($selectedCategory);
+$h1Subtext = $selectedOrganizer === 'portal' ? $competitionRoleIntro
+    : 'Сравните условия конкурса по организатору, аудитории и направлению. Положения и порядок участия указаны в карточках.';
+$landingReviews = [];
+$landingSeoHtml = '';
+$faqItems = [];
+$jsonLdArray = [];
+$escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+if ($federalCatalog) {
+    $preschool = $selectedCategory === 'pedagogi' && $selectedType === 'dou';
+    $heading = $preschool ? 'Федеральные конкурсы для воспитателей и специалистов детских садов'
+        : ($audienceSeoPhrase !== '' ? 'Федеральные конкурсы ' . $audienceSeoPhrase : 'Федеральные конкурсы для педагогов и воспитателей');
+    $h1Html = $escape($heading);
+    $pageTitle = $heading . ' | ' . PUBLIC_SITE_NAME;
+    $h1Subtext = $preschool
+        ? 'Подберите конкурс для воспитателя, педагога-психолога, логопеда или дефектолога ДОО. Условия допуска и порядок отбора зависят от конкурса и должности.'
+        : 'Подберите конкурс Минпросвещения России по должности и уровню образования. В карточках собраны требования к участникам, порядок отбора, опубликованные сроки и ссылки на документы организаторов.';
+    $pageDescription = $h1Subtext;
+    $h2Title = 'Конкурсы Минпросвещения России';
+} else {
+    $landingSeoHtml = '<h2>Участие в конкурсах «ФГОС-практикума»</h2><p>' . $escape($competitionRoleIntro)
+        . '</p><p>' . $escape(competitionProcessText()) . '</p>';
 
-// Отфильтрованная посадочная с уникальным текстом → self-canonical и индексируемая.
-if (!empty($landingSeoHtml) && $hasAnyFilter) {
-    $canonicalUrl = SITE_URL . (parse_url($competitionPath, PHP_URL_PATH) ?: $competitionPath);
+    if ($portalCompetitions) {
+        require_once __DIR__ . '/classes/Review.php';
+        $landingReviews = (new Review($db))->getApprovedForEntities('competition', array_column($portalCompetitions, 'id'), 12);
+        foreach ($landingReviews as &$savedReview) $savedReview['review_date'] = $savedReview['created_at'];
+        unset($savedReview);
+    }
+    $faqItems = buildLandingFaq(competitionsLandingFaqPool(in_array($selectedCategory, ['', 'pedagogi'], true)), $pageKey, [
+        'count' => $portalCount,
+    ], 5);
+    array_unshift($faqItems, ['q' => 'Кто участвует и кто оформляет заявку?', 'a' => $escape($competitionRoleIntro)]);
+    if ($catalogChoice !== null) {
+        $pageTitle = $catalogChoice['title'] ?? $pageTitle;
+        $pageDescription = $catalogChoice['description'] ?? $pageDescription;
+        $h1Html = !empty($catalogChoice['h1']) ? $escape($catalogChoice['h1']) : $h1Html;
+        $h1Subtext = $catalogChoice['intro'] ?? $h1Subtext;
+        $landingSeoHtml = '';
+        $faqItems = [];
+    }
 }
 
 $additionalCSS[] = '/assets/css/landing-seo.css?v=' . filemtime(__DIR__ . '/assets/css/landing-seo.css');
 $additionalJS    = array_merge($additionalJS ?? [], ['/assets/js/landing-seo.js?v=' . filemtime(__DIR__ . '/assets/js/landing-seo.js')]);
 
-// FAQ — гибрид: поднабор из пула по seed + переменные страницы.
 $paymentText = '';
-if ($totalCompetitions > 0) {
+if (!$federalCatalog && $portalCount > 0) {
     $price = $pmSubscriptionOnly ? 0 : $catalogListing->minimumCompetitionPrice();
     $offer = documentOfferLabel($price, $pmIsSubscriber, $pmSubscriptionOnly);
     $paymentText = $pmSubscriptionOnly ? 'Диплом ' . $offer . '.' : 'Индивидуальное участие — от ' . $offer . '.';
 }
-$faqItems = buildLandingFaq(competitionsLandingFaqPool(in_array($selectedCategory, ['', 'pedagogi'], true)), $pageKey, [
-    'count' => $totalCompetitions,
-], 5);
-array_unshift($faqItems, ['q'=>'Кто участвует и кто оформляет заявку?', 'a'=>htmlspecialchars($competitionRoleIntro, ENT_QUOTES, 'UTF-8')]);
-if ($paymentText !== '') {
+if ($paymentText !== '' && $catalogChoice === null) {
     $faqItems[] = ['q' => 'Сколько стоит участие?', 'a' => $paymentText . ' Проверьте условия и итоговую сумму в форме оформления.'];
     if (!$pmSubscriptionOnly) {
         $faqItems[] = ['q' => 'Как действуют акция «2+1» и скидка для группы?', 'a' => htmlspecialchars(competitionDiscountText(), ENT_QUOTES, 'UTF-8')];
     }
 }
-$archiveCatalogCopy = $totalCompetitions > 0 && $catalogRequest['page'] === 1 && $catalogRequest['q'] === ''
-    ? seoCatalogArchiveLanding($catalogRequest['base']) : [];
-$competitionGuide = $archiveCatalogCopy['guide'] ?? [];
 if ($competitionGuide) {
-    $h1Subtext = htmlspecialchars($archiveCatalogCopy['hero'], ENT_QUOTES, 'UTF-8');
+    $h1Subtext = $archiveCatalogCopy['hero'];
     $additionalCSS[] = '/assets/css/competition-guide.css';
     array_unshift($faqItems, array_map(
         static fn(string $text) => htmlspecialchars($text, ENT_QUOTES, 'UTF-8'),
         $competitionGuide['faq']
     ));
 }
-$jsonLdArray = [buildFaqJsonLd($faqItems)];
+if ($faqItems) $jsonLdArray[] = buildFaqJsonLd($faqItems);
 
-// Каталог описывает реальные карточки текущей страницы.
+$itemList = [];
+foreach ($competitions as $index => $item) {
+    $url = catalogCompetitionUrl($item);
+    if ($url === null) continue;
+    $itemList[] = ['@type' => 'ListItem', 'position' => ($catalogRequest['page'] - 1) * $perPage + $index + 1,
+        'url' => SITE_URL . $url, 'name' => $item['title']];
+}
 $jsonLdArray[] = [
     '@context'=>'https://schema.org', '@type'=>'CollectionPage', 'name'=>$pageTitle,
     'url'=>SITE_URL . catalogPageUrl($competitionPath, $catalogRequest['page']),
-    'mainEntity'=>['@type'=>'ItemList', 'itemListElement'=>array_map(static fn($item, $index) => [
-        '@type'=>'ListItem', 'position'=>($catalogRequest['page'] - 1) * CatalogListing::PAGE_SIZE + $index + 1,
-        'url'=>SITE_URL . '/konkursy/' . $item['slug'] . '/', 'name'=>$item['title']
-    ], $competitions, array_keys($competitions))]
+    'mainEntity'=>['@type'=>'ItemList', 'itemListElement'=>$itemList]
 ];
 
 $catalogPolicy = catalogPolicy($db, 'konkursy', $catalogOptions, $totalCompetitions, $catalogRequest['page']);
@@ -291,18 +233,25 @@ $robotsContent = $catalogRequest['q'] !== '' ? 'noindex,follow' : $catalogPolicy
 if ($catalogRequest['page'] > 1) $pageTitle .= ' — страница ' . $catalogRequest['page'];
 $additionalJS[] = '/assets/js/catalog-pagination.js';
 
-// Не формируем ссылки на несовместимые сочетания уровня и специализации.
-$audienceSpecializations = array_values(array_filter($audienceSpecializations, static function($item) use($db,$catalogOptions) {
-    return catalogOptionsExist($db,array_merge($catalogOptions,['as'=>$item['slug']]));
-}));
-$audienceTypes = array_values(array_filter($audienceTypes, static function($item) use($db,$catalogOptions) {
-    return catalogOptionsExist($db,array_merge($catalogOptions,['at'=>$item['slug']]));
-}));
-
 include __DIR__ . '/includes/header-redesign.php';
 ?>
 
 <!-- HERO каталога -->
+<?php if ($federalCatalog): ?>
+<section class="rd-hero-catalog">
+  <div class="rd-wrap">
+    <h1 class="rd-hero-title rd-hero-title-sm"><?= $h1Html ?></h1>
+    <p class="rd-hero-sub"><?= $escape($h1Subtext) ?></p>
+    <p>Если отбор проходит в регионах, сроки и порядок подачи заявки уточняйте у организатора своего этапа.</p>
+    <?php if ($preschool): ?>
+      <p><a href="/konkursy/federalnye/">Все федеральные конкурсы</a></p>
+    <?php else: ?>
+      <p><a href="/konkursy/federalnye/pedagogi/dou/">Федеральные конкурсы для воспитателей и специалистов ДОО</a></p>
+    <?php endif; ?>
+    <p><a href="https://edu.gov.ru/activity/main_activities/talent_support/competitions_for_educators">Перечень Минпросвещения России</a></p>
+  </div>
+</section>
+<?php else: ?>
 <section class="rd-hero-catalog">
   <div class="rd-wrap">
 
@@ -310,20 +259,22 @@ include __DIR__ . '/includes/header-redesign.php';
   <div class="rd-wrap rd-hero-grid" style="margin-top:24px;">
     <div>
       <div class="rd-pill-row reveal-stagger">
-        <span class="rd-pill"><span class="dot"></span><?php echo $totalCompetitions; ?>+ активных конкурсов</span>
-        <span class="rd-pill indigo">Электронные дипломы</span>
-        <span class="rd-pill">Для портфолио</span>
+        <?php if ($portalCount > 0): ?><span class="rd-pill"><span class="dot"></span><?= $portalCount ?> конкурсов «ФГОС-практикума»</span><?php endif; ?>
       </div>
       <h1 class="rd-hero-title rd-hero-title-sm reveal"><?php echo !empty($seoPage['seo_h1']) ? htmlspecialchars(seoHeading(''), ENT_QUOTES, 'UTF-8') : $h1Html; ?></h1>
       <?= renderSeoEditorial($seoPage ?? []) ?>
       <?= competitionRelatedLinks($catalogRequest['base']) ?>
+      <?php if ($selectedCategory === '' || $selectedCategory === 'pedagogi'): ?>
+      <p><a href="<?= $selectedType === 'dou' ? '/konkursy/federalnye/pedagogi/dou/' : '/konkursy/federalnye/' ?>"><?= $selectedType === 'dou' ? 'Федеральные конкурсы для воспитателей и специалистов ДОО' : 'Федеральные конкурсы Минпросвещения' ?></a></p>
+      <?php endif; ?>
       <p><a href="/konkursy/dlya-attestacii/">Конкурсы для портфолио и аттестации</a></p>
-      <p class="rd-hero-sub reveal"><?php echo $h1Subtext; ?></p>
+      <p class="rd-hero-sub reveal"><?= $escape($h1Subtext) ?></p>
       <?php if ($competitionGuide): ?>
         <p><a href="#competition-guide"><?= htmlspecialchars($competitionGuide['heading'], ENT_QUOTES, 'UTF-8') ?></a></p>
       <?php endif; ?>
+      <p><strong>Условия конкурсов «ФГОС-практикума»</strong></p>
       <div class="rd-hero-bullets reveal-stagger">
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Диплом в личном кабинете</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Готовый диплом в личном кабинете</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Условия учета уточните в вашей комиссии</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Повторное скачивание PDF</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Можно оформить целую группу</div>
@@ -373,15 +324,7 @@ include __DIR__ . '/includes/header-redesign.php';
   </div>
 </section>
 
-<!-- USP-полоска -->
-<div class="rd-usps">
-  <div class="rd-wrap rd-usp-grid reveal-stagger">
-    <div class="rd-usp"><div class="ic">⚡</div><div><div class="t">Диплом в PDF</div><div class="s">после оформления</div></div></div>
-    <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Электронные дипломы</div><div class="s">для портфолио</div></div></div>
-    <div class="rd-usp"><div class="ic">🎁</div><div><div class="t">Групповая заявка</div><div class="s">на весь класс</div></div></div>
-    <div class="rd-usp"><div class="ic">🔒</div><div><div class="t">Безопасная оплата</div><div class="s">ЮКасса · PCI DSS</div></div></div>
-  </div>
-</div>
+<?php endif; ?>
 
 <!-- Каталог -->
 <section class="rd-section" id="catalog">
@@ -391,7 +334,7 @@ include __DIR__ . '/includes/header-redesign.php';
         <div class="rd-eyebrow">Каталог конкурсов</div>
         <h2 class="rd-section-title"><?php echo htmlspecialchars($h2Title, ENT_QUOTES, 'UTF-8'); ?></h2>
       </div>
-      <p class="rd-section-sub"><?php echo $h2Subtext; ?></p>
+      <p class="rd-section-sub" aria-live="polite">Найдено: <strong id="competitionCatalogCount"><?= $totalCompetitions ?></strong></p>
       <button class="rd-filter-toggle" id="rdFilterToggle" type="button">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
         Фильтры
@@ -401,6 +344,7 @@ include __DIR__ . '/includes/header-redesign.php';
     <div class="rd-catalog">
       <!-- Поиск (на мобильных — над фильтрами) -->
       <form method="get" action="<?= htmlspecialchars($catalogRequest['base'], ENT_QUOTES, 'UTF-8') ?>" class="rd-comp-search" style="margin-bottom:16px;">
+        <?php if ($selectedOrganizer === 'portal'): ?><input type="hidden" name="organizer" value="portal"><?php endif; ?>
         <div style="position:relative;">
           <svg style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--ink-400);pointer-events:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input type="search" name="q" value="<?= htmlspecialchars($catalogRequest['q'], ENT_QUOTES, 'UTF-8') ?>" id="competitionSearchInput" placeholder="Поиск по конкурсам — например, «рисунок» или «методическая разработка»" autocomplete="off" style="width:100%;padding:14px 44px 14px 46px;font-size:15px;border:1.5px solid var(--ink-200,#e5e7eb);border-radius:12px;background:#fff;outline:none;transition:border-color .15s, box-shadow .15s;" onfocus="this.style.borderColor='var(--indigo-500,#6366f1)';this.style.boxShadow='0 0 0 4px rgba(99,102,241,.12)';" onblur="this.style.borderColor='var(--ink-200,#e5e7eb)';this.style.boxShadow='none';">
@@ -411,87 +355,22 @@ include __DIR__ . '/includes/header-redesign.php';
         <div id="competitionSearchStatus" style="display:none;margin-top:10px;font-size:14px;color:var(--ink-500,#6b7280);"></div>
       </form>
 
-      <!-- Sidebar фильтры -->
       <aside class="rd-filters" id="rdFiltersPanel">
-
-        <!-- Категория конкурса -->
-        <h4>Категория</h4>
-        <div class="rd-chip-list">
-          <div class="rd-chip-row<?php echo $category === 'all' ? ' active' : ''; ?>">
-            <label>
-              <a href="<?php echo buildSeoUrl('konkursy', ['ac' => $selectedCategory, 'at' => $selectedType, 'as' => $selectedSpec]); ?>" style="text-decoration:none;color:inherit;">Все конкурсы</a>
-            </label>
-          </div>
-          <?php foreach (COMPETITION_CATEGORIES as $cat => $label): ?>
-          <?php if (($compCategoryCounts[$cat] ?? 0) === 0 && $category !== $cat) continue; ?>
-          <div class="rd-chip-row<?php echo $category === $cat ? ' active' : ''; ?>">
-            <label>
-              <a href="<?php echo buildSeoUrl('konkursy', ['category' => $cat, 'ac' => $selectedCategory, 'at' => $selectedType, 'as' => $selectedSpec]); ?>" style="text-decoration:none;color:inherit;"><?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></a>
-            </label>
-          </div>
-          <?php endforeach; ?>
-        </div>
-
-        <!-- Аудитория -->
-        <?php if (!empty($audienceCategories)): ?>
-        <h4>Аудитория</h4>
-        <div class="rd-chip-list">
-          <?php foreach ($audienceCategories as $ac): ?>
-          <div class="rd-chip-row<?php echo $selectedCategory === $ac['slug'] ? ' active' : ''; ?>">
-            <label>
-              <a href="<?php echo buildSeoUrl('konkursy', ['category' => $category !== 'all' ? $category : '', 'ac' => $ac['slug']]); ?>" style="text-decoration:none;color:inherit;"><?php echo htmlspecialchars(competitionAudienceCategory($ac)['name'], ENT_QUOTES, 'UTF-8'); ?></a>
-            </label>
-          </div>
-          <?php endforeach; ?>
-        </div>
-        <?php endif; ?>
-
-        <!-- Специализация (предмет) — показывается сразу после выбора аудитории -->
-        <?php if (!empty($audienceSpecializations)): ?>
-        <h4>Предмет / специализация</h4>
-        <div class="rd-chip-list">
-          <?php foreach ($audienceSpecializations as $as): ?>
-          <div class="rd-chip-row<?php echo $selectedSpec === $as['slug'] ? ' active' : ''; ?>">
-            <label>
-              <a href="<?php echo buildSeoUrl('konkursy', ['category' => $category !== 'all' ? $category : '', 'ac' => $selectedCategory, 'as' => $as['slug']]); ?>" style="text-decoration:none;color:inherit;"><?php echo htmlspecialchars($as['name'], ENT_QUOTES, 'UTF-8'); ?></a>
-            </label>
-          </div>
-          <?php endforeach; ?>
-        </div>
-        <?php endif; ?>
-
-        <!-- Уровень (тип аудитории) — показывается после выбора специализации или сразу под аудиторией -->
-        <?php if (!empty($audienceTypes)): ?>
-        <h4>Уровень</h4>
-        <div class="rd-chip-list">
-          <?php foreach ($audienceTypes as $at): ?>
-          <div class="rd-chip-row<?php echo $selectedType === $at['slug'] ? ' active' : ''; ?>">
-            <label>
-              <a href="<?php echo buildSeoUrl('konkursy', ['category' => $category !== 'all' ? $category : '', 'ac' => $selectedCategory, 'as' => $selectedSpec, 'at' => $at['slug']]); ?>" style="text-decoration:none;color:inherit;"><?php echo htmlspecialchars($at['name'], ENT_QUOTES, 'UTF-8'); ?></a>
-            </label>
-          </div>
-          <?php endforeach; ?>
-        </div>
-        <?php endif; ?>
-
-        <a href="/konkursy/" class="rd-reset-btn">Сбросить фильтры</a>
+        <?= renderCompetitionCatalogFilters($db, $catalogOptions, $catalogRequest['q']) ?>
       </aside>
 
       <!-- Каталог + карточки -->
       <div class="rd-catalog-main">
         <!-- Сетка карточек -->
-        <?php if (empty($competitions)): ?>
-          <div style="text-align:center;padding:60px 0;color:var(--ink-500);">
+          <div id="competitionCatalogEmpty"<?= $competitions ? ' hidden' : '' ?> style="text-align:center;padding:60px 0;color:var(--ink-500);">
             <p style="font-size:18px;margin-bottom:16px;">Конкурсы не найдены</p>
             <p>Попробуйте выбрать другую категорию или <a href="/konkursy/" style="color:var(--indigo-600);">сбросить фильтры</a>.</p>
           </div>
-        <?php else: ?>
           <div class="rd-grid reveal-stagger" id="competitionsGrid">
             <?= renderCatalogCards('konkursy', $competitions) ?>
           </div>
 
           <?= renderCatalogPagination($catalogRequest, $totalCompetitions) ?>
-        <?php endif; ?>
       </div>
     </div>
   </div>
@@ -499,13 +378,14 @@ include __DIR__ . '/includes/header-redesign.php';
 
 <?php if ($competitionGuide) renderCompetitionGuide($competitionGuide); ?>
 
+<?php if (!$federalCatalog): ?>
 <!-- 4 шага -->
 <section class="rd-path rd-section">
   <div class="rd-wrap">
     <div class="rd-section-head reveal">
       <div>
         <div class="rd-eyebrow">Как это работает</div>
-        <h2 class="rd-section-title">Четыре шага до диплома</h2>
+        <h2 class="rd-section-title">Как участвовать в конкурсах «ФГОС-практикума»</h2>
       </div>
       <p class="rd-section-sub">Проверьте условия конкурса и сведения об авторе работы.</p>
     </div>
@@ -557,12 +437,16 @@ include __DIR__ . '/includes/header-redesign.php';
 
 <?php if (!empty($landingReviews)):
     $lrTitle = ($hasAnyFilter && $audienceSeoPhrase !== '')
-        ? 'Отзывы о конкурсах ' . $audienceSeoPhrase
-        : 'Отзывы о конкурсах';
+        ? 'Отзывы о конкурсах «ФГОС-практикума» ' . $audienceSeoPhrase
+        : 'Отзывы о конкурсах «ФГОС-практикума»';
     renderLandingReviews($landingReviews, $lrTitle);
 endif; ?>
 
-<?php if (!$competitionGuide && !empty($landingSeoHtml)): ?>
+<?php if ($catalogChoice !== null): ?>
+<section class="rd-section"><div class="rd-wrap"><div class="catalog-choice">
+    <?php renderCatalogChoiceContent($catalogChoice); ?>
+</div></div></section>
+<?php elseif (!$competitionGuide && !empty($landingSeoHtml)): ?>
 <!-- Уникальный SEO-текст посадочной -->
 <section class="rd-section landing-seo-text">
   <div class="rd-wrap">
@@ -572,18 +456,20 @@ endif; ?>
 <?php endif; ?>
 
 <!-- FAQ -->
+<?php if ($faqItems): ?>
 <section class="rd-section">
   <div class="rd-wrap">
     <div class="rd-faq">
       <div class="reveal">
         <div class="rd-eyebrow">FAQ</div>
-        <h2 class="rd-section-title">Вопросы о конкурсах</h2>
+        <h2 class="rd-section-title">Вопросы о конкурсах «ФГОС-практикума»</h2>
         <p class="rd-section-sub">Не нашли ответ? Напишите <a href="mailto:info@fgos.pro" style="color:var(--indigo-600)">info@fgos.pro</a> или позвоните <a href="tel:+79223044413" style="color:var(--indigo-600)">+7 (922) 304-44-13</a>. Ежедневно 9:00–21:00.</p>
       </div>
       <?php renderFaqList($faqItems); ?>
     </div>
   </div>
 </section>
+<?php endif; ?>
 
 <!-- Final CTA -->
 <section class="rd-section" style="padding-bottom:64px;">
@@ -591,11 +477,11 @@ endif; ?>
     <div class="rd-final-cta reveal">
       <div>
         <div class="rd-eyebrow">Готовы участвовать?</div>
-        <h2>Выберите конкурс для своей работы</h2>
-        <p><?php echo $totalCompetitions; ?>+ конкурсов. Участник, номинации, стоимость и документы указаны в карточке.</p>
+        <h2>Выберите конкурс «ФГОС-практикума»</h2>
+        <p>Участник, номинации, стоимость и документы указаны в карточке.</p>
       </div>
       <div class="actions">
-        <a href="#catalog" class="rd-btn rd-btn-primary">К каталогу
+        <a href="/konkursy/?organizer=portal#catalog" class="rd-btn rd-btn-primary">К конкурсам портала
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
         <a href="/pages/contacts.php" class="rd-btn rd-btn-ghost">Связаться с нами</a>
@@ -603,23 +489,24 @@ endif; ?>
     </div>
   </div>
 </section>
+<?php endif; ?>
 
 <!-- E-commerce: Impressions -->
 <script>
 window.dataLayer = window.dataLayer || [];
-<?php if (!empty($competitions)): ?>
+<?php if ($portalCompetitions): ?>
 window.dataLayer.push({
   ecommerce: {
     impressions: [
-      <?php foreach ($competitions as $i => $c): ?>
+      <?php foreach ($portalCompetitions as $i => $c): ?>
       {
         id: '<?php echo $c['id']; ?>',
-        name: <?php echo json_encode($c['title'], JSON_UNESCAPED_UNICODE); ?>,
-        category: <?php echo json_encode($c['category'] ?? '', JSON_UNESCAPED_UNICODE); ?>,
+        name: <?php echo json_encode($c['title'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>,
+        category: <?php echo json_encode($c['category'] ?? '', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>,
         price: <?php echo $c['price']; ?>,
         position: <?php echo $i + 1; ?>,
         list: 'Catalog'
-      }<?php echo $i < count($competitions) - 1 ? ',' : ''; ?>
+      }<?= $i !== array_key_last($portalCompetitions) ? ',' : '' ?>
       <?php endforeach; ?>
     ]
   }

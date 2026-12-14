@@ -118,6 +118,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
         <a href="/material-adapter/" class="rd-btn rd-btn-ghost">Адаптировать свой материал</a>
+        <a href="/materialy/fop-do/" class="rd-btn rd-btn-ghost">Календарь и материалы для воспитателей</a>
       </div>
       <?php if ($unlimited): ?>
         <p class="mat-hero-balance">У вас безлимитный доступ к генератору и адаптации.</p>

@@ -16,6 +16,34 @@ function catalogPageNumber($value): int {
     return (int)$value;
 }
 
+/** Архивы используют собственную выборку, но ту же форму URL, что каталоги. */
+function archivePageRequest(string $base, string $requestUri, array $pathQueryKeys = []): array {
+    $path = (string)parse_url($requestUri, PHP_URL_PATH);
+    parse_str((string)parse_url($requestUri, PHP_URL_QUERY), $query);
+    $hasQueryPage = array_key_exists('page', $query);
+    $hasPathPage = preg_match('~/page/([^/]+)/?$~D', $path, $matches);
+    $number = catalogPageNumber($hasPathPage ? $matches[1] : ($hasQueryPage ? $query['page'] : 1));
+    $canonicalPath = catalogPageUrl($base, $number);
+    $cleanQuery = array_diff_key($query, array_fill_keys([...$pathQueryKeys, 'page'], true));
+    $redirect = ($cleanQuery !== $query || ($hasPathPage && $path !== $canonicalPath))
+        ? $canonicalPath . ($cleanQuery ? '?' . http_build_query($cleanQuery) : '')
+        : null;
+    return ['page' => $number, 'redirect' => $redirect];
+}
+
+function requestedArchivePage(string $base, array $pathQueryKeys = []): int {
+    try {
+        $request = archivePageRequest($base, $_SERVER['REQUEST_URI'] ?? $base, $pathQueryKeys);
+    } catch (InvalidArgumentException $e) {
+        catalogNotFound();
+    }
+    if ($request['redirect'] !== null) {
+        header('Location: ' . $request['redirect'], true, 301);
+        exit;
+    }
+    return $request['page'];
+}
+
 /** Разбор только маршрутов каталогов; карточки возвращают null. */
 function parseCatalogPath(string $path): ?array {
     $parts = explode('/', trim($path, '/'));
@@ -28,11 +56,15 @@ function parseCatalogPath(string $path): ?array {
         $parts = array_slice($parts, 0, $idx);
     }
     $options = [];
+    if ($section === 'konkursy' && ($parts[0] ?? null) === 'federalnye') {
+        array_shift($parts);
+        $options['organizer'] = 'minpros';
+    }
     $categories = ['pedagogi', 'doshkolnikam', 'shkolnikam', 'studentam-spo'];
     $levels = ['dou','nachalnaya-shkola','srednyaya-starshaya-shkola','spo','dopolnitelnoe-obrazovanie','doshkolniki','1-4-klassy','5-8-klassy','9-11-klassy','studenty-spo'];
     for ($i = 1; $i <= 11; $i++) { $levels[] = $i . '-klass'; $levels[] = 'pedagogam-' . $i . '-klass'; }
     $prefixes = ['kursy' => ['program_type', defined('COURSE_TYPE_URL_MAP') ? COURSE_TYPE_URL_MAP : []],
-        'konkursy' => ['category', defined('COMPETITION_CATEGORY_URL_MAP') ? COMPETITION_CATEGORY_URL_MAP : []],
+        'konkursy' => ['category', competitionCategoryPaths()],
         'vebinary' => ['status', defined('WEBINAR_STATUS_URL_MAP') ? WEBINAR_STATUS_URL_MAP : []]];
     if (isset($prefixes[$section]) && $parts) {
         [$key, $map] = $prefixes[$section];
@@ -60,7 +92,7 @@ function parseCatalogPath(string $path): ?array {
 }
 
 /** Существование выбранных фасетов, включая связи аудитории, независимо от наличия продуктов. */
-function catalogOptionsExist(PDO $pdo, array $options): bool {
+function catalogOptionsExist(PDO $pdo, array $options, bool $publicCompetitions = false): bool {
     $db = new Database($pdo);
     $found = [];
     foreach (['ac' => 'audience_categories', 'at' => 'audience_types', 'as' => 'audience_specializations'] as $key => $table) {
@@ -73,21 +105,46 @@ function catalogOptionsExist(PDO $pdo, array $options): bool {
     if (isset($found['ac'], $found['at']) && (int)$found['at']['category_id'] !== (int)$found['ac']['id']) return false;
     if (isset($found['at'], $found['as'])) {
         require_once __DIR__ . '/../classes/AudienceSpecialization.php';
-        if (!(new AudienceSpecialization($pdo))->getBySlugAndAudienceType($found['at']['id'], $options['as'])) return false;
+        if (!(new AudienceSpecialization($pdo))->getBySlugAndAudienceType($found['at']['id'], $options['as'])) {
+            if (!$publicCompetitions || ($options['organizer'] ?? '') === 'portal') return false;
+            $official = array_replace($options, ['organizer' => 'minpros']);
+            if (!CatalogListing::competitionCatalog($pdo, $official)->hasResults()) return false;
+        }
     }
     foreach (['program_type' => ['','all','kpk','pp'], 'status' => ['', 'upcoming','recordings','videolecture'],
-              'category' => array_merge(['all',''], array_keys(defined('COMPETITION_CATEGORY_URL_MAP') ? COMPETITION_CATEGORY_URL_MAP : []))] as $key => $values) {
+              'organizer' => ['', 'all', 'minpros', 'portal'], 'category' => array_merge(['all',''], array_keys(competitionCategoryPaths()))] as $key => $values) {
         if (isset($options[$key]) && !in_array($options[$key], $values, true)) return false;
     }
     return true;
 }
 
+function federalCompetitionLandingPaths(): array {
+    return ['/konkursy/federalnye/', '/konkursy/federalnye/pedagogi/dou/'];
+}
+
+function thematicCompetitionLandingPaths(): array {
+    return ['/konkursy/metodika/', '/konkursy/vneurochnaya/', '/konkursy/proekty/', '/konkursy/tvorchestvo/'];
+}
+
+function courseCatalogCanonicalBase(string $base): string {
+    return [
+        '/kursy/pedagogi/dou/' => '/kursy/dou/',
+        '/kursy/pedagogi/nachalnaya-shkola/' => '/kursy/nachalnaya-shkola/',
+        '/kursy/perepodgotovka/matematika-algebra-geometriya/' => '/kursy/perepodgotovka/matematika/',
+    ][$base] ?? $base;
+}
+
+function isFederalCompetitionCatalog(array $options): bool {
+    return ($options['organizer'] ?? '') === 'minpros' || ($options['category'] ?? '') === 'professional_mastery';
+}
+
 /** Чистая функция: сохраняет прежнюю каноникализацию спорных фасетов. */
 function catalogIndexPolicy(string $section, array $options, int $total, bool $hasLanding, int $page = 1): array {
-    $base = buildSeoUrl($section, $options);
+    $base = parse_url(buildSeoUrl($section, $options), PHP_URL_PATH);
     $path = catalogPageUrl($base, $page);
     $canonical = $base;
     $robots = 'index,follow';
+    if ($section === 'kursy') $canonical = courseCatalogCanonicalBase($base);
     if ($section === 'kursy' && ($options['ac'] ?? '') === 'pedagogi' && empty($options['at']) && empty($options['as'])) {
         $canonical = buildSeoUrl($section, array_diff_key($options, ['ac' => true]));
     }
@@ -101,11 +158,28 @@ function catalogIndexPolicy(string $section, array $options, int $total, bool $h
         if ($canonical !== $base) $robots = 'noindex,follow';
         $canonical = $path;
     }
+    if ($section === 'konkursy' && isFederalCompetitionCatalog($options)) {
+        $indexable = $total > 0 && $page === 1 && in_array($base, federalCompetitionLandingPaths(), true);
+        $robots = $indexable ? 'index,follow' : 'noindex,follow';
+        $canonical = $indexable ? $path : '/konkursy/federalnye/';
+        if ($total === 0 && in_array($base, federalCompetitionLandingPaths(), true)) $canonical = $path;
+    }
+    if ($section === 'konkursy' && ($options['organizer'] ?? '') === 'portal') {
+        $canonical = $path;
+        $robots = 'noindex,follow';
+    }
     return ['canonical' => rtrim(SITE_URL, '/') . $canonical, 'robots' => $robots,
         'sitemap' => $robots === 'index,follow' && $canonical === $path && $page === 1];
 }
 
 function catalogPolicy(PDO $pdo, string $section, array $options, ?int $total = null, int $page = 1): array {
+    if ($section === 'konkursy' && (isFederalCompetitionCatalog($options) || ($options['organizer'] ?? '') === 'portal')) {
+        $total ??= CatalogListing::competitionCatalog($pdo, $options)->count();
+        return catalogIndexPolicy($section, $options, $total, false, $page);
+    }
+    if ($section === 'konkursy' && !empty($options['at']) && !empty($options['as']) && !catalogOptionsExist($pdo, $options)) {
+        return ['canonical' => rtrim(SITE_URL, '/') . '/konkursy/federalnye/', 'robots' => 'noindex,follow', 'sitemap' => false];
+    }
     $base = buildSeoUrl($section, $options);
     if ($total === null) $total = (new CatalogListing($pdo, $section, $options))->count();
     $hasLanding = false;
@@ -115,7 +189,9 @@ function catalogPolicy(PDO $pdo, string $section, array $options, ?int $total = 
     }
     $override = seoPageData($pdo, $base);
     $hasLanding = $hasLanding || (!empty($override['index_catalog']) && !empty($override['intro_text']));
-    if ($section === 'konkursy' && isset(competitionRegistry()['categories'][$base]) && CatalogListing::usesCompetitionFacts()) {
+    if ($section === 'konkursy' && in_array($base, thematicCompetitionLandingPaths(), true)) {
+        $hasLanding = !CatalogListing::usesCompetitionFacts() || competitionClassificationReady($pdo, $options);
+    } elseif ($section === 'konkursy' && isset(competitionRegistry()['categories'][$base]) && CatalogListing::usesCompetitionFacts()) {
         $hasLanding = !empty($override['index_catalog']) && !empty($override['seo_h1'])
             && !empty($override['meta_title']) && !empty($override['intro_text'])
             && competitionClassificationReady($pdo, $options);
@@ -141,21 +217,43 @@ function catalogNotFound(): void {
 
 /** Параметры страницы получают только scalar-значения. page из пути имеет приоритет над query. */
 function catalogRequest(PDO $pdo, string $section, array $options): array {
-    if (!catalogOptionsExist($pdo, $options)) catalogNotFound();
-    $base = buildSeoUrl($section, $options);
-    $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? $base, PHP_URL_PATH);
+    if (!catalogOptionsExist($pdo, $options, $section === 'konkursy')) catalogNotFound();
+    $base = parse_url(buildSeoUrl($section, $options), PHP_URL_PATH);
+    $requestUri = $_SERVER['REQUEST_URI'] ?? $base;
+    $requestPath = parse_url($requestUri, PHP_URL_PATH);
     try {
         $fromPath = parseCatalogPath($requestPath);
         $page = $fromPath['page'] ?? catalogPageNumber($_GET['page'] ?? 1);
         if (!str_contains($requestPath, '/page/')) $page = catalogPageNumber($_GET['page'] ?? 1);
     } catch (InvalidArgumentException $e) { catalogNotFound(); }
-    if (str_contains($requestPath, '/page/1/') || (!str_contains($requestPath, '/page/') && isset($_GET['page']))) {
-        $query = []; parse_str((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_QUERY), $query); unset($query['page']);
-        header('Location: ' . catalogPageUrl($base, $page) . ($query ? '?' . http_build_query($query) : ''), true, 301); exit;
+    $redirect = str_contains($requestPath, '/page/1/') || (!str_contains($requestPath, '/page/') && isset($_GET['page']));
+    $query = [];
+    if ($section === 'konkursy') {
+        parse_str((string)parse_url($requestUri, PHP_URL_QUERY), $originalQuery);
+        if (($options['organizer'] ?? '') === 'portal') $query['organizer'] = 'portal';
+        if (isFederalCompetitionCatalog($options)) {
+            $redirect = $redirect || $requestPath !== catalogPageUrl($base, $page);
+            foreach (['organizer', 'category', 'cc', 'ac', 'as', 'at'] as $pathKey) {
+                if (isset($query[$pathKey]) && ($originalQuery[$pathKey] ?? null) === $query[$pathKey]) continue;
+                if (array_key_exists($pathKey, $originalQuery)) $redirect = true;
+                unset($originalQuery[$pathKey]);
+            }
+        }
+        if (($originalQuery['organizer'] ?? null) === 'all') {
+            unset($originalQuery['organizer']);
+            $redirect = true;
+        }
+    }
+    if ($redirect) {
+        if (!isset($originalQuery)) parse_str((string)parse_url($requestUri, PHP_URL_QUERY), $originalQuery);
+        unset($originalQuery['page']);
+        $locationQuery = $query + $originalQuery;
+        header('Location: ' . catalogPageUrl($base, $page) . ($locationQuery ? '?' . http_build_query($locationQuery) : ''), true, 301);
+        exit;
     }
     $q = $_GET['q'] ?? '';
     if (!is_string($q)) catalogNotFound();
-    return ['section' => $section, 'options' => $options, 'base' => $base, 'page' => $page, 'q' => mb_substr(trim($q), 0, 200)];
+    return ['section' => $section, 'options' => $options, 'base' => $base, 'page' => $page, 'q' => mb_substr(trim($q), 0, 200), 'query' => $query];
 }
 
 function renderCatalogPagination(array $request, int $total): string {
@@ -165,7 +263,7 @@ function renderCatalogPagination(array $request, int $total): string {
     $query = $request['query'] ?? [];
     if ($request['q'] !== '') $query['q'] = $request['q'];
     $url = static fn($n) => catalogPageUrl($request['base'], $n) . ($query ? '?' . http_build_query($query) : '') . '#catalog';
-    $html = '<nav id="catalogPagination" class="catalog-pagination" aria-label="Страницы каталога" data-catalog-path="' . $escape($request['base']) . '" data-page="' . $page . '" data-query="' . $escape($request['q']) . '">';
+    $html = '<nav id="catalogPagination" class="catalog-pagination" aria-label="Страницы каталога" data-catalog-path="' . $escape($request['base']) . '" data-page="' . $page . '" data-query="' . $escape($request['q']) . '" data-catalog-organizer="' . $escape($request['options']['organizer'] ?? '') . '">';
     if ($page > 1) $html .= '<a href="' . $escape($url(1)) . '">В начало каталога</a>';
     if ($pages > 1) {
         $numbers = $page === 1 ? range(1, $pages) : array_unique([1, max(1, $page - 1), $page, min($pages, $page + 1), $pages]); sort($numbers);

@@ -1213,7 +1213,7 @@ include __DIR__ . '/../includes/header.php';
                                                class="btn btn-success btn-download">
                                                 Скачать свидетельство
                                             </a>
-                                        <?php elseif ($pub['certificate_status'] === 'pending' || $pub['certificate_status'] === 'none'): ?>
+                                        <?php elseif ($pub['status'] === 'published' && in_array($pub['certificate_status'], ['pending', 'none'], true)): ?>
                                             <a href="/sertifikat-publikacii?id=<?php echo $pub['id']; ?>"
                                                class="btn btn-primary">
                                                 Оформить свидетельство

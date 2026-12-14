@@ -139,8 +139,7 @@ class Review {
             return ['avg' => 0.0, 'count' => 0];
         }
         if ($entityType === 'competition') {
-            $row = $this->db->queryOne("SELECT AVG(rating) AS avg, COUNT(*) AS cnt FROM reviews WHERE entity_type=? AND entity_id=? AND status='approved' AND content_source='user'", [$entityType, (int)$entityId]);
-            return ['avg'=>(float)($row['avg'] ?? 0), 'count'=>(int)($row['cnt'] ?? 0)];
+            return $this->getUserStats($entityType, (int)$entityId);
         }
         $row = $this->db->queryOne(
             "SELECT rating_avg, rating_count FROM review_stats WHERE entity_type = ? AND entity_id = ?",
@@ -150,6 +149,16 @@ class Review {
             'avg' => $row ? (float)$row['rating_avg'] : 0.0,
             'count' => $row ? (int)$row['rating_count'] : 0,
         ];
+    }
+
+    /** Агрегат для микроразметки, только по одобренным пользовательским оценкам сущности. */
+    public function getUserStats(string $entityType, int $entityId): array {
+        $row = $this->db->queryOne(
+            "SELECT AVG(rating) AS avg, COUNT(*) AS cnt FROM reviews
+             WHERE entity_type = ? AND entity_id = ? AND status = 'approved' AND content_source = 'user'",
+            [$entityType, $entityId]
+        );
+        return ['avg' => (float)($row['avg'] ?? 0), 'count' => (int)($row['cnt'] ?? 0)];
     }
 
     /**

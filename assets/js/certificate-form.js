@@ -92,6 +92,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const submitBtn = form.querySelector('button[type="submit"]');
         const payBtn = document.getElementById('payBtn') || submitBtn;
+        if (!payBtn || payBtn.disabled) return;
         const btnText = payBtn.querySelector('.btn-text');
         const btnLoader = payBtn.querySelector('.btn-loader');
         const originalText = payBtn.innerHTML;
@@ -101,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function() {
             btnText.style.display = 'none';
             btnLoader.style.display = 'inline-flex';
         } else {
-            payBtn.innerHTML = '<span class="spinner-small"></span> Переход в корзину…';
+            payBtn.innerHTML = '<span class="spinner-small"></span> Добавляем в корзину…';
         }
         payBtn.disabled = true;
 
@@ -113,15 +114,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 body: formData
             });
 
-            if (!response.ok) {
-                const errorText = await response.text();
-                console.error('Server error:', response.status, errorText);
-                throw new Error('Ошибка сервера: ' + response.status);
-            }
-
             const result = await response.json();
 
-            if (result.success) {
+            if (response.ok && result.success) {
                 // E-commerce: Add to cart event
                 if (result.ecommerce) {
                     window.dataLayer = window.dataLayer || [];
@@ -144,12 +139,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Задержка для отправки dataLayer перед редиректом
                 setTimeout(function() { window.location.href = result.redirect_url; }, 300);
             } else {
-                alert(result.message || 'Произошла ошибка');
+                alert(result.message || 'Не удалось добавить свидетельство в корзину. Попробуйте ещё раз.');
                 resetButton();
             }
         } catch (error) {
             console.error('Error:', error);
-            alert('Ошибка: ' + error.message);
+            alert('Не удалось добавить свидетельство в корзину. Попробуйте ещё раз.');
             resetButton();
         }
 

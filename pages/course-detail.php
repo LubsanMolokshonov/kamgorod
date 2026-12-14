@@ -12,6 +12,7 @@ require_once __DIR__ . '/../classes/CourseExpert.php';
 require_once __DIR__ . '/../classes/CoursePriceAB.php';
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/installment-helper.php';
+require_once __DIR__ . '/../includes/catalog-choice-content.php';
 
 $slug = $_GET['slug'] ?? '';
 
@@ -71,12 +72,12 @@ $credentialType = $course['program_type'] === 'pp'
     ? 'Диплом о профессиональной переподготовке'
     : 'Удостоверение о повышении квалификации';
 $credentialShort = $course['program_type'] === 'pp' ? 'Диплом' : 'Удостоверение';
-$credentialPrepositional = $course['program_type'] === 'pp' ? 'дипломе' : 'удостоверении';
 $credentialInstrumental = $course['program_type'] === 'pp' ? 'дипломом' : 'удостоверением';
 $credentialGenitive = $course['program_type'] === 'pp' ? 'диплома' : 'удостоверения';
 $credentialTypeInstrumental = $course['program_type'] === 'pp'
     ? 'дипломом о профессиональной переподготовке'
     : 'удостоверением о повышении квалификации';
+$catalogChoice = empty($modules) ? catalogChoiceContent('/kursy/' . $course['slug'] . '/') : null;
 
 $pageTitle = htmlspecialchars($course['title']) . ' — ' . $programLabel . ' | ' . SITE_NAME;
 $pageDescription = htmlspecialchars(mb_substr(strip_tags($course['description']), 0, 120))
@@ -118,16 +119,9 @@ $jsonLd = [
     'educationalCredentialAwarded' => [
         '@type' => 'EducationalOccupationalCredential',
         'name' => $credentialType,
-        'credentialCategory' => 'professional-certification',
-        'recognizedBy' => [
-            '@type' => 'Organization',
-            'name' => SITE_NAME,
-            'url' => SITE_URL . '/'
-        ]
+        'credentialCategory' => $credentialShort,
     ],
-    'numberOfCredits' => (int)$course['hours'],
     'educationalLevel' => 'Дополнительное профессиональное образование',
-    'isAccessibleForFree' => false
 ];
 
 if (!empty($experts)) {
@@ -142,20 +136,16 @@ if (!empty($experts)) {
     $jsonLd['hasCourseInstance']['instructor'] = count($instructors) === 1 ? $instructors[0] : $instructors;
 }
 
-if (!empty($modules)) {
-    $jsonLd['syllabusSections'] = array_map(function($m) { return $m['title']; }, $modules);
-}
-
 // FAQ-блок + микроразметка Schema.org/FAQPage.
 // Гибрид: пул с названием курса ({product}) → детерминированный поднабор по id курса.
 require_once __DIR__ . '/../includes/faq-helper.php';
 require_once __DIR__ . '/../includes/faq-pool-helper.php';
 $faqPool = [
-    ['q' => 'Какой документ я получу после курса «{product}»?', 'a' => $credentialType . ' установленного образца. Данные вносятся в ФИС ФРДО (Федеральный реестр). Документ принимается при аттестации и любой проверке.'],
-    ['q' => 'Как проходит обучение на курсе «{product}»?', 'a' => 'Обучение проходит полностью дистанционно. После оплаты с вами связывается методист и открывает доступ к учебным материалам — дальше вы изучаете их в удобном темпе, без отрыва от работы.'],
-    ['q' => 'Принимает ли работодатель такой документ?', 'a' => 'Да. Мы имеем разрешение Фонда «Сколково» № 068 на осуществление образовательной деятельности по 66 программам — таких организаций в России единицы. Документ принимается всеми образовательными организациями, учитывается при аттестации и проверках Рособрнадзора. Все данные вносятся в ФИС ФРДО.'],
-    ['q' => 'Увижу ли я документ на Госуслугах?', 'a' => 'Да. Данные вносятся в ФИС ФРДО в течение 30 дней после завершения обучения. После этого вы сможете увидеть запись в личном кабинете на Госуслугах.'],
-    ['q' => 'Когда можно начать обучение?', 'a' => 'Методист открывает доступ к материалам в течение одного рабочего дня после оплаты. Дальше материалы доступны онлайн 24/7 — учитесь в своём темпе.'],
+    ['q' => 'Какой документ я получу после курса «{product}»?', 'a' => $credentialType . ' установленного образца. Сведения о выданном документе вносятся в ФИС ФРДО.'],
+    ['q' => 'Как проходит обучение на курсе «{product}»?', 'a' => 'Обучение проходит дистанционно. Учебные материалы можно изучать в удобном темпе, без отрыва от работы.'],
+    ['q' => 'Принимает ли работодатель такой документ?', 'a' => 'Документ подтверждает получение дополнительного профессионального образования. Требования к квалификации для вашей должности уточните у работодателя, условия учёта при аттестации — у комиссии.'],
+    ['q' => 'Где проверить сведения о документе?', 'a' => 'Сведения о выданном документе можно проверить в ФИС ФРДО по его реквизитам.'],
+    ['q' => 'Когда можно начать обучение?', 'a' => Course::ACCESS_AFTER_PAYMENT_TEXT],
     ['q' => 'Сколько длится обучение на курсе «{product}»?', 'a' => 'Продолжительность зависит от объёма программы. Жёстких дедлайнов нет — вы проходите материалы в удобном темпе, а при необходимости доступ можно продлить.'],
     ['q' => 'Можно ли оплатить курс «{product}» от организации?', 'a' => 'Да. Для юридических лиц и образовательных организаций оформляем договор и акт, работаем по счёту и безналичному расчёту. Доступна рассрочка для физических лиц.'],
     ['q' => 'Нужно ли где-то присутствовать очно?', 'a' => 'Нет. Обучение и итоговая аттестация проходят дистанционно — присутствие в аудитории не требуется, учитесь из любого региона.'],
@@ -170,10 +160,7 @@ $reviewEntityName = $course['title'] ?? '';
 $reviewObj   = new Review($db);
 $reviewStats = $reviewObj->getStats($reviewEntityType, $reviewEntityId);
 $reviewList  = $reviewObj->getApproved($reviewEntityType, $reviewEntityId, 20);
-require_once __DIR__ . '/../includes/rating-synthetic-helper.php';
-$reviewSeedKey = $reviewEntityType . ':' . $reviewEntityId;
-$jsonLd['sku'] = syntheticSku($reviewSeedKey);
-$jsonLd = applyReviewSchema($jsonLd, $reviewStats, $reviewList, $reviewSeedKey);
+$jsonLd = applyUserReviewSchema($jsonLd, $reviewObj, $reviewEntityType, $reviewEntityId, $reviewList);
 
 $jsonLdArray = [$jsonLd, buildFaqJsonLd($faqItems)];
 
@@ -205,7 +192,7 @@ $installment = calculateInstallment($abPrice);
   <div class="rd-wrap">
 
 
-    <div class="cd-hero-grid">
+    <div class="cd-hero-grid"<?php if ($course['program_type'] === 'pp'): ?> style="grid-template-columns: 1fr;"<?php endif; ?>>
       <div class="cd-hero-content">
         <div class="rd-pill-row reveal-stagger">
           <span class="rd-pill rd-pill-program"><?php echo htmlspecialchars($programShortLabel); ?></span>
@@ -233,8 +220,8 @@ $installment = calculateInstallment($abPrice);
 
         <div class="cd-hero-bullets reveal-stagger">
           <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><?php echo htmlspecialchars($credentialType); ?></div>
-          <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Запись в ФИС ФРДО — видно на Госуслугах</div>
-          <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Старт обучения сразу после оплаты</div>
+          <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Запись в ФИС ФРДО</div>
+          <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Доступ к материалам открывает методист</div>
           <div class="b"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Дистанционно из любой точки России</div>
         </div>
 
@@ -250,19 +237,20 @@ $installment = calculateInstallment($abPrice);
 
         <div class="cd-frdo-badge">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-          <span>Вносится в ФИС ФРДО — видно на Госуслугах</span>
+          <span>Вносится в ФИС ФРДО</span>
         </div>
       </div>
 
-      <!-- Hero art: разрешение Сколково -->
-      <div class="cd-skolkovo-art reveal" onclick="openSkolkovoModal()">
+      <?php if ($course['program_type'] !== 'pp'): ?>
+      <a class="cd-skolkovo-art reveal" href="/assets/docs/razreshenie-skolkovo-068.pdf">
         <div class="cd-skolkovo-frame">
           <img src="/assets/images/razreshenie-skolkovo-068.png"
                alt="Разрешение Сколково № 068 на образовательную деятельность"
                loading="eager">
         </div>
-        <div class="cd-skolkovo-caption">Разрешение Сколково № 068 — нажмите, чтобы увеличить</div>
-      </div>
+        <div class="cd-skolkovo-caption">Разрешение № 068 и перечень программ КПК</div>
+      </a>
+      <?php endif; ?>
     </div>
   </div>
 </section>
@@ -274,22 +262,22 @@ $installment = calculateInstallment($abPrice);
       <div class="cd-benefit">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg></div>
         <h3>В ФИС ФРДО</h3>
-        <p>Запись о <?php echo $credentialPrepositional; ?> вносится в Федеральный реестр и видна на Госуслугах.</p>
+        <p>Сведения о выданном документе вносятся в Федеральный реестр.</p>
       </div>
       <div class="cd-benefit">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
-        <h3>Сколково № 068</h3>
-        <p>Разрешение Фонда «Сколково» по 66 программам — таких организаций в России единицы.</p>
+        <h3>Документы организации</h3>
+        <p><a href="/svedeniya/dokumenty/">Документы об образовательной деятельности</a>.</p>
       </div>
       <div class="cd-benefit">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></div>
         <h3><?php echo $credentialShort; ?> установленного образца</h3>
-        <p>Документ принимается при аттестации и проверках Рособрнадзора.</p>
+        <p>Условия учёта документа при аттестации уточните у комиссии.</p>
       </div>
       <div class="cd-benefit">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
-        <h3>Старт сразу после оплаты</h3>
-        <p>Доступ к учебным материалам открывается автоматически — без ожидания.</p>
+        <h3>Открытие доступа</h3>
+        <p><?= Course::ACCESS_AFTER_PAYMENT_TEXT ?></p>
       </div>
     </div>
   </div>
@@ -411,6 +399,18 @@ $installment = calculateInstallment($abPrice);
 </section>
 <?php endif; ?>
 
+<?php if (!empty($catalogChoice)): ?>
+<section class="rd-section tight">
+  <div class="rd-wrap catalog-choice reveal">
+    <?php if (!empty($catalogChoice['intro'])): ?>
+      <p><?= catalogChoiceEscape($catalogChoice['intro']) ?></p>
+    <?php endif; ?>
+    <?php renderCatalogChoiceContent($catalogChoice); ?>
+    <button type="button" class="rd-btn rd-btn-ghost" onclick="openConsultationModal()">Уточнить программу у методиста</button>
+  </div>
+</section>
+<?php endif; ?>
+
 <?php include __DIR__ . '/../includes/social-proof.php'; ?>
 
 <!-- ПРОГРАММА КУРСА -->
@@ -497,7 +497,7 @@ $installment = calculateInstallment($abPrice);
         </div>
         <div class="feat">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          В ФИС ФРДО и на Госуслугах
+          Сведения в ФИС ФРДО
         </div>
       </div>
 
@@ -512,7 +512,7 @@ $installment = calculateInstallment($abPrice);
         </div>
         <div class="g">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-          <span>Начало обучения сразу после оплаты</span>
+          <span>Доступ к материалам открывает методист</span>
         </div>
         <div class="g">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
@@ -805,15 +805,6 @@ $installment = calculateInstallment($abPrice);
   </div>
 </div>
 
-<!-- Skolkovo Modal -->
-<div class="cd-skolkovo-modal" id="skolkovoModal">
-  <div class="modal-box">
-    <button class="close-modal" onclick="closeSkolkovoModal()" aria-label="Закрыть">&times;</button>
-    <img src="/assets/images/razreshenie-skolkovo-068.png" alt="Разрешение Сколково № 068">
-    <p>Разрешение № 068 от 16.03.2026 на осуществление образовательной деятельности.</p>
-  </div>
-</div>
-
 <script>
 // Modal helpers
 function openEnrollmentModal() {
@@ -836,24 +827,14 @@ function closeConsultationModal() {
     document.getElementById('consultationForm').style.display = '';
     document.getElementById('consultationSuccess').classList.remove('active');
 }
-function openSkolkovoModal() {
-    document.getElementById('skolkovoModal').classList.add('active');
-    document.body.style.overflow = 'hidden';
-}
-function closeSkolkovoModal() {
-    document.getElementById('skolkovoModal').classList.remove('active');
-    document.body.style.overflow = '';
-}
-
 // Close on overlay click
-['enrollmentModal', 'consultationModal', 'skolkovoModal'].forEach(function(id) {
+['enrollmentModal', 'consultationModal'].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) {
         el.addEventListener('click', function(e) {
             if (e.target === el) {
                 if (id === 'enrollmentModal') closeEnrollmentModal();
-                else if (id === 'consultationModal') closeConsultationModal();
-                else closeSkolkovoModal();
+                else closeConsultationModal();
             }
         });
     }
@@ -864,7 +845,6 @@ document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
         closeEnrollmentModal();
         closeConsultationModal();
-        closeSkolkovoModal();
     }
 });
 

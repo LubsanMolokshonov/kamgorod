@@ -37,7 +37,8 @@ var SearchUtils = (function() {
             return '<span class="search-result-type search-result-type--course">' +
                    escapeHtml(item.programTypeLabel || 'Курс') + '</span>';
         }
-        return '<span class="search-result-type search-result-type--competition">Конкурс</span>';
+        var label = item.organizer === 'minpros' ? item.categoryLabel : 'Конкурс';
+        return '<span class="search-result-type search-result-type--competition">' + escapeHtml(label) + '</span>';
     }
 
     function escapeHtml(text) {
@@ -48,17 +49,19 @@ var SearchUtils = (function() {
     }
 
     function buildResultHtml(item, index) {
-        return '<a href="' + escapeHtml(item.url) + '" ' +
+        var category = item.organizer === 'minpros' ? '' :
+            '<span class="search-result-category">' + escapeHtml(item.categoryLabel) + '</span>';
+        var price = item.price ? '<span class="search-result-price">' + escapeHtml(item.price) + '</span>' : '';
+        return '<a href="' + escapeHtml(item.url).replace(/"/g, '&quot;') + '" ' +
                'class="search-result-item" ' +
                'data-index="' + index + '" ' +
                'role="option">' +
                getResultIcon(item) +
                '<div class="search-result-content">' +
-               '<div class="search-result-title">' + item.highlight + '</div>' +
+               '<div class="search-result-title">' + (item.highlight || escapeHtml(item.title)) + '</div>' +
                '<div class="search-result-meta">' +
                getResultTypeBadge(item) +
-               '<span class="search-result-category">' + escapeHtml(item.categoryLabel) + '</span>' +
-               '<span class="search-result-price">' + escapeHtml(item.price) + '</span>' +
+               category + price +
                '</div>' +
                '</div>' +
                '</a>';

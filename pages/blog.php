@@ -11,6 +11,7 @@ require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/Publication.php';
 require_once __DIR__ . '/../classes/PublicationType.php';
 require_once __DIR__ . '/../classes/PublicationTag.php';
+require_once __DIR__ . '/../includes/catalog-seo.php';
 
 $publicationObj = new Publication($db);
 $typeObj = new PublicationType($db);
@@ -21,7 +22,10 @@ $typeSlug = $_GET['type'] ?? null;
 $sort = $_GET['sort'] ?? 'date';
 $search = $_GET['q'] ?? '';
 
-$page = max(1, intval($_GET['page'] ?? 1));
+foreach ([$tagSlug, $typeSlug, $sort, $search] as $filter) {
+    if ($filter !== null && !is_string($filter)) catalogNotFound();
+}
+$page = requestedArchivePage('/blog/');
 $perPage = 12;
 $offset = ($page - 1) * $perPage;
 
@@ -36,15 +40,10 @@ $filters = ['sort' => $sort, 'source' => 'blog'];
 if ($currentTag) { $filters['tag_id'] = $currentTag['id']; }
 if ($currentType) { $filters['type_id'] = $currentType['id']; }
 
-if ($search) {
-    $publications = $publicationObj->search($search, $filters, $perPage, $offset);
-    $totalCount = count($publicationObj->search($search, $filters, 1000, 0));
-} else {
-    $publications = $publicationObj->getPublished($perPage, $offset, $filters);
-    $totalCount = $publicationObj->countPublished($filters);
-}
-
-$totalPages = ceil($totalCount / $perPage);
+$totalCount = $search ? count($publicationObj->search($search, $filters, 1000, 0)) : $publicationObj->countPublished($filters);
+$totalPages = max(1, (int)ceil($totalCount / $perPage));
+if ($page > $totalPages) catalogNotFound();
+$publications = $search ? $publicationObj->search($search, $filters, $perPage, $offset) : $publicationObj->getPublished($perPage, $offset, $filters);
 
 $subjects = $tagObj->getSubjects();
 $types = $typeObj->getWithCounts();
@@ -70,11 +69,10 @@ if ($currentTag) {
 
 $blogVariant = isset($_GET['tag']) || isset($_GET['type']) || isset($_GET['q']) || isset($_GET['sort']);
 $skipSeoPageMetadata = $blogVariant || $page > 1;
-$canonicalPath = '/blog/' . (!$blogVariant && $page > 1 ? '?page=' . $page : '');
+$canonicalPath = catalogPageUrl('/blog/', $blogVariant ? 1 : $page);
 $canonicalUrl = SITE_URL . $canonicalPath;
 if ($blogVariant) $robotsContent = 'noindex,follow';
 if ($page > 1) $pageTitle .= ' — страница ' . $page;
-if ($page > max(1, (int)$totalPages)) { http_response_code(404); $robotsContent = 'noindex,follow'; }
 
 
 $rdActivePage = 'blog';
@@ -276,7 +274,7 @@ include __DIR__ . '/../includes/header-redesign.php';
 
 <?php
 function blBuildUrl($params = []) {
-    global $tagSlug, $typeSlug, $sort, $search, $page;
+    global $tagSlug, $typeSlug, $sort, $search;
 
     $current = [];
     if ($tagSlug) $current['tag'] = $tagSlug;
@@ -286,10 +284,7 @@ function blBuildUrl($params = []) {
 
     $merged = array_merge($current, $params);
     $merged = array_filter($merged, function($v) { return $v !== null && $v !== ''; });
-    if (isset($merged['page']) && $merged['page'] == 1) { unset($merged['page']); }
-
-    $query = http_build_query($merged);
-    return '/blog/' . ($query ? '?' . $query : '') . '#catalog';
+    return htmlspecialchars(buildSeoUrl('blog', $merged) . '#catalog', ENT_QUOTES, 'UTF-8');
 }
 ?>
 

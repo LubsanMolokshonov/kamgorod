@@ -1,4 +1,7 @@
 <?php
+
+require_once __DIR__ . '/../includes/school-grade.php';
+
 /**
  * Material — каталог учебных материалов ФОП.
  *
@@ -14,6 +17,64 @@ class Material
     public function __construct($pdo)
     {
         $this->db = new Database($pdo);
+    }
+
+    public static function downloadFormat(array $material, mixed $structuredContent): string
+    {
+        $format = strtolower((string)($material['type_format'] ?? $material['file_format'] ?? 'pdf'));
+        if (in_array($format, ['docx', 'pptx'], true) && is_array($structuredContent) && $structuredContent !== []) {
+            return $format;
+        }
+        return 'pdf';
+    }
+
+    /** @return array{title:string,description:string,grade:?string} */
+    public static function buildMetadata(array $material, array $tags, string $format, string $brand): array
+    {
+        $plainText = static function (string $text): string {
+            return trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'))) ?? '');
+        };
+        $params = json_decode((string)($material['ai_params_json'] ?? ''), true);
+        $grade = schoolGradeLabel($params['class'] ?? null);
+        $type = $plainText((string)($material['type_name'] ?? '')) ?: 'Учебный материал';
+        $topic = $plainText((string)(($material['meta_title'] ?? '') ?: $material['title']));
+        $lowerTopic = mb_strtolower($topic);
+        $labels = [];
+        foreach ([$type, $grade] as $label) {
+            if ($label !== null && !str_contains($lowerTopic, mb_strtolower($label))) {
+                $labels[] = $label;
+            }
+        }
+        $prefix = $labels === [] ? '' : implode(', ', $labels) . ' — ';
+        $suffix = ' | ' . $brand;
+        $available = max(40, 100 - mb_strlen($prefix . $suffix));
+        if (mb_strlen($topic) > $available) {
+            $excerpt = mb_substr($topic, 0, $available - 1);
+            $end = mb_strrpos($excerpt, ' ');
+            $topic = rtrim($end === false ? $excerpt : mb_substr($excerpt, 0, $end), ' ,;:') . '…';
+        }
+
+        $subjects = [];
+        foreach ($tags as $tag) {
+            if (($tag['tag_type'] ?? '') === 'subject' && !empty($tag['name'])) {
+                $subjects[] = $plainText((string)$tag['name']);
+            }
+        }
+        $subject = is_string($params['subject'] ?? null) ? $plainText($params['subject']) : '';
+        $subject = $subject !== '' ? $subject : implode(', ', array_unique($subjects));
+        $description = $type . ($grade === null ? '' : ', ' . $grade) . '. ';
+        $description .= 'Формат файла — ' . strtoupper($format) . '.';
+        if ($subject !== '') {
+            $description .= ' Предмет: ' . $subject . '.';
+        }
+        $summary = $plainText((string)(($material['meta_description'] ?? '') ?: ($material['description'] ?? '')));
+        if ($summary !== '') {
+            $description .= ' ' . $summary;
+        }
+        if (mb_strlen($description) > 200) {
+            $description = rtrim(mb_substr($description, 0, 199), ' ,;:') . '…';
+        }
+        return ['title' => $prefix . $topic . $suffix, 'description' => $description, 'grade' => $grade];
     }
 
     public function create(array $data): int

@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/catalog-seo.php';
+require_once __DIR__ . '/includes/federal-competitions.php';
 require_once __DIR__ . '/includes/url-helper.php';
 require_once __DIR__ . '/classes/Publication.php';
 require_once __DIR__ . '/classes/NewsFeed.php';
@@ -38,6 +39,7 @@ function sitemapUrl($loc, $priority = '0.5', $changefreq = 'monthly', $lastmod =
     $path = parse_url($loc, PHP_URL_PATH);
     $publicationRule = publicationSeoRegistry()['pages'][$path] ?? [];
     if (isset($publicationRule['redirect']) || in_array($publicationRule['action'] ?? '', ['CANONICAL_ALIAS', 'HIDE_PENDING_ORIGINAL'], true)) return;
+    if ($path === '/kursy/pedagogi/dou/vospitatel/') return;
     $landings = json_decode(file_get_contents(__DIR__ . '/includes/seo-landing-data.json'), true);
     $specialLanding = isset($landings[$path]) && $path !== '/kursy/povyshenie-kvalifikatsii/nachalnaya-shkola/';
     if ($specialLanding && str_starts_with($path, '/konkursy/')) {
@@ -131,13 +133,21 @@ sitemapUrl($baseUrl . '/', '0.9', 'daily', $siteWideLastmod ?: fileLastmod($root
 
 // Листинги (changefreq weekly — реально обновляются при добавлении сущности, не каждый день)
 sitemapUrl($baseUrl . '/konkursy/', '0.9', 'weekly', $maxCompetitions);
+foreach (federalCompetitionLandingPaths() as $path) {
+    sitemapUrl($baseUrl . $path, '0.8', 'weekly');
+}
 sitemapUrl($baseUrl . '/olimpiady/', '0.9', 'weekly', $maxOlympiads);
+sitemapUrl($baseUrl . '/olimpiady/pedagogi/', '0.8', 'weekly', $maxOlympiads);
 sitemapUrl($baseUrl . '/vebinary/', '0.9', 'weekly', $maxWebinars);
 sitemapUrl($baseUrl . '/zhurnal/', '0.9', 'weekly', $maxPublications);
 $maxBlog = $db->query("SELECT MAX(updated_at) FROM publications WHERE status = 'published' AND source = 'blog' AND noindex = 0 AND (redirect_to_slug IS NULL OR redirect_to_slug = '') AND indexable_at IS NOT NULL AND indexable_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR)")->fetchColumn();
 sitemapUrl($baseUrl . '/blog/', '0.9', 'weekly', $maxBlog ?: fileLastmod($rootDir . '/pages/blog.php'));
 sitemapUrl($baseUrl . '/publikacii/', '0.9', 'weekly', $maxPublications);
 sitemapUrl($baseUrl . '/materialy/', '0.8', 'monthly', fileLastmod($rootDir . '/pages/materials-landing.php'));
+require_once __DIR__ . '/includes/fop-do/tools.php';
+foreach (FOP_TOOLS as $slug => $tool) {
+    sitemapUrl($baseUrl . fopPath($slug), '0.7', 'monthly');
+}
 sitemapUrl($baseUrl . '/materialy/katalog/', '0.9', 'weekly', $maxMaterials);
 
 // Посадочные с полным содержимым и редакционно подтверждённые каталоги.
@@ -153,8 +163,8 @@ try {
 foreach (competitionRegistry()['categories'] as $path=>$entry) {
     if (in_array('ADD_SITEMAP', $entry['actions'], true)) sitemapUrl($baseUrl . $path, '0.7', 'weekly');
 }
-foreach (['metodika', 'vneurochnaya', 'proekty', 'tvorchestvo'] as $cat) {
-    sitemapUrl($baseUrl . '/konkursy/' . $cat . '/', '0.8', 'weekly', $maxCompetitions);
+foreach (thematicCompetitionLandingPaths() as $path) {
+    sitemapUrl($baseUrl . $path, '0.8', 'weekly', $maxCompetitions);
 }
 
 // Статусы вебинаров — точный lastmod по статусу
@@ -253,6 +263,9 @@ $stmt = $db->query("SELECT slug, updated_at FROM competitions WHERE is_active = 
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     sitemapUrl($baseUrl . '/konkursy/' . $row['slug'] . '/', '0.7', 'monthly', $row['updated_at']);
 }
+foreach (array_keys(federalCompetitions()) as $slug) {
+    sitemapUrl($baseUrl . federalCompetitionUrl($slug), '0.7', 'monthly');
+}
 
 // ========================================
 // 3. ОЛИМПИАДЫ
@@ -279,6 +292,7 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 sitemapUrl($baseUrl . '/kursy/', '0.9', 'weekly', $maxCourses);
 sitemapUrl($baseUrl . '/kursy/povyshenie-kvalifikatsii/', '0.8', 'weekly', $maxCoursesKPK);
 sitemapUrl($baseUrl . '/kursy/perepodgotovka/', '0.8', 'weekly', $maxCoursesPP);
+sitemapUrl($baseUrl . '/kursy/perepodgotovka/matematika/', '0.6', 'weekly');
 
 // Аудиторные страницы курсов.
 // «pedagogi» намеренно исключена: срез для педагогов дублирует корень (/kursy/)
@@ -305,6 +319,7 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 }
 
 // Уровень × тип программы: только существующие непустые комбинации.
+sitemapUrl($baseUrl . '/kursy/dou/vospitatel/', '0.7', 'weekly', $maxCourses);
 foreach ($db->query("SELECT DISTINCT at2.slug, c.program_type FROM audience_types at2 JOIN course_audience_types ca ON ca.audience_type_id=at2.id JOIN courses c ON c.id=ca.course_id WHERE at2.is_active=1 AND c.is_active=1") as $row) {
     if(!in_array($row['slug'],['dou','nachalnaya-shkola','srednyaya-starshaya-shkola','spo','dopolnitelnoe-obrazovanie'],true)) continue;
     sitemapUrl($baseUrl.buildSeoUrl('kursy',['at'=>$row['slug']]),'0.6','weekly');

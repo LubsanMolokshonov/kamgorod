@@ -55,7 +55,7 @@ test('Названия, canonical, SSR и разметка', async ({ page, requ
   expect(schemas.some(s => s['@type'] === 'Product')).toBe(false);
   const cards = await page.locator('#competitionsGrid a.rd-card').count();
   expect(cards).toBe(50);
-  const ajax = await request.get('/ajax/catalog.php?path=/konkursy/pedagogi/logopediya/');
+  const ajax = await request.get('/ajax/catalog.php?path=/konkursy/pedagogi/logopediya/&organizer=portal');
   const listing = await ajax.json();
   expect(listing.success).toBe(true);
   expect(listing.total).toBe(1);
@@ -119,7 +119,7 @@ test('Поиск помещается в viewport, компактное меню
   expect(box.x + box.width).toBeLessThanOrEqual(1440);
   await page.setViewportSize({width:1363,height:900});
   await page.locator('#rdMenuBtn').click();
-  await expect(page.locator('#rdMobileMenu')).toHaveClass(/open/);
+  await expect(page.locator('#rdMobileMenu')).toBeVisible();
   await page.locator('#rdMenuClose').click();
-  await expect(page.locator('#rdMobileMenu')).not.toHaveClass(/open/);
+  await expect(page.locator('#rdMobileMenu')).toBeHidden();
 });

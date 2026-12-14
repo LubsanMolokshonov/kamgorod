@@ -109,3 +109,9 @@ if (!function_exists('applyReviewSchema')) {
         return $node;
     }
 }
+
+/** В разметке карточки учитываем пользовательские отзывы именно об этой сущности. */
+function applyUserReviewSchema(array $node, Review $reviews, string $entityType, int $entityId, array $approved): array {
+    $userReviews = array_filter($approved, static fn(array $review) => ($review['content_source'] ?? '') === 'user');
+    return applyReviewSchema($node, $reviews->getUserStats($entityType, $entityId), $userReviews);
+}

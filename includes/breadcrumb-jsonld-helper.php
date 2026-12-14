@@ -39,6 +39,14 @@ function pageBreadcrumbs(PDO $pdo, string $path, string $canonical, string $labe
         'material'=>'Материалы','materialy'=>'Материалы','material-generator'=>'Генератор материалов', 'svedeniya'=>'Сведения об организации'];
     $parentSection = ['vebinar'=>'vebinary','publikaciya'=>'publikacii','material'=>'materialy'][$section] ?? $section;
     if (isset($hubs[$section]) && $path !== '/' . $parentSection . '/') $parents['/' . $parentSection . '/'] = $hubs[$section];
+    if (str_starts_with($path, '/konkursy/federalnye/')) {
+        $parents['/konkursy/federalnye/'] = 'Федеральные конкурсы';
+        $label = match ($path) {
+            '/konkursy/federalnye/' => 'Федеральные конкурсы',
+            '/konkursy/federalnye/pedagogi/dou/' => 'Для воспитателей и специалистов ДОО',
+            default => $label,
+        };
+    }
     if ($section === 'kursy') {
         $type = $courseType ?: (str_contains($path, '/povyshenie-kvalifikatsii/') ? 'kpk' : (str_contains($path, '/perepodgotovka/') ? 'pp' : null));
         if ($type && isset(COURSE_TYPE_URL_MAP[$type])) $parents['/kursy/' . COURSE_TYPE_URL_MAP[$type] . '/'] = $type === 'pp' ? 'Профессиональная переподготовка' : 'Повышение квалификации';

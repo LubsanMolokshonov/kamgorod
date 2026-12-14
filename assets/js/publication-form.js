@@ -83,17 +83,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 handleFile(this.files[0]);
             }
         });
+        fileInput.addEventListener('invalid', () => {
+            if (!fileInput.classList.contains('error')) {
+                showError(fileInput, 'Прикрепите файл публикации');
+            }
+        });
 
         function handleFile(file) {
             // Validate file type
             const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
             if (!allowedTypes.includes(file.type)) {
+                resetFile();
                 showError(fileInput, 'Разрешены только файлы PDF, DOC, DOCX');
                 return;
             }
 
             // Validate size (10MB)
             if (file.size > 10 * 1024 * 1024) {
+                resetFile();
                 showError(fileInput, 'Максимальный размер файла — 10 МБ');
                 return;
             }
@@ -116,13 +123,18 @@ document.addEventListener('DOMContentLoaded', function() {
             removeBtn.addEventListener('click', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
-                fileInput.value = '';
-                fileUploadContent.style.display = 'block';
-                filePreview.style.display = 'none';
-                // Remove analysis indicator if present
-                var indicator = document.getElementById('analysisIndicator');
-                if (indicator) indicator.remove();
+                resetFile();
+                fileInput.focus();
             });
+        }
+
+        function resetFile() {
+            analysisAbortController?.abort();
+            fileInput.value = '';
+            fileUploadContent.style.display = 'block';
+            filePreview.style.display = 'none';
+            document.getElementById('analysisIndicator')?.remove();
+            clearError(fileInput);
         }
     }
 
@@ -165,7 +177,8 @@ document.addEventListener('DOMContentLoaded', function() {
         if (analysisAbortController) {
             analysisAbortController.abort();
         }
-        analysisAbortController = new AbortController();
+        const controller = new AbortController();
+        analysisAbortController = controller;
 
         // Show loading indicator
         var container = document.getElementById('analysisIndicatorContainer');
@@ -185,31 +198,19 @@ document.addEventListener('DOMContentLoaded', function() {
             var response = await fetch('/ajax/analyze-publication.php', {
                 method: 'POST',
                 body: formData,
-                signal: analysisAbortController.signal
+                signal: controller.signal
             });
 
             var result = await response.json();
+            if (controller.signal.aborted) return;
 
             if (result.success && result.suggestions) {
                 fillFormWithSuggestions(result.suggestions);
                 indicator.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg> Поля заполнены автоматически. Вы можете их отредактировать.';
                 indicator.className = 'analysis-success';
 
-                // Scroll to the publication info section
-                var infoSection = document.getElementById('publicationInfoSection');
-                if (infoSection) {
-                    setTimeout(function() {
-                        infoSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }, 300);
-                }
-
                 // Auto-remove success message after 8 seconds
-                setTimeout(function() {
-                    var ind = document.getElementById('analysisIndicator');
-                    if (ind && ind.className === 'analysis-success') {
-                        ind.remove();
-                    }
-                }, 8000);
+                setTimeout(() => indicator.remove(), 8000);
             } else {
                 // Analysis failed — silently remove indicator, user fills manually
                 indicator.remove();
@@ -218,11 +219,10 @@ document.addEventListener('DOMContentLoaded', function() {
             if (error.name !== 'AbortError') {
                 console.error('Analysis error:', error);
             }
-            var ind = document.getElementById('analysisIndicator');
-            if (ind) ind.remove();
+            indicator.remove();
+        } finally {
+            if (analysisAbortController === controller) analysisAbortController = null;
         }
-
-        analysisAbortController = null;
     }
 
     // Поле, заполненное подсказкой ИИ, при первом фокусе выделяем целиком — чтобы
@@ -309,20 +309,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Form submission
+    let submitting = false;
+    const submitError = document.getElementById('publicationSubmitError');
     form.addEventListener('submit', async function(e) {
         e.preventDefault();
 
-        // Validate form
-        if (!validateForm()) {
-            return;
-        }
+        if (submitting || !validateForm()) return;
 
         const submitBtn = document.getElementById('submitBtn');
         const btnText = submitBtn.querySelector('.btn-text');
         const btnLoader = submitBtn.querySelector('.btn-loader');
 
-        // Show loading
+        submitting = true;
+        submitError.textContent = '';
         btnText.style.display = 'none';
         btnLoader.style.display = 'inline-flex';
         submitBtn.disabled = true;
@@ -330,44 +329,33 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const formData = new FormData(form);
 
-            const response = await fetch('/ajax/save-publication.php', {
+            const response = await fetch(form.action, {
                 method: 'POST',
+                headers: { Accept: 'application/json' },
                 body: formData
             });
 
             const result = await response.json();
 
-            if (result.success) {
-                if (result.moderation_status === 'rejected') {
-                    // Publication rejected — show rejection message, don't redirect
-                    showRejectionScreen(result.moderation_message);
-                    btnText.style.display = 'inline';
-                    btnLoader.style.display = 'none';
-                    submitBtn.disabled = false;
-                } else if (result.moderation_status === 'approved') {
-                    showModerationNotification('Публикация одобрена и размещена в журнале!', 'success');
-                    setTimeout(() => {
-                        window.location.href = result.redirect_url;
-                    }, 2000);
-                } else {
-                    showModerationNotification('Публикация отправлена на модерацию.', 'info');
-                    setTimeout(() => {
-                        window.location.href = result.redirect_url;
-                    }, 2000);
-                }
+            if (result.success && result.redirect_url) {
+                window.location.assign(result.redirect_url);
+                return;
+            }
+
+            if (result.field === 'publication_file') {
+                showError(fileInput, result.message);
+                fileInput.focus();
             } else {
-                alert(result.message || 'Произошла ошибка');
-                btnText.style.display = 'inline';
-                btnLoader.style.display = 'none';
-                submitBtn.disabled = false;
+                submitError.textContent = result.message || 'Не удалось отправить материал. Попробуйте ещё раз.';
             }
         } catch (error) {
             console.error('Error:', error);
-            alert('Ошибка отправки формы');
-            btnText.style.display = 'inline';
-            btnLoader.style.display = 'none';
-            submitBtn.disabled = false;
+            submitError.textContent = 'Не удалось отправить материал. Попробуйте ещё раз.';
         }
+        btnText.style.display = 'inline';
+        btnLoader.style.display = 'none';
+        submitBtn.disabled = false;
+        submitting = false;
     });
 
     // Validation
@@ -434,6 +422,7 @@ document.addEventListener('DOMContentLoaded', function() {
             errorEl.style.display = 'block';
         }
         field.classList.add('error');
+        field.setAttribute('aria-invalid', 'true');
     }
 
     function clearError(field) {
@@ -443,92 +432,13 @@ document.addEventListener('DOMContentLoaded', function() {
             errorEl.style.display = 'none';
         }
         field.classList.remove('error');
+        field.removeAttribute('aria-invalid');
     }
 
     // Clear errors on input
     form.querySelectorAll('input, textarea, select').forEach(field => {
+        if (field === fileInput) return;
         field.addEventListener('input', () => clearError(field));
         field.addEventListener('change', () => clearError(field));
     });
-
-    // Rejection screen — replaces form with a friendly message
-    function showRejectionScreen(reasonMessage) {
-        var reason = reasonMessage || 'Материал не соответствует тематике портала.';
-        // Strip "Публикация отклонена: " prefix if present
-        reason = reason.replace(/^Публикация отклонена:\s*/i, '');
-
-        var formColumn = document.querySelector('.submit-form-column .form-card');
-        if (!formColumn) formColumn = document.querySelector('.submit-form-column');
-        if (!formColumn) return;
-
-        formColumn.innerHTML =
-            '<div style="text-align:center;padding:48px 32px;">' +
-                '<div style="width:72px;height:72px;margin:0 auto 24px;border-radius:50%;' +
-                    'background:linear-gradient(135deg,#fef3c7,#fde68a);display:flex;' +
-                    'align-items:center;justify-content:center;">' +
-                    '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" ' +
-                        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                        '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>' +
-                        '<line x1="12" y1="9" x2="12" y2="13"/>' +
-                        '<line x1="12" y1="17" x2="12.01" y2="17"/>' +
-                    '</svg>' +
-                '</div>' +
-                '<h2 style="font-size:1.5rem;font-weight:700;color:#1f2937;margin-bottom:12px;">' +
-                    'Материал не прошёл модерацию' +
-                '</h2>' +
-                '<p style="font-size:1rem;color:#6b7280;margin-bottom:24px;max-width:420px;margin-left:auto;margin-right:auto;">' +
-                    '<strong style="color:#92400e;">' + escapeHtml(reason) + '</strong>' +
-                '</p>' +
-                '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;' +
-                    'padding:24px;text-align:left;margin-bottom:32px;">' +
-                    '<p style="font-weight:600;color:#0369a1;margin-bottom:12px;font-size:0.95rem;">' +
-                        'Наш журнал принимает образовательные и научные материалы:' +
-                    '</p>' +
-                    '<ul style="color:#475569;font-size:0.9rem;line-height:1.8;padding-left:20px;margin:0;">' +
-                        '<li>Методические разработки, конспекты уроков, рабочие программы</li>' +
-                        '<li>Научные и исследовательские работы учеников и студентов</li>' +
-                        '<li>Проектные работы по любым учебным дисциплинам</li>' +
-                        '<li>Статьи по педагогике, дидактике и психологии обучения</li>' +
-                        '<li>Сценарии мероприятий для образовательных учреждений</li>' +
-                    '</ul>' +
-                '</div>' +
-                '<a href="/opublikovat" class="btn btn-primary" ' +
-                    'style="display:inline-flex;align-items:center;gap:8px;padding:14px 32px;font-size:1rem;">' +
-                    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-                        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>' +
-                        '<polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/>' +
-                        '<line x1="9" y1="15" x2="15" y2="15"/>' +
-                    '</svg>' +
-                    'Загрузить другой материал' +
-                '</a>' +
-            '</div>';
-
-        formColumn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    function escapeHtml(text) {
-        var div = document.createElement('div');
-        div.appendChild(document.createTextNode(text));
-        return div.innerHTML;
-    }
-
-    // Moderation result notification
-    function showModerationNotification(message, type) {
-        var colors = {
-            success: { bg: '#ecfdf5', border: '#10b981', text: '#065f46' },
-            warning: { bg: '#fef3c7', border: '#f59e0b', text: '#92400e' },
-            info:    { bg: '#eff6ff', border: '#3b82f6', text: '#1e40af' }
-        };
-        var style = colors[type] || colors.info;
-
-        var div = document.createElement('div');
-        div.style.cssText =
-            'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:10000;' +
-            'padding:16px 32px;border-radius:12px;font-weight:600;font-size:16px;' +
-            'box-shadow:0 10px 25px rgba(0,0,0,0.15);max-width:500px;text-align:center;' +
-            'background:' + style.bg + ';border:2px solid ' + style.border + ';color:' + style.text + ';';
-        div.textContent = message;
-        document.body.appendChild(div);
-    }
 });

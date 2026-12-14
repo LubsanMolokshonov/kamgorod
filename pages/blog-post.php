@@ -15,6 +15,7 @@ require_once __DIR__ . '/../includes/article-toc.php';
 require_once __DIR__ . '/../includes/course-card.php';
 require_once __DIR__ . '/../classes/BlogComment.php';
 require_once __DIR__ . '/../includes/blog-discussion.php';
+require_once __DIR__ . '/../includes/catalog-choice-content.php';
 
 $publicationObj = new Publication($db);
 
@@ -56,13 +57,47 @@ $discussionPage = $discussion->threads((int)$publication['id'], $discussionBefor
 $discussionStats = $discussion->stats((int)$publication['id']);
 $publicationObj->incrementViews($publication['id']);
 $tags = $publicationObj->getTags($publication['id']);
-$related = $publicationObj->getPublished(4, 0, ['source' => 'blog']);
-$related = array_values(array_filter($related, fn($p) => $p['id'] !== $publication['id']));
+$articleSlug = $publication['slug'];
+$pilotArticles = require __DIR__ . '/../includes/blog-related-content.php';
+$pilot = $pilotArticles[$articleSlug] ?? null;
+$related = $pilot
+    ? $publicationObj->getPublishedBlogBySlugs($pilot['related'])
+    : $publicationObj->getRelated((int)$publication['id'], 4, 'blog');
 
-// Как в публикациях: тематический подбор с дополнением активными курсами.
-$recommendedCourses = $publicationObj->getRecommendedCourses($publication['id'], 3);
+$pilotLinks = $pilot['files'] ?? [];
+$pilotLearning = null;
+if (isset($pilot['material'])) {
+    require_once __DIR__ . '/../classes/Material.php';
+    $material = (new Material($db))->getBySlug($pilot['material']);
+    if ($material && $material['status'] === 'published' && (int)$material['token_cost'] === 0
+        && ((int)$material['is_generated'] === 0 || (int)$material['is_unlocked'] === 1) && !empty($material['content'])) {
+        $pilotLinks[] = [
+            'href' => '/material/' . rawurlencode($material['slug']) . '/',
+            'label' => $material['title'] . ' · бесплатный материал ФОП',
+        ];
+    }
+}
+if (isset($pilot['course'])) {
+    $course = (new Course($db))->getBySlug($pilot['course']);
+    $courseUrl = $course ? getCourseUrl($course['slug'], $course['id']) : null;
+    if ($courseUrl) $pilotLearning = ['href' => $courseUrl, 'label' => 'Курс · ' . $course['title']];
+}
+if (isset($pilot['competition'])) {
+    require_once __DIR__ . '/../classes/Competition.php';
+    $competition = (new Competition($db))->getBySlug($pilot['competition']);
+    $competitionUrl = $competition ? getCompetitionUrl($competition['slug']) : null;
+    if ($competitionUrl) $pilotLearning = ['href' => $competitionUrl, 'label' => 'Конкурс · ' . $competition['title']];
+}
+if ($pilotLearning) $pilotLinks[] = $pilotLearning;
+
+$isClassroomArticle = $articleSlug === 'razgovory-o-vazhnom-2026-2027';
+$isSchoolStandardsArticle = $articleSlug === 'fgos-2026-2027-izmeneniya-dlya-uchitelya';
+$hasEditorialRecommendations = $isClassroomArticle || $isSchoolStandardsArticle;
+$recommendedCourses = ($pilot || $hasEditorialRecommendations)
+    ? []
+    : $publicationObj->getRecommendedCourses($publication['id'], 3, allowPopularFallback: false);
 $ctaCourse = $recommendedCourses[0] ?? null;
-$inlineCourse = $recommendedCourses[1] ?? $ctaCourse;
+$inlineCourse = $recommendedCourses[1] ?? null;
 $ctaCard = $ctaCourse ? buildCourseCardData($ctaCourse, $db) : null;
 $inlineCard = $inlineCourse ? buildCourseCardData($inlineCourse, $db) : null;
 
@@ -84,6 +119,15 @@ $articleBody = trim(strip_tags($articleHtml));
 
 if ($articleHtml !== '' && $inlineCard) {
     $articleHtml = ccInjectAfterMiddleHeading($articleHtml, renderCourseCard($inlineCard, 'inline'));
+}
+
+$classroomCourseUrl = null;
+if ($isClassroomArticle) {
+    $catalogChoice = catalogChoiceContent('/blog/' . $articleSlug . '/');
+    $classroomCourse = (new Course($db))->getBySlug('deyatelnost-klassnogo-rukovoditelya-v-oblasti-vospitaniya-obuchayuschihsya-v-sootvetstvii-s-fgos');
+    if ($classroomCourse) {
+        $classroomCourseUrl = getCourseUrl($classroomCourse['slug'], $classroomCourse['id']);
+    }
 }
 
 $seoTitle = !empty($publication['meta_title']) ? $publication['meta_title'] : $publication['title'];
@@ -108,6 +152,9 @@ $additionalJS = [
     '/assets/js/blog-discussion.js',
     '/assets/js/course-card.js?v=' . filemtime(__DIR__ . '/../assets/js/course-card.js'),
 ];
+if ($hasEditorialRecommendations) {
+    $additionalJS[] = '/assets/js/blog-course-recommendation.js';
+}
 
 $ogType = 'article';
 $ogImage = !empty($publication['cover_image_url'])
@@ -262,7 +309,20 @@ include __DIR__ . '/../includes/header-redesign.php';
           <div class="pub-body pub-body--empty"><p>Содержание статьи недоступно для просмотра.</p></div>
         <?php endif; ?>
 
-        <?php if ($ctaCard): ?>
+        <?php if ($hasEditorialRecommendations): ?>
+          <section class="pub-body catalog-choice" data-blog-course-recommendation="<?= catalogChoiceEscape($articleSlug) ?>">
+            <?php if ($isClassroomArticle): ?>
+              <h2><?= catalogChoiceEscape($catalogChoice['intro']) ?></h2>
+              <?php renderCatalogChoiceContent($catalogChoice); ?>
+              <?php if ($classroomCourseUrl): ?>
+                <p>Например, посмотрите <a href="<?= catalogChoiceEscape($classroomCourseUrl) ?>">программу о деятельности классного руководителя в области воспитания</a>.</p>
+              <?php endif; ?>
+            <?php else: ?>
+              <h2>Повышение квалификации для школьного учителя</h2>
+              <p>Если изменения в программе затрагивают вашу работу, сравните <a href="/kursy/povyshenie-kvalifikatsii/dlya-uchiteley/">курсы повышения квалификации для учителей</a> по предмету и учебным задачам. Для 1–4 классов есть <a href="/kursy/povyshenie-kvalifikatsii/nachalnaya-shkola/">отдельная подборка для учителей начальных классов</a>.</p>
+            <?php endif; ?>
+          </section>
+        <?php elseif ($ctaCard): ?>
           <?php echo renderCourseCard($ctaCard, 'expanded'); ?>
         <?php endif; ?>
         <?php include __DIR__ . '/../includes/blog-discussion-section.php'; ?>
@@ -270,7 +330,19 @@ include __DIR__ . '/../includes/header-redesign.php';
 
       <!-- Sidebar -->
       <aside class="pub-sidebar">
-        <?php if (!empty($recommendedCourses)): ?>
+        <?php if ($pilotLinks): ?>
+        <section class="pub-side-card" aria-labelledby="blog-resources-heading">
+          <h3 id="blog-resources-heading">По теме статьи</h3>
+          <ul class="related-list">
+            <?php foreach ($pilotLinks as $link): ?>
+              <li><a href="<?= htmlspecialchars($link['href'], ENT_QUOTES, 'UTF-8') ?>"><span class="related-title"><?= htmlspecialchars($link['label'], ENT_QUOTES, 'UTF-8') ?></span></a></li>
+            <?php endforeach; ?>
+          </ul>
+          <?php if (!$pilotLearning): ?>
+            <a class="rec-courses-all" href="<?= htmlspecialchars($pilot['catalog'], ENT_QUOTES, 'UTF-8') ?>">Перейти в каталог курсов →</a>
+          <?php endif; ?>
+        </section>
+        <?php elseif (!empty($recommendedCourses)): ?>
         <div class="pub-side-card pub-side-courses">
           <h3>Курсы по теме</h3>
           <ul class="rec-courses-list">
@@ -284,6 +356,10 @@ include __DIR__ . '/../includes/header-redesign.php';
             <?php endforeach; ?>
           </ul>
           <a class="rec-courses-all" href="/kursy/">Все курсы →</a>
+        </div>
+        <?php elseif (!$hasEditorialRecommendations): ?>
+        <div class="pub-side-card">
+          <a class="rec-courses-all" href="<?= htmlspecialchars($pilot['catalog'] ?? '/kursy/', ENT_QUOTES, 'UTF-8') ?>">Перейти в каталог курсов →</a>
         </div>
         <?php endif; ?>
 
@@ -307,6 +383,6 @@ include __DIR__ . '/../includes/header-redesign.php';
   </div>
 </section>
 
-<?php echo renderCourseCardModal(); ?>
+<?php if ($ctaCard || $inlineCard) echo renderCourseCardModal(); ?>
 
 <?php include __DIR__ . '/../includes/footer-redesign.php'; ob_end_flush(); ?>

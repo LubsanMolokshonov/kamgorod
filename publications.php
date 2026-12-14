@@ -126,7 +126,7 @@ include __DIR__ . '/includes/header-redesign.php';
   <div class="rd-wrap rd-hero-grid" style="margin-top:24px;">
     <div>
       <div class="rd-pill-row reveal-stagger">
-        <span class="rd-pill"><span class="dot"></span><?php echo $totalPublications; ?>+ материалов</span>
+        <span class="rd-pill"><span class="dot"></span>Материалов в подборке: <?= $totalPublications ?></span>
         <span class="rd-pill indigo">Электронный журнал</span>
         <span class="rd-pill">Резидент Сколково</span>
       </div>

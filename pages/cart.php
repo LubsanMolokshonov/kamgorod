@@ -142,7 +142,7 @@ include __DIR__ . '/../includes/header.php';
                 <div class="empty-cart-icon">🛒</div>
                 <h2>Корзина пуста</h2>
                 <p>Добавьте конкурсы или публикации в корзину</p>
-                <a href="/" class="btn btn-primary">
+                <a href="/konkursy/" class="btn btn-primary">
                     Перейти к конкурсам
                 </a>
             </div>

@@ -12,9 +12,10 @@ require_once __DIR__ . '/../classes/Publication.php';
 require_once __DIR__ . '/../classes/PublicationCertificate.php';
 require_once __DIR__ . '/../classes/CertificatePreview.php';
 require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/group-pricing.php';
 
 // Get publication ID from URL
-$publicationId = $_GET['id'] ?? null;
+$publicationId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
 if (!$publicationId) {
     header('Location: /pages/submit-publication.php');
@@ -33,7 +34,7 @@ if (!$publication) {
     exit;
 }
 
-// Check ownership if logged in
+// Кабинет или браузер, в котором отправлен материал.
 if (!canAccessPurchaseResource($db, 'publication', (int)$publicationId, (int)$publication['user_id'])) {
     header('Location: /vhod/?return=' . rawurlencode('/pages/publication-certificate.php?id=' . (int)$publicationId));
     exit;
@@ -41,6 +42,11 @@ if (!canAccessPurchaseResource($db, 'publication', (int)$publicationId, (int)$pu
 
 // Get existing certificate if any
 $existingCert = $certObj->getByPublicationId($publicationId);
+if ($publication['status'] !== 'published' && !in_array($existingCert['status'] ?? null, ['paid', 'ready'], true)) {
+    header('Location: /opublikovat/?sent=' . $publicationId, true, 303);
+    exit;
+}
+$certificatePrice = (float)($existingCert['price'] ?? PUBLICATION_CERTIFICATE_PRICE);
 
 // Get publication tags for direction
 $publicationTags = $publicationObj->getTags($publicationId);
@@ -258,15 +264,15 @@ include __DIR__ . '/../includes/header.php';
                         <?php else: ?>
                             <div class="price-block">
                                 <span class="price-label">Стоимость свидетельства:</span>
-                                <span class="price-value"><?php echo number_format(PUBLICATION_CERTIFICATE_PRICE, 0, ',', ' '); ?> ₽</span>
+                                <span class="price-value"><?php echo groupFormatMoney($certificatePrice); ?> ₽</span>
                             </div>
 
                             <button type="submit" class="btn btn-submit">
-                                Перейти в корзину
+                                Добавить в корзину
                             </button>
 
                             <p class="form-hint">
-                                После оплаты свидетельство будет доступно<br>для скачивания в личном кабинете
+                                Свидетельство будет доступно для скачивания в личном кабинете после оформления
                             </p>
                         <?php endif; ?>
                     </form>
@@ -429,8 +435,8 @@ window.dataLayer.push({
         "detail": {
             "products": [{
                 "id": "pub-<?php echo $publicationId; ?>",
-                "name": "<?php echo htmlspecialchars($publication['title'], ENT_QUOTES); ?>",
-                "price": <?php echo (int)PUBLICATION_CERTIFICATE_PRICE; ?>,
+                "name": <?php echo json_encode($publication['title'], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE); ?>,
+                "price": <?php echo $pmIsSubscriber ? 0 : $certificatePrice; ?>,
                 "brand": "Педпортал",
                 "category": "Публикации"
             }]

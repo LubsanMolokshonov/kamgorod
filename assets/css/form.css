@@ -1072,3 +1072,8 @@ select.form-control {
 /* Размер текста предотвращает автоматический zoom полей на iOS. */
 #registrationForm .form-control { font-size: 16px; min-height: 44px; }
 #registrationForm button, #registrationForm .btn { min-height: 44px; }
+
+.form-agreement a {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+}

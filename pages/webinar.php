@@ -105,7 +105,7 @@ $reviewObj   = new Review($db);
 $reviewStats = $reviewObj->getStats($reviewEntityType, $reviewEntityId);
 $reviewList  = $reviewObj->getApproved($reviewEntityType, $reviewEntityId, 20);
 $jsonLd = buildWebinarJsonLd($webinar, $canonicalUrl, $ogImage, $now);
-if ($canRegister) $jsonLd = applyReviewSchema($jsonLd, $reviewStats, $reviewList);
+if ($canRegister) $jsonLd = applyUserReviewSchema($jsonLd, $reviewObj, $reviewEntityType, $reviewEntityId, $reviewList);
 $additionalCSS[] = '/assets/css/reviews.css?v=' . filemtime(__DIR__ . '/../assets/css/reviews.css');
 $additionalJS = $additionalJS ?? [];
 $additionalJS[] = '/assets/js/reviews.js?v=' . filemtime(__DIR__ . '/../assets/js/reviews.js');

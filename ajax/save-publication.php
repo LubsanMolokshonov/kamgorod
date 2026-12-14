@@ -1,7 +1,7 @@
 <?php
 /**
  * Save Publication AJAX Handler
- * Creates publication and redirects to certificate page
+ * Принимает материал и возвращает адрес страницы со статусом проверки.
  */
 
 session_start();
@@ -17,6 +17,14 @@ require_once __DIR__ . '/../classes/ChatpushClient.php';
 require_once __DIR__ . '/../classes/FileUploader.php';
 require_once __DIR__ . '/../includes/session.php';
 
+function sendPublicationSubmission(array $result): void {
+    if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html')) {
+        header('Location: ' . $result['redirect_url'], true, 303);
+    } else {
+        echo json_encode($result);
+    }
+}
+
 // Only accept POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -25,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // Validate CSRF token
-if (!isset($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
+if (!is_string($_POST['csrf_token'] ?? null) || !validateCSRFToken($_POST['csrf_token'])) {
     echo json_encode(['success' => false, 'message' => 'Недействительный токен безопасности']);
     exit;
 }
@@ -33,14 +41,19 @@ if (!isset($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
 // Validate required fields
 $required = ['email', 'author_name', 'organization', 'title', 'annotation', 'publication_type_id'];
 foreach ($required as $field) {
-    if (empty($_POST[$field])) {
+    if (!is_string($_POST[$field] ?? null) || trim($_POST[$field]) === '') {
         echo json_encode(['success' => false, 'message' => "Поле $field обязательно для заполнения"]);
         exit;
     }
 }
 
+if (($_POST['agreement'] ?? '') !== 'on') {
+    echo json_encode(['success' => false, 'message' => 'Подтвердите авторство материала и согласие с условиями.']);
+    exit;
+}
+
 // Validate email
-$email = filter_var($_POST['email'], FILTER_VALIDATE_EMAIL);
+$email = filter_var(trim($_POST['email']), FILTER_VALIDATE_EMAIL);
 if (!$email) {
     echo json_encode(['success' => false, 'message' => 'Некорректный email']);
     exit;
@@ -48,7 +61,7 @@ if (!$email) {
 
 // Телефон обязателен: номер нужен, чтобы наполнить базу и слать уведомления в «Макс».
 // Нормализуем к 79XXXXXXXXX; невалидный/пустой → ошибка.
-$phone = ChatpushClient::normalizePhone($_POST['phone'] ?? null);
+$phone = ChatpushClient::normalizePhone(is_string($_POST['phone'] ?? null) ? $_POST['phone'] : null);
 if ($phone === null) {
     echo json_encode(['success' => false, 'message' => 'Укажите корректный номер телефона для связи (например, +7 900 123-45-67).']);
     exit;
@@ -56,50 +69,22 @@ if ($phone === null) {
 
 // Validate file
 if (!isset($_FILES['publication_file']) || $_FILES['publication_file']['error'] === UPLOAD_ERR_NO_FILE) {
-    echo json_encode(['success' => false, 'message' => 'Необходимо прикрепить файл публикации']);
+    echo json_encode(['success' => false, 'field' => 'publication_file', 'message' => 'Необходимо прикрепить файл публикации']);
     exit;
 }
 
 // Validate tags (at least one direction required)
 $tagIds = $_POST['tag_ids'] ?? [];
-if (empty($tagIds)) {
+if (!is_array($tagIds) || !$tagIds) {
     echo json_encode(['success' => false, 'message' => 'Выберите хотя бы одно направление']);
     exit;
 }
 
-// Idempotency guard: защита от дублей (двойной сабмит / повторная отправка той же
-// статьи). Если этот же пользователь за последние 30 минут уже отправил публикацию
-// с тем же названием — не создаём дубль, а возвращаем существующую (UX без ошибки).
-try {
-    $dedupDb = new Database($db);
-    $dedupUser = $dedupDb->queryOne("SELECT id FROM users WHERE email = ?", [$email]);
-    if ($dedupUser) {
-        $dup = $dedupDb->queryOne(
-            "SELECT id FROM publications
-              WHERE user_id = ? AND title = ? AND created_at > (NOW() - INTERVAL 30 MINUTE)
-              ORDER BY id DESC LIMIT 1",
-            [$dedupUser['id'], trim($_POST['title'])]
-        );
-        if ($dup && !canAccessPurchaseResource($db, 'publication', (int)$dup['id'], (int)$dedupUser['id'])) {
-            echo json_encode(['success' => true, 'duplicate' => true, 'redirect_url' => '/pages/login.php?return=%2Fkabinet%2F', 'message' => 'Проверьте публикацию в личном кабинете.']);
-            exit;
-        }
-        if ($dup) {
-            echo json_encode([
-                'success'        => true,
-                'duplicate'      => true,
-                'publication_id' => (int)$dup['id'],
-                'redirect_url'   => '/pages/publication-certificate.php?id=' . (int)$dup['id'],
-                'message'        => 'Эта публикация уже была отправлена.',
-            ]);
-            exit;
-        }
-    }
-} catch (Exception $dedupError) {
-    // Не блокируем основной путь, если проверка дублей сама упала
-    error_log("Publication dedup check failed: " . $dedupError->getMessage());
-}
-
+$submissionLock = 'publication:' . sha1(strtolower($email));
+$lockAcquired = false;
+$committed = false;
+$title = trim($_POST['title']);
+$annotation = trim($_POST['annotation']);
 try {
     $database = new Database($db);
     $userObj = new User($db);
@@ -107,11 +92,45 @@ try {
     $certObj = new PublicationCertificate($db);
     $uploader = new FileUploader();
 
-    // Start transaction
-    $db->beginTransaction();
+    // Проверка дубля и сохранение выполняются последовательно для одного адреса.
+    $lock = $database->queryOne('SELECT GET_LOCK(?, 10) AS acquired', [$submissionLock]);
+    $lockAcquired = (int)($lock['acquired'] ?? 0) === 1;
+    if (!$lockAcquired) {
+        http_response_code(409);
+        echo json_encode(['success' => false, 'message' => 'Материал уже обрабатывается. Повторите попытку через несколько секунд.']);
+        return;
+    }
 
-    // Create or find user
+    $accountId = verifiedAccountId($db);
     $user = $userObj->findByEmail($email);
+    if ($accountId !== null && $accountId !== (int)($user['id'] ?? 0)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => 'Используйте почту текущего кабинета или выйдите, чтобы отправить материал с другим адресом.']);
+        return;
+    }
+    if ($user) {
+        $duplicate = $database->queryOne(
+            "SELECT id FROM publications
+             WHERE user_id = ? AND title = ? AND created_at > (NOW() - INTERVAL 30 MINUTE)
+             ORDER BY id DESC LIMIT 1",
+            [$user['id'], $title]
+        );
+        if ($duplicate) {
+            $id = (int)$duplicate['id'];
+            $canView = canAccessPurchaseResource($db, 'publication', $id, (int)$user['id']);
+            $result = [
+                'success' => true,
+                'duplicate' => true,
+                'redirect_url' => $canView ? '/opublikovat/?sent=' . $id : '/vhod/?return=%2Fkabinet%2F',
+                'message' => $canView ? 'Этот материал уже был отправлен.' : 'Проверьте публикацию в личном кабинете.',
+            ];
+            if ($canView) $result['publication_id'] = $id;
+            sendPublicationSubmission($result);
+            return;
+        }
+    }
+
+    $db->beginTransaction();
     if (!$user) {
         $userId = $userObj->create([
             'email' => $email,
@@ -122,7 +141,7 @@ try {
         ]);
     } else {
         $userId = $user['id'];
-        if (verifiedAccountId($db) === (int)$userId) {
+        if ($accountId === (int)$userId) {
             // Update user info if needed. Телефон заполняем только если в профиле пусто,
             // чтобы не затирать ранее сохранённый номер.
             $updateData = [
@@ -140,7 +159,13 @@ try {
     // Upload file
     $uploadResult = $uploader->upload($_FILES['publication_file']);
     if (!$uploadResult['success']) {
-        throw new Exception($uploadResult['error']);
+        $db->rollBack();
+        echo json_encode([
+            'success' => false,
+            'field' => 'publication_file',
+            'message' => $uploadResult['error'],
+        ]);
+        return;
     }
 
     // Extract HTML content from uploaded file for inline display
@@ -169,8 +194,8 @@ try {
     // Create publication
     $publicationData = [
         'user_id' => $userId,
-        'title' => trim($_POST['title']),
-        'annotation' => trim($_POST['annotation']),
+        'title' => $title,
+        'annotation' => $annotation,
         'publication_type_id' => intval($_POST['publication_type_id']),
         'file_path' => $uploadResult['path'],
         'file_original_name' => $uploadResult['original_name'],
@@ -196,7 +221,10 @@ try {
     ]);
 
     $db->commit();
+    $committed = true;
     grantGuestResource('publication', (int)$publicationId, (int)$userId);
+    $database->queryOne('SELECT RELEASE_LOCK(?)', [$submissionLock]);
+    $lockAcquired = false;
 
     // === AI Moderation via Yandex GPT ===
     $moderationStatus = 'pending';
@@ -207,10 +235,7 @@ try {
         require_once __DIR__ . '/../classes/YandexGPTModerator.php';
 
         $moderator = new YandexGPTModerator();
-        $moderationResult = $moderator->moderate(
-            trim($_POST['title']),
-            trim($_POST['annotation'])
-        );
+        $moderationResult = $moderator->moderate($title, $annotation);
 
         if ($moderationResult['is_educational']) {
             $publicationObj->approve($publicationId);
@@ -275,26 +300,38 @@ try {
     }
     // === End Email Chain ===
 
-    echo json_encode([
+    sendPublicationSubmission([
         'success' => true,
         'publication_id' => $publicationId,
         'certificate_id' => $certificateId,
-        'redirect_url' => '/pages/publication-certificate.php?id=' . $publicationId,
+        'redirect_url' => '/opublikovat/?sent=' . $publicationId,
         'message' => 'Публикация успешно создана',
         'moderation_status' => $moderationStatus,
         'moderation_message' => $moderationMessage,
     ]);
 
-} catch (Exception $e) {
+} catch (Throwable $e) {
     if ($db->inTransaction()) {
         $db->rollBack();
     }
 
     // Delete uploaded file if exists
-    if (isset($uploadResult) && $uploadResult['success']) {
+    if (!$committed && !empty($uploadResult['success'])) {
         $uploader->delete($uploadResult['path']);
     }
 
     error_log("Save publication error: " . $e->getMessage());
-    echo json_encode(['success' => false, 'message' => 'Ошибка сохранения: ' . $e->getMessage()]);
+    if ($committed) {
+        sendPublicationSubmission(['success' => true, 'redirect_url' => '/opublikovat/?sent=' . $publicationId]);
+    } else {
+        echo json_encode(['success' => false, 'message' => 'Не удалось сохранить материал. Попробуйте ещё раз.']);
+    }
+} finally {
+    if ($lockAcquired) {
+        try {
+            $database->queryOne('SELECT RELEASE_LOCK(?)', [$submissionLock]);
+        } catch (Throwable $lockError) {
+            error_log('Publication lock release: ' . $lockError->getMessage());
+        }
+    }
 }

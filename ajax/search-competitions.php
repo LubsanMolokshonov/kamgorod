@@ -35,12 +35,14 @@ if ($origin !== '' && in_array($origin, $allowedOrigins, true)) {
 }
 
 try {
-    $query = isset($_GET['q']) ? trim($_GET['q']) : '';
+    $rawQuery = $_GET['q'] ?? '';
+    $query = is_string($rawQuery) ? mb_substr(trim($rawQuery), 0, 200) : '';
     $limit = isset($_GET['limit']) ? min((int)$_GET['limit'], 20) : 8;
-    $context = isset($_GET['context']) ? trim($_GET['context']) : 'all';
+    $rawContext = $_GET['context'] ?? '';
+    $context = is_string($rawContext) ? trim($rawContext) : 'all';
 
     // Валидация контекста
-    if (!in_array($context, ['all', 'competitions', 'olympiads', 'courses'])) {
+    if (!in_array($context, ['all', 'competitions', 'olympiads', 'courses'], true)) {
         $context = 'all';
     }
 

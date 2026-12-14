@@ -230,7 +230,7 @@ try {
     // 8. Build e-commerce tracking payload and respond
     // ------------------------------------------------------------------
 
-    $diplomaPrice = floatval($result['diploma_price'] ?? 229);
+    $diplomaPrice = floatval($result['diploma_price'] ?? OLYMPIAD_DIPLOMA_PRICE);
 
     echo json_encode([
         'success'         => true,

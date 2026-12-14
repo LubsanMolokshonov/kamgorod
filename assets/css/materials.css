@@ -228,7 +228,14 @@
   font: 400 15px var(--font-text, var(--font-sans));
   background: #fff; color: var(--ink-900);
 }
-.mat-filters input[type="text"] { flex: 1 1 240px; }
+.mat-search-row { display: flex; gap: 12px; flex: 1 1 300px; }
+.mat-search-row input[type="text"] { flex: 1; min-width: 0; }
+@media (max-width: 768px) {
+  .mat-page { padding-top: 0; }
+  .mat-search-row { flex-basis: 100%; min-width: 0; gap: 8px; }
+  .mat-filters { padding: 12px; margin-top: 0; }
+  .mat-filters select { max-width: 100%; min-width: 0; }
+}
 .mat-result-meta { color: var(--ink-500); margin-bottom: 18px; font: 400 14px var(--font-text, var(--font-sans)); }
 .mat-result-meta a { color: var(--indigo-600); }
 

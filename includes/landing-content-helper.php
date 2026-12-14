@@ -10,8 +10,6 @@
  * из имени, поэтому один автор всегда одного цвета.
  */
 
-require_once __DIR__ . '/review-schema-helper.php';
-
 if (!function_exists('landingPageKey')) {
     /** Нормализует путь в page_key: без ведущего/хвостового слэша, нижний регистр. */
     function landingPageKey(string $path): string {
@@ -73,50 +71,6 @@ if (!function_exists('landingReviewsAggregate')) {
             $sum += (int)($r['rating'] ?? 5);
         }
         return ['avg' => round($sum / $count, 1), 'count' => $count];
-    }
-}
-
-if (!function_exists('buildLandingReviewsProductJsonLd')) {
-    /**
-     * Единый Product-узел посадочной с отзывами витрины.
-     * Используется ВМЕСТО generic buildListingSchema, когда витрина есть, —
-     * чтобы на странице был один Product, а aggregateRating/review были уникальны.
-     */
-    function buildLandingReviewsProductJsonLd(
-        string $name, string $description, string $image, string $brand, array $reviews
-    ): array {
-        $agg = landingReviewsAggregate($reviews);
-        // review_date → created_at для buildReviewNodes.
-        $forNodes = array_map(function ($r) {
-            return [
-                'author_name' => $r['author_name'] ?? '',
-                'rating'      => $r['rating'] ?? 5,
-                'review_text' => $r['review_text'] ?? '',
-                'created_at'  => $r['review_date'] ?? null,
-                'author_role' => $r['author_role'] ?? null,
-                'content_source' => $r['content_source'] ?? 'user',
-            ];
-        }, $reviews);
-        $node = [
-            '@context'        => 'https://schema.org',
-            '@type'           => 'Product',
-            'image'           => $image,
-            'name'            => $name,
-            'description'     => $description,
-            'brand'           => $brand,
-            'aggregateRating' => [
-                '@type'       => 'AggregateRating',
-                'bestRating'  => '5',
-                'worstRating' => '1',
-                'ratingValue' => number_format($agg['avg'], 1, '.', ''),
-                'ratingCount' => $agg['count'],
-            ],
-        ];
-        $reviewNodes = buildReviewNodes($forNodes, 12);
-        if (!empty($reviewNodes)) {
-            $node['review'] = $reviewNodes;
-        }
-        return $node;
     }
 }
 

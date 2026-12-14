@@ -7,11 +7,81 @@
 session_start();
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
+require_once __DIR__ . '/../classes/Publication.php';
 require_once __DIR__ . '/../classes/PublicationType.php';
 require_once __DIR__ . '/../classes/PublicationTag.php';
 require_once __DIR__ . '/../includes/session.php';
 
-$database = new Database($db);
+$accountId = verifiedAccountId($db);
+$rdActivePage = 'zhurnal';
+$additionalCSS = [
+    '/assets/css/competition-detail.css',
+    '/assets/css/journal-redesign.css',
+];
+
+if (isset($_GET['sent'])) {
+    $publicationId = filter_var($_GET['sent'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $publication = $publicationId ? (new Publication($db))->getById($publicationId) : null;
+    header('Cache-Control: private, no-store');
+    header('Referrer-Policy: same-origin');
+    if (!$publication) {
+        header('Location: /opublikovat/', true, 303);
+        exit;
+    }
+    if (!canAccessPurchaseResource($db, 'publication', $publicationId, (int)$publication['user_id'])) {
+        header('Location: /vhod/?return=' . rawurlencode('/opublikovat/?sent=' . $publicationId), true, 303);
+        exit;
+    }
+
+    $pageTitle = 'Статус публикации | ' . PUBLIC_SITE_NAME;
+    $noindex = true;
+    $published = $publication['status'] === 'published';
+    $rejected = $publication['status'] === 'rejected';
+    $heading = match ($publication['status']) {
+        'published' => 'Материал опубликован',
+        'rejected' => 'Материал не прошёл проверку',
+        'draft' => 'Материал сохранён как черновик',
+        default => 'Материал на проверке',
+    };
+    include __DIR__ . '/../includes/header-redesign.php';
+    ?>
+    <section class="rd-section">
+      <div class="rd-wrap">
+        <div class="rd-form-card rd-submission-result">
+          <div class="rd-form-card-head">
+            <h1><?= $heading ?></h1>
+            <p><?= htmlspecialchars($publication['title'], ENT_QUOTES, 'UTF-8') ?></p>
+          </div>
+          <?php if ($published): ?>
+            <p>Материал бесплатно размещён в журнале. Свидетельство можно оформить отдельно по желанию.</p>
+            <div class="rd-submission-actions">
+              <a class="rd-btn rd-btn-primary" href="/publikaciya/<?= rawurlencode($publication['slug']) ?>/">Открыть публикацию</a>
+              <a class="rd-btn rd-btn-ghost" href="/sertifikat-publikacii/?id=<?= $publicationId ?>">Свидетельство о публикации</a>
+            </div>
+          <?php else: ?>
+            <?php if ($rejected): ?>
+              <?php if (!empty($publication['moderation_comment'])): ?>
+                <p><?= htmlspecialchars($publication['moderation_comment'], ENT_QUOTES, 'UTF-8') ?></p>
+              <?php endif; ?>
+              <p>С требованиями к материалу можно ознакомиться <a href="/publikaciya-dlya-pedagogov/#pravila">в правилах журнала</a>.</p>
+            <?php elseif ($publication['status'] === 'pending'): ?>
+              <p>После успешной проверки материал бесплатно появится в журнале.</p>
+            <?php endif; ?>
+            <div class="rd-submission-actions">
+              <a class="rd-btn rd-btn-primary" href="/kabinet/">Перейти в личный кабинет</a>
+              <a class="rd-btn rd-btn-ghost" href="<?= $rejected ? '/opublikovat/' : '/zhurnal/' ?>"><?= $rejected ? 'Отправить другой материал' : 'Перейти в журнал' ?></a>
+            </div>
+            <?php if ($accountId === null): ?>
+              <p>Для входа в кабинет используйте почту, которую указали при отправке.</p>
+            <?php endif; ?>
+          <?php endif; ?>
+        </div>
+      </div>
+    </section>
+    <?php
+    include __DIR__ . '/../includes/footer-redesign.php';
+    return;
+}
 
 $typeObj = new PublicationType($db);
 $types = $typeObj->getAll();
@@ -21,13 +91,12 @@ $directions = $tagObj->getDirections();
 $subjects = $tagObj->getSubjects();
 
 $userData = [];
-if (isset($_SESSION['user_id'])) {
+if ($accountId !== null) {
     $userStmt = $db->prepare("SELECT * FROM users WHERE id = ?");
-    $userStmt->execute([$_SESSION['user_id']]);
+    $userStmt->execute([$accountId]);
     $userData = $userStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 }
 
-require_once __DIR__ . '/../classes/Publication.php';
 require_once __DIR__ . '/../includes/document-terms.php';
 $totalPublications = (new Publication($db))->countPublished();
 $certificateOffer = currentDocumentOffer($db, (float)PUBLICATION_CERTIFICATE_PRICE);
@@ -35,12 +104,7 @@ $certificateOffer = currentDocumentOffer($db, (float)PUBLICATION_CERTIFICATE_PRI
 $pageTitle = 'Бесплатная публикация в педагогическом журнале | ' . PUBLIC_SITE_NAME;
 $pageDescription = 'Опубликуйте статью бесплатно в электронном педагогическом журнале — материал разместят после проверки, свидетельство о публикации оформляется отдельно.';
 
-$rdActivePage = 'zhurnal';
-$additionalCSS = [
-    '/assets/css/competition-detail.css?v=' . filemtime(__DIR__ . '/../assets/css/competition-detail.css'),
-    '/assets/css/journal-redesign.css?v=' . filemtime(__DIR__ . '/../assets/css/journal-redesign.css'),
-];
-$additionalJS = ['/assets/js/publication-form.js?v=' . filemtime(__DIR__ . '/../assets/js/publication-form.js')];
+$additionalJS = ['/assets/js/publication-form.js'];
 
 include __DIR__ . '/../includes/header-redesign.php';
 ?>
@@ -86,7 +150,7 @@ include __DIR__ . '/../includes/header-redesign.php';
             <p>Заполните форму и&nbsp;прикрепите файл с&nbsp;материалом</p>
           </div>
 
-          <form id="publicationForm" enctype="multipart/form-data">
+          <form id="publicationForm" method="post" action="/ajax/save-publication.php" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="<?php echo generateCSRFToken(); ?>">
 
             <!-- Author -->
@@ -98,7 +162,7 @@ include __DIR__ . '/../includes/header-redesign.php';
                   <label for="email">Email <span class="required">*</span></label>
                   <input type="email" class="form-control" id="email" name="email"
                          value="<?php echo htmlspecialchars($userData['email'] ?? ''); ?>"
-                         placeholder="example@mail.ru" required>
+                         placeholder="example@mail.ru" required <?= $accountId !== null ? 'readonly' : '' ?>>
                   <div class="error-message"></div>
                 </div>
                 <div class="rd-form-group">
@@ -139,12 +203,13 @@ include __DIR__ . '/../includes/header-redesign.php';
 
             <!-- File upload -->
             <div class="rd-form-section">
-              <h3 class="rd-form-section-title"><span class="n">2</span>Файл публикации</h3>
+              <h3 class="rd-form-section-title"><span class="n">2</span>Материал</h3>
 
               <div class="rd-form-group">
+                <label for="publication_file">Файл публикации <span class="required" aria-hidden="true">*</span></label>
                 <div class="rd-file-upload" id="fileUploadArea">
                   <input type="file" id="publication_file" name="publication_file"
-                         accept=".pdf,.doc,.docx" class="file-input" required>
+                         accept=".pdf,.doc,.docx" class="file-input" aria-describedby="publication_file_hint publication_file_error" required>
                   <div class="file-upload-content">
                     <div class="upload-icon">
                       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -156,7 +221,6 @@ include __DIR__ . '/../includes/header-redesign.php';
                     <p class="upload-text">
                       <strong>Перетащите файл сюда</strong> или <span class="upload-link">выберите на&nbsp;компьютере</span>
                     </p>
-                    <p class="upload-hint">PDF, DOC, DOCX до&nbsp;10&nbsp;МБ — поля ниже заполнятся автоматически</p>
                   </div>
                   <div class="file-preview" style="display:none;">
                     <div class="file-icon">
@@ -169,13 +233,14 @@ include __DIR__ . '/../includes/header-redesign.php';
                       <span class="file-name"></span>
                       <span class="file-size"></span>
                     </div>
-                    <button type="button" class="file-remove">
+                    <button type="button" class="file-remove" aria-label="Удалить выбранный файл">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                     </button>
                   </div>
                 </div>
+                <p class="publication-file-hint" id="publication_file_hint">PDF, DOC или DOCX до&nbsp;10&nbsp;МБ.</p>
+                <div class="error-message" id="publication_file_error" aria-live="polite"></div>
                 <div id="analysisIndicatorContainer"></div>
-                <div class="error-message"></div>
               </div>
             </div>
 
@@ -252,13 +317,14 @@ include __DIR__ . '/../includes/header-redesign.php';
             <!-- Submit -->
             <div class="rd-form-submit">
               <button type="submit" class="rd-btn rd-btn-primary" id="submitBtn">
-                <span class="btn-text">Отправить на проверку</span>
+                <span class="btn-text">Отправить на&nbsp;проверку</span>
                 <span class="btn-loader" style="display:none;">
                   <span class="spinner-small"></span>
                   Загрузка...
                 </span>
               </button>
-              <p class="submit-hint">После успешной проверки материал бесплатно появится в журнале. Свидетельство оформляется по желанию.</p>
+              <p class="submit-hint"><?= publicationTerms($certificateOffer) ?></p>
+              <p id="publicationSubmitError" class="publication-submit-error" role="alert"></p>
             </div>
           </form>
         </div>
@@ -322,7 +388,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           </details>
           <details>
             <summary>Сколько стоит свидетельство о публикации статьи?</summary>
-            <p><?= publicationTerms($certificateOffer) ?> Учёт документа при аттестации зависит от требований вашей комиссии.</p>
+            <p><?= publicationTerms($certificateOffer) ?> Оформить документ можно после публикации. Учёт документа при аттестации зависит от требований вашей комиссии.</p>
           </details>
         </div>
       </aside>

@@ -67,9 +67,13 @@ $benefits = $typeBenefits[$type['slug']] ?? [];
 $template = (string)($type['ai_prompt_template'] ?? '');
 preg_match_all('/\{([a-z_]+)\}/i', $template, $matches);
 $placeholders = array_unique($matches[1]);
-// {stage} вычисляется автоматически из класса/программы (MaterialType::deriveStage) —
-// поле для ручного ввода не показываем.
-$placeholders = array_values(array_filter($placeholders, fn($p) => $p !== 'stage'));
+// Ступень и методические правила вычисляет MaterialType.
+$placeholders = array_values(array_diff($placeholders, ['stage', 'stage_rules']));
+$fopPreset = [];
+if ($type['slug'] === 'ktp-fragment' && isset($_GET['fop_age'], $_GET['fop_month'])) {
+    require_once __DIR__ . '/../includes/fop-do/program.php';
+    $fopPreset = fopGeneratorPreset($_GET['fop_age'], $_GET['fop_month']);
+}
 
 $fieldsConfig = [
     'subject'         => ['label' => 'Предмет / образовательная область', 'placeholder' => 'Например: Русский язык', 'required' => true],
@@ -191,12 +195,13 @@ $presets = [
                     $optLabel  = is_array($opt) ? ($opt['label'] ?? $val) : $opt;
                     $optStages = is_array($opt) ? ($opt['stages'] ?? '') : '';
                   ?>
-                  <option value="<?= htmlspecialchars($val, ENT_QUOTES, 'UTF-8') ?>"<?= $optStages !== '' ? ' data-stages="' . htmlspecialchars($optStages, ENT_QUOTES, 'UTF-8') . '"' : '' ?>><?= htmlspecialchars($optLabel, ENT_QUOTES, 'UTF-8') ?></option>
+                  <option value="<?= htmlspecialchars($val, ENT_QUOTES, 'UTF-8') ?>"<?= ($fopPreset[$name] ?? null) === $val ? ' selected' : '' ?><?= $optStages !== '' ? ' data-stages="' . htmlspecialchars($optStages, ENT_QUOTES, 'UTF-8') . '"' : '' ?>><?= htmlspecialchars($optLabel, ENT_QUOTES, 'UTF-8') ?></option>
                 <?php endforeach; ?>
               </select>
             <?php else: ?>
               <input type="<?= htmlspecialchars($cfg['type'] ?? 'text', ENT_QUOTES, 'UTF-8') ?>"
                      name="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>"
+                     value="<?= htmlspecialchars($fopPreset[$name] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                      placeholder="<?= htmlspecialchars($cfg['placeholder'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                      <?= !empty($cfg['required']) ? 'required' : '' ?>>
             <?php endif; ?>
@@ -348,7 +353,11 @@ $presets = [
                               bindIncreaseLimit();
                               return;
                           }
-                          msg += ' <a href="/vhod/?return=' + encodeURIComponent(location.pathname) + '">Зарегистрироваться →</a>';
+                          var returnPath = location.pathname;
+                          <?php if ($fopPreset): ?>
+                          returnPath += '?fop_age=<?= (int)$_GET['fop_age'] ?>&fop_month=<?= (int)$_GET['fop_month'] ?>#generator-form';
+                          <?php endif; ?>
+                          msg += ' <a href="/vhod/?return=' + encodeURIComponent(returnPath) + '">Зарегистрироваться →</a>';
                       }
                       showError(msg);
                   })

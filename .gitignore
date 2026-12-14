@@ -174,3 +174,6 @@ __pycache__/
 
 # Карточки новостей генерируются при выпуске.
 /uploads/news/
+/scripts/reply_alerts_batch_20261113.php
+/scripts/reply_alerts_batch_20261117.php
+/scripts/reply_alerts_batch_20261127.php

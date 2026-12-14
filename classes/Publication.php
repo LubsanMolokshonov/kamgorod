@@ -641,11 +641,34 @@ class Publication {
      * @return int Count
      */
     public function countPublished($filters = []) {
-        $sql = "SELECT COUNT(DISTINCT p.id) as total FROM publications p";
+        [$joins, $where, $params] = $this->publishedCountFilters($filters);
+        $result = $this->db->queryOne("SELECT COUNT(DISTINCT p.id) as total FROM publications p {$joins} WHERE {$where}", $params);
+        return $result['total'] ?? 0;
+    }
+
+    public function getPublishedAudienceFacetIds(string $key, array $filters): array {
+        [$table, $column] = match ($key) {
+            'category_id' => ['publication_audience_categories', 'category_id'],
+            'audience_type_id' => ['publication_audience_types', 'audience_type_id'],
+            'specialization_id' => ['publication_specializations', 'specialization_id'],
+            default => throw new InvalidArgumentException('Неизвестный фильтр публикаций'),
+        };
+        unset($filters[$key]);
+        [$joins, $where, $params] = $this->publishedCountFilters($filters);
+        $rows = $this->db->query(
+            "SELECT DISTINCT facet.{$column} AS id FROM publications p
+             JOIN {$table} facet ON facet.publication_id = p.id {$joins} WHERE {$where}",
+            $params
+        );
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
+    private function publishedCountFilters(array $filters): array {
+        $joins = '';
         $wheres = [self::publicVisibilitySql('p'), "p.status = 'published'", "(p.redirect_to_slug IS NULL OR p.redirect_to_slug = '')"];
         $params = [];
         if (($filters['q'] ?? '') !== '') {
-            $sql .= ' LEFT JOIN publication_types pt ON pt.id = p.publication_type_id LEFT JOIN users u ON u.id = p.user_id';
+            $joins .= ' LEFT JOIN publication_types pt ON pt.id = p.publication_type_id LEFT JOIN users u ON u.id = p.user_id';
         }
 
         if (!empty($filters['indexable_only'])) {
@@ -653,7 +676,7 @@ class Publication {
         }
 
         if (!empty($filters['tag_id'])) {
-            $sql .= " JOIN publication_tag_relations ptr ON p.id = ptr.publication_id";
+            $joins .= " JOIN publication_tag_relations ptr ON p.id = ptr.publication_id";
             $wheres[] = "ptr.tag_id = ?";
             $params[] = $filters['tag_id'];
         }
@@ -670,26 +693,23 @@ class Publication {
 
         // Audience filters (v2)
         if (!empty($filters['category_id'])) {
-            $sql .= " JOIN publication_audience_categories pac ON p.id = pac.publication_id";
+            $joins .= " JOIN publication_audience_categories pac ON p.id = pac.publication_id";
             $wheres[] = "pac.category_id = ?";
             $params[] = $filters['category_id'];
         }
         if (!empty($filters['audience_type_id'])) {
-            $sql .= " JOIN publication_audience_types pat ON p.id = pat.publication_id";
+            $joins .= " JOIN publication_audience_types pat ON p.id = pat.publication_id";
             $wheres[] = "pat.audience_type_id = ?";
             $params[] = $filters['audience_type_id'];
         }
         if (!empty($filters['specialization_id'])) {
-            $sql .= " JOIN publication_specializations ps ON p.id = ps.publication_id";
+            $joins .= " JOIN publication_specializations ps ON p.id = ps.publication_id";
             $wheres[] = "ps.specialization_id = ?";
             $params[] = $filters['specialization_id'];
         }
 
         self::appendCatalogSearch($filters['q'] ?? '', $wheres, $params);
-        $sql .= " WHERE " . implode(" AND ", $wheres);
-
-        $result = $this->db->queryOne($sql, $params);
-        return $result['total'] ?? 0;
+        return [$joins, implode(' AND ', $wheres), $params];
     }
 
     private function calculateIndexableAt(string $source, string $publishedAt): string {
@@ -722,22 +742,29 @@ class Publication {
     }
 
     /**
-     * Get related publications
+     * Получить публикации с общими тегами. Для редакционных статей учитываем предмет и направление.
      * @param int $publicationId Publication ID
      * @param int $limit Limit
+     * @param string|null $source Если задан, берём только публикации из этого источника без добора свежими
      * @return array Related publications
      */
-    public function getRelated($publicationId, $limit = 5) {
-        // Get current publication tags
+    public function getRelated($publicationId, $limit = 5, ?string $source = null) {
         $tags = $this->getTags($publicationId);
+        if ($source === 'blog') {
+            $map = defined('PUBLICATION_TAG_AUDIENCE_MAP') ? PUBLICATION_TAG_AUDIENCE_MAP : [];
+            $tags = array_filter($tags, static fn(array $tag): bool =>
+                ($tag['tag_type'] ?? '') === 'subject' || isset($map[$tag['slug']]) || $tag['slug'] === 'preschool-education'
+            );
+        }
         if (empty($tags)) {
-            return $this->getRecent($limit);
+            return $source === null ? $this->getRecent($limit) : [];
         }
 
         $tagIds = array_column($tags, 'id');
         $placeholders = implode(',', array_fill(0, count($tagIds), '?'));
 
-        $params = array_merge($tagIds, [$publicationId, $limit]);
+        $sourceFilter = $source === null ? '' : ' AND p.source = ?';
+        $params = array_merge($tagIds, [$publicationId], $source === null ? [] : [$source], [(int)$limit]);
 
         return $this->db->query(
             "SELECT p.*, pt.name as type_name, u.full_name as author_name,
@@ -747,7 +774,7 @@ class Publication {
              LEFT JOIN users u ON p.user_id = u.id
              JOIN publication_tag_relations ptr ON p.id = ptr.publication_id
              WHERE ptr.tag_id IN ($placeholders)
-             AND p.id != ? AND p.status = 'published' AND " . self::publicVisibilitySql('p') . " AND (p.redirect_to_slug IS NULL OR p.redirect_to_slug = '')
+             AND p.id != ? AND p.status = 'published' AND " . self::publicVisibilitySql('p') . " AND (p.redirect_to_slug IS NULL OR p.redirect_to_slug = '')$sourceFilter
              GROUP BY p.id
              ORDER BY tag_matches DESC, p.views_count DESC
              LIMIT ?",
@@ -755,16 +782,38 @@ class Publication {
         );
     }
 
+    /** Возвращает действующие редакционные ссылки в заданном редакцией порядке. */
+    public function getPublishedBlogBySlugs(array $slugs): array {
+        if (!$slugs) return [];
+
+        $placeholders = implode(',', array_fill(0, count($slugs), '?'));
+        $rows = $this->db->query(
+            "SELECT slug, title
+             FROM publications p
+             WHERE source = 'blog' AND status = 'published'
+               AND " . self::publicVisibilitySql('p') . "
+               AND (redirect_to_slug IS NULL OR redirect_to_slug = '')
+               AND slug IN ($placeholders)",
+            array_values($slugs)
+        );
+        $bySlug = array_column($rows, null, 'slug');
+        $result = [];
+        foreach ($slugs as $slug) {
+            if (isset($bySlug[$slug])) $result[] = $bySlug[$slug];
+        }
+        return $result;
+    }
+
     /**
      * Подобрать релевантные курсы для публикации по её тегам.
      * Скоринг: специализация (предмет) +3, тип аудитории (ступень) +2,
-     * совпадение course_group +1. Если совпадений меньше лимита — дозаполняет
-     * популярными активными курсами, чтобы блок не был пустым.
+     * совпадение course_group +1. Добор популярными курсами можно отключить.
      * @param int $publicationId
      * @param int $limit
+     * @param bool $allowPopularFallback
      * @return array Курсы (id, slug, title, course_group, hours, price, program_type)
      */
-    public function getRecommendedCourses($publicationId, $limit = 3) {
+    public function getRecommendedCourses($publicationId, $limit = 3, bool $allowPopularFallback = true) {
         $limit = max(1, (int)$limit);
         $map = defined('PUBLICATION_TAG_AUDIENCE_MAP') ? PUBLICATION_TAG_AUDIENCE_MAP : [];
 
@@ -772,7 +821,8 @@ class Publication {
         $typeIds = [];
         $groups  = [];
         foreach ($this->getTags($publicationId) as $tag) {
-            $entry = $map[$tag['slug']] ?? null;
+            $slug = !$allowPopularFallback && $tag['slug'] === 'preschool-education' ? 'preschool' : $tag['slug'];
+            $entry = $map[$slug] ?? null;
             if (!$entry) {
                 continue;
             }
@@ -781,7 +831,7 @@ class Publication {
             if (!empty($entry['group'])) { $groups[] = $entry['group']; }
         }
         require_once __DIR__ . '/../includes/course-scoring.php';
-        return scoreCoursesByAudience($this->db, $specIds, $typeIds, $groups, $limit);
+        return scoreCoursesByAudience($this->db, $specIds, $typeIds, $groups, $limit, $allowPopularFallback);
     }
 
     /**

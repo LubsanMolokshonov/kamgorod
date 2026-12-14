@@ -129,7 +129,7 @@ try {
 $inPlan = !empty($_SESSION['user_id']) && (new SubscriptionService($db))->coversCertificates((int)$_SESSION['user_id']);
 $showUnitPrice = !$inPlan && !PricingMode::isSubscriptionOnly();
 $competitionCost = $showUnitPrice
-    ? ($competitionMinimum > 0 ? 'Индивидуальное участие — от ' . number_format($competitionMinimum, 0, ',', ' ') . ' ₽.' : 'Стоимость указана в карточке конкурса.')
+    ? ($competitionMinimum > 0 ? 'Индивидуальное участие — от ' . groupFormatMoney((float)$competitionMinimum) . ' ₽.' : 'Стоимость указана в карточке конкурса.')
     : ($inPlan ? 'Диплом входит в вашу подписку.' : 'Оформление диплома доступно по подписке.');
 $homeFaq = [
     ['q' => 'Как оформить участие в конкурсе?', 'a' => competitionProcessText()],
@@ -160,7 +160,7 @@ $offersData = [
             'tag'   => 'Конкурс · ' . htmlspecialchars($c['category_name'] ?? '', ENT_QUOTES, 'UTF-8'),
             'title' => $c['title'],
             'meta'  => 'Индивидуальное участие',
-            'price' => $showUnitPrice ? number_format($c['price'], 0, ',', ' ') . ' ₽' : 'По подписке',
+            'price' => $showUnitPrice ? groupFormatMoney((float)$c['price']) . ' ₽' : 'По подписке',
             'url'   => '/konkursy/' . $c['slug'] . '/',
         ];
     }, $topCompetitions),
@@ -220,9 +220,9 @@ include __DIR__ . '/includes/header-redesign.php';
         <span class="rd-pill indigo">Лицензия № Л035-01212-59/00203856</span>
         <span class="rd-pill">СМИ Эл. №ФС 77-74524</span>
       </div>
-      <h1 class="rd-hero-title reveal">Найдите конкурс, курс или вебинар <span class="accent">за пару кликов</span></h1>
-      <p class="rd-hero-sub reveal">Всероссийский педагогический портал. Конкурсы и олимпиады с официальными дипломами, курсы повышения квалификации и публикации в зарегистрированном СМИ.</p>
-      <div class="rd-hero-cta reveal">
+      <h1 class="rd-hero-title">Найдите конкурс, курс или вебинар <span class="accent">за пару кликов</span></h1>
+      <p class="rd-hero-sub">Всероссийский педагогический портал. Конкурсы и олимпиады с официальными дипломами, курсы повышения квалификации и публикации в зарегистрированном СМИ.</p>
+      <div class="rd-hero-cta">
         <a href="/konkursy/" class="rd-btn rd-btn-primary">Подобрать конкурс
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
@@ -296,7 +296,7 @@ include __DIR__ . '/includes/header-redesign.php';
         <h3>Вебинары</h3>
         <p>Выберите тему и формат. Сертификат участника оформляется отдельно.</p>
         <div class="rd-feat-foot">
-          <div class="rd-feat-num"><?php echo $totalWebinars; ?> <small>вебинаров</small></div>
+          <div class="rd-feat-num"><?php echo $totalWebinars; ?> <small>в каталоге вебинаров</small></div>
           <div class="rd-feat-go">→</div>
         </div>
       </a>
@@ -306,7 +306,7 @@ include __DIR__ . '/includes/header-redesign.php';
         <h3>Журнал</h3>
         <p>Публикация работы бесплатна. Свидетельство оформляется по желанию.</p>
         <div class="rd-feat-foot">
-          <div class="rd-feat-num"><?php echo $publicationCount; ?> <small>работ</small></div>
+          <div class="rd-feat-num"><?php echo $publicationCount; ?> <small>публикаций в журнале</small></div>
           <div class="rd-feat-go">→</div>
         </div>
       </a>
@@ -350,8 +350,8 @@ include __DIR__ . '/includes/header-redesign.php';
       <h2 class="rd-section-title">Почему педагоги выбирают «<?= PUBLIC_SITE_NAME ?>»</h2>
     </div>
     <ul class="rd-advantages reveal">
-      <li>✅ Электронные дипломы доступны в личном кабинете</li>
-      <li>✅ Документы для портфолио</li>
+      <li>✅ Готовый диплом — в личном кабинете после подтверждения оплаты или оформления по подписке</li>
+      <li>✅ Диплом можно включить в портфолио</li>
       <li>✅ Резидент Сколково и официальное СМИ (проверьте в реестре)</li>
       <li>✅ <?= $competitionCost ?></li>
       <li>✅ Можно оформить групповую заявку</li>

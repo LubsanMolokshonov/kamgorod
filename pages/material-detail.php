@@ -83,8 +83,11 @@ if ($materialHtml !== '' && !$isLocked && $inlineCard) {
     $materialHtml = ccInjectAfterMiddleHeading($materialHtml, renderCourseCard($inlineCard, 'inline'));
 }
 
-$pageTitle       = ($material['meta_title'] ?: $material['title']) . ' | ' . PUBLIC_SITE_NAME;
-$pageDescription = $material['meta_description'] ?: mb_substr(strip_tags($material['description'] ?? ''), 0, 200);
+$structuredContent = json_decode((string)($material['ai_output_json'] ?? ''), true);
+$downloadFormat = Material::downloadFormat($material, $structuredContent);
+$metadata = Material::buildMetadata($material, $tags, $downloadFormat, PUBLIC_SITE_NAME);
+$pageTitle       = $metadata['title'];
+$pageDescription = $metadata['description'];
 $canonicalUrl    = SITE_URL . '/material/' . rawurlencode($material['slug']) . '/';
 
 // Черновики/превью видны только владельцу — на всякий случай закрываем от индексации
@@ -128,10 +131,15 @@ if (!empty($material['program_compliance'])) {
     }
 }
 
-// Реальный формат скачивания (для копий вместо хардкода «PDF»)
+// Формат совпадает с форматом скачивания, включая PDF для старых карточек.
 $formatLabels = ['pdf' => 'PDF', 'docx' => 'Word (DOCX)', 'pptx' => 'PowerPoint (PPTX)'];
-$dlFormat = strtolower((string)($material['type_format'] ?? $material['file_format'] ?? 'pdf'));
-$dlFormatLabel = $formatLabels[$dlFormat] ?? strtoupper($dlFormat);
+$dlFormatLabel = $formatLabels[$downloadFormat];
+$generatorGuide = null;
+if ((int)$material['is_generated'] === 1 && ($isAuthor || $isOwnerAnon)) {
+    require_once __DIR__ . '/../includes/catalog-choice-content.php';
+    $generatorGuide = catalogChoiceContent('/material-generator/');
+    $additionalCSS[] = '/assets/css/catalog-choice.css';
+}
 
 // schema.org LearningResource — для AI Overviews/SGE и обычной поисковой выдачи
 $schema = [
@@ -142,6 +150,7 @@ $schema = [
     'url' => $canonicalUrl,
     'inLanguage' => 'ru',
     'learningResourceType' => $material['type_name'] ?? 'Учебный материал',
+    'encodingFormat' => strtoupper($downloadFormat),
     'isAccessibleForFree' => !$isLocked && (int)$material['token_cost'] === 0,
     'audience' => [
         '@type' => 'EducationalAudience',
@@ -158,6 +167,9 @@ $schema = [
         'url' => SITE_URL,
     ],
 ];
+if ($metadata['grade'] !== null) {
+    $schema['educationalLevel'] = $metadata['grade'];
+}
 if (!empty($tags)) {
     $schema['keywords'] = implode(', ', array_column($tags, 'name'));
 }
@@ -209,7 +221,7 @@ include __DIR__ . '/../includes/header-redesign.php';
 
     <?php if (!empty($material['type_name'])): ?>
       <div class="mat-detail-type">
-        <?= htmlspecialchars($material['type_name'], ENT_QUOTES, 'UTF-8') ?><?php if (!empty($material['file_format'])): ?> · <?= strtoupper(htmlspecialchars($material['file_format'], ENT_QUOTES, 'UTF-8')) ?><?php endif; ?>
+        <?= htmlspecialchars($material['type_name'], ENT_QUOTES, 'UTF-8') ?> · <?= strtoupper($downloadFormat) ?>
       </div>
     <?php endif; ?>
 
@@ -234,6 +246,12 @@ include __DIR__ . '/../includes/header-redesign.php';
 
     <?php if (!empty($material['description'])): ?>
       <p class="mat-detail-desc"><?= nl2br(htmlspecialchars($material['description'], ENT_QUOTES, 'UTF-8')) ?></p>
+    <?php endif; ?>
+
+    <?php if ($generatorGuide): ?>
+      <section class="catalog-choice">
+        <?php renderCatalogChoiceContent($generatorGuide, [], 'Что проверить перед занятием'); ?>
+      </section>
     <?php endif; ?>
 
     <?php if ($isLocked): ?>

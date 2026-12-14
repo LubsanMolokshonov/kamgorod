@@ -7,6 +7,8 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
  */
 
 class Course {
+    public const ACCESS_AFTER_PAYMENT_TEXT = 'После оплаты методист свяжется с вами в течение одного рабочего дня и объяснит, как получить доступ к учебным материалам.';
+
     private $db;
 
     public function __construct($pdo) {

@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
     exit;
 }
 
+require_once __DIR__ . '/group-pricing.php';
 require_once __DIR__ . '/../classes/PricingMode.php';
 require_once __DIR__ . '/../classes/SubscriptionService.php';
 
@@ -14,7 +15,7 @@ function documentOfferLabel(float $price, bool $covered, bool $subscriptionOnly)
 {
     if ($covered) return 'входит в вашу подписку';
     if ($subscriptionOnly) return 'по подписке';
-    return number_format($price, 0, ',', ' ') . ' ₽';
+    return groupFormatMoney($price) . ' ₽';
 }
 
 function currentDocumentOffer(PDO $db, float $price): string

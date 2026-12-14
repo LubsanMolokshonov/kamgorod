@@ -12,6 +12,7 @@ require_once __DIR__ . '/../classes/UserTokens.php';
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/material-terms.php';
 require_once __DIR__ . '/../includes/material-tracking.php';
+require_once __DIR__ . '/../includes/catalog-choice-content.php';
 
 trackMaterialVisit($db, '/material-generator/');
 
@@ -46,6 +47,7 @@ $typeEmoji = [
 $pageTitle = 'ИИ-генератор материалов ФОП — техкарта, конспект, тест, презентация | ' . PUBLIC_SITE_NAME;
 $pageDescription = 'Сгенерируйте технологическую карту урока, конспект, рабочий лист, тест, презентацию, классный час или КТП с помощью ИИ. Предпросмотр бесплатный. ' . $materialTerms['download'];
 $canonicalUrl = SITE_URL . '/material-generator/';
+$catalogChoice = catalogChoiceContent('/material-generator/');
 $rdActivePage = 'materialy';
 $additionalCSS = ['/assets/css/materials.css?v=' . filemtime(__DIR__ . '/../assets/css/materials.css')];
 
@@ -89,6 +91,9 @@ include __DIR__ . '/../includes/header-redesign.php';
           </div>
         </a>
       <?php endforeach; ?>
+    </div>
+    <div class="catalog-choice">
+      <?php renderCatalogChoiceContent($catalogChoice); ?>
     </div>
   </div>
 </section>

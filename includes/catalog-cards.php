@@ -7,6 +7,14 @@ require_once __DIR__ . '/../classes/Course.php';
 require_once __DIR__ . '/../classes/CoursePriceAB.php';
 require_once __DIR__ . '/../classes/Olympiad.php';
 require_once __DIR__ . '/installment-helper.php';
+require_once __DIR__ . '/federal-competitions.php';
+
+function catalogCompetitionUrl(array $item): ?string {
+    return ($item['catalog_source'] ?? '') === 'minpros'
+        ? federalCompetitionUrl($item['slug'])
+        : buildProductUrl('konkursy', $item['slug'], $item['id']);
+}
+
 function renderCatalogCards(string $section, array $items): string {
     $abVariant = $section === 'kursy' ? CoursePriceAB::getVariant() : null;
     ob_start();
@@ -57,20 +65,32 @@ function renderCatalogCards(string $section, array $items): string {
 require_once __DIR__ . '/../classes/PricingMode.php';
 require_once __DIR__ . '/../classes/SubscriptionService.php';
 global $db;
-$subscriber = !empty($_SESSION['user_id']) && (new SubscriptionService($db))->coversCertificates((int)$_SESSION['user_id']);
-$subscriptionOnly = PricingMode::isSubscriptionOnly() || $subscriber;
-foreach ($items as $item): ?>
-<a class="rd-card" data-product-id="<?= (int)$item['id'] ?>" href="<?= htmlspecialchars(buildProductUrl('konkursy', $item['slug'], $item['id']), ENT_QUOTES, 'UTF-8') ?>">
+$subscriptionOnly = null;
+foreach ($items as $item):
+    $cardUrl = catalogCompetitionUrl($item);
+    $url = htmlspecialchars($cardUrl ?? '', ENT_QUOTES, 'UTF-8');
+    if (($item['catalog_source'] ?? '') === 'minpros'): ?>
+<a class="rd-card" data-federal-competition="<?= htmlspecialchars($item['slug'], ENT_QUOTES, 'UTF-8') ?>" href="<?= $url ?>">
+<div class="rd-card-pat"></div><div class="rd-card-tags"><span class="rd-tag indigo">Конкурс Минпросвещения</span></div>
+<h4><?= htmlspecialchars($item['title'], ENT_QUOTES, 'UTF-8') ?></h4>
+<div class="rd-card-meta"><?= htmlspecialchars($item['description'], ENT_QUOTES, 'UTF-8') ?></div>
+<div class="rd-card-foot"><span class="rd-card-meta"><?= htmlspecialchars($item['season'] . ' · ' . $item['status'], ENT_QUOTES, 'UTF-8') ?></span><span class="rd-join-btn">Подробнее</span></div></a>
+<?php continue; endif;
+    if ($subscriptionOnly === null) {
+        $subscriber = !empty($_SESSION['user_id']) && (new SubscriptionService($db))->coversCertificates((int)$_SESSION['user_id']);
+        $subscriptionOnly = PricingMode::isSubscriptionOnly() || $subscriber;
+    }
+?>
+<<?= $cardUrl ? 'a' : 'div' ?> class="rd-card" data-product-id="<?= (int)$item['id'] ?>"<?= $cardUrl ? ' href="' . $url . '"' : '' ?>>
 <div class="rd-card-pat"></div><div class="rd-card-tags"><span class="rd-tag indigo"><?= htmlspecialchars(COMPETITION_CATEGORIES[$item['category']] ?? '', ENT_QUOTES, 'UTF-8') ?></span></div>
 <h4><?= htmlspecialchars($item['title'], ENT_QUOTES, 'UTF-8') ?></h4><div class="rd-card-meta"><?= htmlspecialchars(mb_substr(strip_tags($item['description'] ?? ''), 0, 120), ENT_QUOTES, 'UTF-8') ?></div>
-<div class="rd-card-foot"><div class="rd-price-now"><?= $subscriptionOnly ? 'По подписке' : number_format((float)$item['price'], 0, ',', ' ') . ' ₽' ?></div><span class="rd-join-btn">Участвовать</span></div></a>
+<div class="rd-card-foot"><div class="rd-price-now"><?= $subscriptionOnly ? 'По подписке' : formatRub((float)$item['price']) ?></div><span class="rd-join-btn">Участвовать</span></div></<?= $cardUrl ? 'a' : 'div' ?>>
 <?php endforeach; endif; ?>
 <?php if ($section === 'olimpiady'): $olympiads = $items; ?>
 <?php foreach ($olympiads as $olympiad):
                 require_once __DIR__ . '/seo-catalog-archive.php';
                 $audLabel = olympiadVisibleAudience($olympiad);
                 $oUrl     = buildProductUrl('olimpiady', $olympiad['slug'], $olympiad['id']);
-                $oPrice   = (int)($olympiad['diploma_price'] ?? 229);
             ?>
               <<?= $oUrl ? 'a' : 'div' ?> class="rd-card" data-product-id="<?= (int)$olympiad['id'] ?>" <?= $oUrl ? 'href="' . htmlspecialchars($oUrl, ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
                 <div class="rd-card-pat"></div>

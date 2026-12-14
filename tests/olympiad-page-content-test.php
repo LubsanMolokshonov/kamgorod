@@ -9,7 +9,9 @@ if (php_sapi_name() !== 'cli') {
 
 require_once __DIR__ . '/../classes/OlympiadPageContent.php';
 require_once __DIR__ . '/../classes/OlympiadPageContentPlan.php';
+require_once __DIR__ . '/../classes/Review.php';
 require_once __DIR__ . '/../includes/faq-helper.php';
+require_once __DIR__ . '/../includes/faq-pool-helper.php';
 require_once __DIR__ . '/../includes/review-schema-helper.php';
 require_once __DIR__ . '/../includes/listing-schema-helper.php';
 
@@ -45,6 +47,15 @@ opcAssert(OlympiadPageContent::normalizeTitle($olympiad['title']) === 'Тайн�
 opcAssert(OlympiadPageContent::normalizeTitle('Олимпиада: Математика') === 'Математика', 'префикс «Олимпиада:» убирается');
 opcAssert(OlympiadPageContent::normalizeTitle('Олимпиада: Всероссийская олимпиада «Математика»') === 'Математика', 'составные служебные префиксы убираются последовательно');
 opcAssert(count(OlympiadPageContent::faqPool()) === 30, 'FAQ-пул содержит ровно 30 вопросов');
+
+$metadata = OlympiadPageContent::buildMetadata($olympiad, 'ФГОС-практикум');
+$otherGrade = OlympiadPageContent::buildMetadata(array_replace($olympiad, ['grade' => '9']), 'ФГОС-практикум');
+opcAssert(str_contains($metadata['title'], '5–8 классы') && $metadata['title'] !== $otherGrade['title'], 'одинаковые темы разных школьных классов получают разные Title');
+opcAssert(str_contains($metadata['description'], 'для школьников') && str_contains($metadata['description'], 'Русский язык'), 'Description содержит аудиторию и предмет');
+$unverifiedAudience = OlympiadPageContent::buildMetadata(array_replace($olympiad, ['target_audience' => 'pedagogues_school']), 'ФГОС-практикум');
+opcAssert($unverifiedAudience['grade'] === null && !str_contains($unverifiedAudience['title'], 'для школьников') && !str_contains($unverifiedAudience['title'], 'для педагогов'), 'непроверенная аудитория школьных педагогов не переносится в метаданные');
+$catalogFaq = array_column(olympiadsLandingFaqPool(), 'a', 'q');
+opcAssert(str_contains($catalogFaq['Подойдёт ли диплом для аттестации?'], 'требованиям вашей аттестационной комиссии'), 'FAQ каталога объясняет условия учёта диплома');
 
 foreach (['benefits' => OlympiadPageContent::benefitPools(), 'steps' => OlympiadPageContent::stepPools()] as $kind => $pools) {
     opcAssert(count($pools) === 4, "{$kind}: ровно 4 позиции");
@@ -132,7 +143,22 @@ $reviewSchema = buildReviewNodes($reviewRows);
 opcAssert($reviewSchema[0]['author']['jobTitle'] === 'Методист', 'роль автора попадает в JSON-LD jobTitle');
 opcAssert($reviewSchema[0]['reviewBody'] === $reviewRows[0]['review_text'], 'JSON-LD содержит текст отзыва без служебной подписи');
 opcAssert(!isset(applyReviewSchema(['@type' => 'Quiz'], ['avg' => 0, 'count' => 0], [], 'legacy')['aggregateRating']), 'нет hash-based synthetic rating');
-opcAssert(!isset(buildListingProductJsonLd('Каталог', 'Описание', '/img.jpg', null, 0, 'Бренд')['aggregateRating']), 'листинг без сохранённых отзывов не размечает рейтинг');
+$pdo->exec('CREATE TABLE reviews (entity_type TEXT, entity_id INTEGER, status TEXT, content_source TEXT, rating INTEGER)');
+$pdo->exec("INSERT INTO reviews VALUES ('olympiad', 117, 'approved', 'user', 4), ('olympiad', 117, 'approved', 'ai_example', 5), ('olympiad', 117, 'pending', 'user', 5), ('olympiad', 118, 'approved', 'user', 5)");
+$reviewRows[] = ['author_name' => 'Автор', 'rating' => 4, 'review_text' => 'Отзыв участника', 'content_source' => 'user'];
+$quizSchema = applyUserReviewSchema(['@type' => 'Quiz'], new Review($pdo), 'olympiad', 117, $reviewRows);
+opcAssert(count($quizSchema['review']) === 1 && $quizSchema['review'][0]['reviewBody'] === 'Отзыв участника', 'Quiz размечает только отзыв участника');
+opcAssert($quizSchema['aggregateRating']['ratingValue'] === '4.0' && $quizSchema['aggregateRating']['reviewCount'] === 1,
+    'Агрегат исключает примеры, ожидание модерации и оценки другой олимпиады');
+define('SITE_URL', 'https://fgos.example');
+$collection = buildCollectionJsonLd(SITE_URL . '/olimpiady/', 'Каталог', 'Описание', [['title' => 'Олимпиада']], static fn() => '/olimpiady/test/', 15, 20);
+opcAssert($collection['@type'] === 'CollectionPage' && !isset($collection['aggregateRating']), 'каталог не размечается как товар с общим рейтингом');
+opcAssert(
+    $collection['mainEntity']['@type'] === 'ItemList'
+        && $collection['mainEntity']['itemListElement'][0]['url'] === SITE_URL . '/olimpiady/test/'
+        && $collection['mainEntity']['itemListElement'][0]['position'] === 16,
+    'в разметке каталога есть URL карточки и сквозной номер позиции'
+);
 
 $submit = new ReflectionMethod(Review::class, 'submit');
 $parameters = $submit->getParameters();

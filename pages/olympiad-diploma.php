@@ -76,7 +76,7 @@ $placementLabels = [
 $placementLabel = $placementLabels[$result['placement']] ?? $result['placement'] . ' место';
 
 // Diploma price (from olympiad or fallback)
-$diplomaPrice = (int)($result['diploma_price'] ?? OLYMPIAD_DIPLOMA_PRICE);
+$diplomaPrice = (float)($result['diploma_price'] ?? OLYMPIAD_DIPLOMA_PRICE);
 
 // A/B-тест: в варианте B (не-подписчик) диплом оформляется только по подписке.
 require_once __DIR__ . '/../classes/SubscriptionService.php';
@@ -84,7 +84,7 @@ require_once __DIR__ . '/../classes/PricingMode.php';
 require_once __DIR__ . '/../includes/olympiad-terms.php';
 $pmIsSubscriber     = (new SubscriptionService($db))->coversCertificates((int)$userId);
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
-$diplomaCtaLabel = olympiadDiplomaCta($diplomaPrice, $pmIsSubscriber, $pmSubscriptionOnly);
+$diplomaCtaLabel = olympiadDiplomaCta($diplomaPrice, $pmIsSubscriber, $pmSubscriptionOnly, true);
 
 // CSRF token
 $csrfToken = generateCSRFToken();
@@ -94,7 +94,7 @@ $csrfToken = generateCSRFToken();
 // ---------------------------------------------------------------------------
 
 $pageTitle       = 'Оформить диплом олимпиады: ' . htmlspecialchars($result['olympiad_title']) . ' | ' . PUBLIC_SITE_NAME;
-$pageDescription = 'Оформите диплом олимпиады';
+$pageDescription = 'Заявка на диплом олимпиады';
 $additionalCSS   = ['/assets/css/form.css?v=' . filemtime(__DIR__ . '/../assets/css/form.css')];
 $additionalJS    = ['/assets/js/form-validation.js?v=' . filemtime(__DIR__ . '/../assets/js/form-validation.js')];
 $noindex = true;
@@ -105,7 +105,7 @@ include __DIR__ . '/../includes/header.php';
 
 <div class="diploma-form-wrapper">
     <div class="diploma-form-container">
-        <h1 class="diploma-form-title">Оформите <span class="highlight-blue">диплом</span> олимпиады</h1>
+        <h1 class="diploma-form-title">Заявка на <span class="highlight-blue">диплом</span> олимпиады</h1>
 
         <div class="diploma-form-content">
             <!-- ============================================================ -->

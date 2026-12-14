@@ -33,6 +33,7 @@ $selectedSpec     = $_GET['as'] ?? '';
 $status           = $_GET["status"] ?? "";
 
 require_once __DIR__ . '/../includes/catalog-seo.php';
+require_once __DIR__ . '/../includes/catalog-choice-content.php';
 $catalogOptions = ['ac' => $selectedCategory, 'at' => $selectedType, 'as' => $selectedSpec, 'status' => $status];
 $catalogRequest = catalogRequest($db, 'vebinary', $catalogOptions);
 $archiveCatalogCopy = $catalogRequest['page'] === 1 ? (seoCatalogArchive()['a05'][$catalogRequest['base']] ?? []) : [];
@@ -223,14 +224,16 @@ $canonicalUrl = $catalogPolicy['canonical'];
 $robotsContent = $catalogRequest['q'] !== '' ? 'noindex,follow' : $catalogPolicy['robots'];
 if ($catalogRequest['page'] > 1) $pageTitle .= ' — страница ' . $catalogRequest['page'];
 
-$jsonLdArray[] = [
-    '@context' => 'https://schema.org', '@type' => 'CollectionPage', 'name' => $pageTitle,
-    'url' => $canonicalUrl, 'description' => $pageDescription,
-    'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => array_map(static fn($item, $index) => [
-        '@type' => 'ListItem', 'position' => ($catalogRequest['page'] - 1) * CatalogListing::PAGE_SIZE + $index + 1,
-        'url' => SITE_URL . '/vebinar/' . $item['slug'] . '/', 'name' => $item['title'],
-    ], $webinars, array_keys($webinars))],
-];
+$catalogChoice = !$hasAnyFilter && $catalogRequest['page'] === 1 && $catalogRequest['q'] === ''
+    ? catalogChoiceContent('/vebinary/')
+    : null;
+if ($catalogChoice) {
+    $h1Subtext = catalogChoiceEscape($catalogChoice['intro']);
+}
+require_once __DIR__ . '/../includes/listing-schema-helper.php';
+$jsonLdArray[] = buildCollectionJsonLd($canonicalUrl, $pageTitle, $pageDescription, $webinars,
+    static fn(array $item) => '/vebinar/' . rawurlencode($item['slug']) . '/',
+    ($catalogRequest['page'] - 1) * CatalogListing::PAGE_SIZE, $totalWebinars);
 
 // Не формируем ссылки на несовместимые сочетания уровня и специализации.
 $audienceSpecializations = array_values(array_filter($audienceSpecializations, static function($item) use($db,$catalogOptions) {
@@ -257,7 +260,7 @@ include __DIR__ . "/../includes/header-redesign.php";
       </div>
       <h1 class="rd-hero-title rd-hero-title-sm reveal"><?php echo !empty($seoPage['seo_h1']) ? htmlspecialchars(seoHeading(''), ENT_QUOTES, 'UTF-8') : $h1Html; ?></h1>
       <?= renderSeoEditorial($seoPage ?? []) ?>
-      <p class="rd-hero-sub reveal"><?php if ($archiveCatalogCopy): ?>
+      <p class="rd-hero-sub reveal"><?php if ($archiveCatalogCopy && !$catalogChoice): ?>
           <?= htmlspecialchars($archiveCatalogCopy['hero'], ENT_QUOTES, 'UTF-8') ?>
         <?php else: ?><?php echo $h1Subtext; ?><?php endif; ?></p>
       <div class="rd-hero-bullets reveal-stagger">
@@ -460,6 +463,14 @@ include __DIR__ . "/../includes/header-redesign.php";
   </div>
 </section>
 <?php renderArchiveCatalogLinks($archiveCatalogCopy); ?>
+
+<?php if ($catalogChoice): ?>
+<section class="rd-section">
+  <div class="rd-wrap"><div class="catalog-choice">
+    <?php renderCatalogChoiceContent($catalogChoice); ?>
+  </div></div>
+</section>
+<?php endif; ?>
 
 <!-- 4 шага -->
 <section class="rd-path rd-section">

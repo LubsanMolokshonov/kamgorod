@@ -30,6 +30,11 @@ if (!empty($archiveCatalogCopy)) {
 }
 if (!empty($seoPage['meta_title'])) $pageTitle = $seoPage['meta_title'];
 if (!empty($seoPage['meta_description'])) $pageDescription = $seoPage['meta_description'];
+if (!empty($catalogChoice)) {
+    $pageTitle = $catalogChoice['title'] ?? $pageTitle;
+    $pageDescription = $catalogChoice['description'] ?? $pageDescription;
+    $additionalCSS[] = '/assets/css/catalog-choice.css';
+}
 require_once __DIR__ . '/public-brand.php';
 $pageTitle = portalTitle($pageTitle ?? PUBLIC_SITE_NAME);
 $pageEditorial ??= seoEditorial($seoPage);
@@ -42,7 +47,7 @@ if (!empty($archiveCatalogCopy) && ($jsonLd['@type'] ?? '') === 'CollectionPage'
 if (!empty($jsonLdArray)) {
     foreach ($jsonLdArray as &$seoSchema) {
         if (($seoSchema['@type'] ?? '') === 'BlogPosting' && !empty($seoPage['seo_h1'])) $seoSchema['headline'] = $seoPage['seo_h1'];
-        if (($seoSchema['@type'] ?? '') === 'CollectionPage' && (($seoLandingPath ?? '') === '/blog/' || str_starts_with($seoLandingPath ?? '', '/konkursy/'))) {
+        if (($seoSchema['@type'] ?? '') === 'CollectionPage' && (!empty($catalogChoice) || ($seoLandingPath ?? '') === '/blog/' || str_starts_with($seoLandingPath ?? '', '/konkursy/'))) {
             $seoSchema['name'] = $pageTitle;
             $seoSchema['description'] = $pageDescription;
         }
@@ -132,7 +137,7 @@ if ($useSharedBreadcrumbs) {
     <!-- Preload критичных шрифтов (Inter 400 — текст, Onest 700 — заголовки).
          crossorigin обязателен даже для same-origin, иначе браузер скачает дважды. -->
     <link rel="preload" href="/assets/fonts/inter/inter-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/assets/fonts/onest/onest-700-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/onest/onest-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -262,9 +267,10 @@ $isLoggedIn = isset($_SESSION['user_email']);
       <div class="rd-nav-item rd-has-dd">
         <a class="rd-nav-link<?php echo $rdActivePage === 'zhurnal' ? ' active' : ''; ?>" href="/zhurnal/">Журнал</a>
         <div class="rd-nav-dd">
-          <a class="rd-sd-item" href="/zhurnal/"><div class="ico">📰</div><div><div class="t">Журнал публикаций</div><div class="s">О журнале и условиях публикации</div></div></a>
-          <a class="rd-sd-item" href="/publikacii/"><div class="ico">📚</div><div><div class="t">Опубликованные материалы</div><div class="s">Каталог работ других авторов</div></div></a>
-          <a class="rd-sd-item" href="/opublikovat/"><div class="ico">📝</div><div><div class="t">Опубликовать материал</div><div class="s">Свидетельство о публикации</div></div></a>
+          <a class="rd-sd-item" href="/publikaciya-dlya-pedagogov/"><div class="ico">📰</div><div><div class="t">Условия публикации в журнале</div></div></a>
+          <a class="rd-sd-item" href="/publikacii/"><div class="ico">📚</div><div><div class="t">Работы педагогов</div></div></a>
+          <a class="rd-sd-item" href="/blog/"><div class="ico">🗂️</div><div><div class="t">Редакционный блог</div></div></a>
+          <a class="rd-sd-item" href="/opublikovat/"><div class="ico">📝</div><div><div class="t">Опубликовать материал</div></div></a>
         </div>
       </div>
       <div class="rd-nav-item rd-has-dd">
@@ -273,6 +279,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
           <a class="rd-sd-item" href="/material-generator/"><div class="ico">⚡</div><div><div class="t">ИИ-генератор материалов</div><div class="s">Бесплатный предпросмотр перед скачиванием</div></div></a>
           <a class="rd-sd-item" href="/material-adapter/"><div class="ico">🔄</div><div><div class="t">Адаптировать материал</div><div class="s">Подогнать под ОВЗ / другой класс</div></div></a>
           <a class="rd-sd-item" href="/materialy/katalog/"><div class="ico">🗂️</div><div><div class="t">Каталог материалов</div><div class="s">Готовые техкарты, конспекты, тесты, презентации</div></div></a>
+          <a class="rd-sd-item" href="/materialy/fop-do/"><div class="ico" aria-hidden="true">📅</div><div><div class="t">ФОП ДО для воспитателя</div><div class="s">Календарь, режим дня, чтение и программа</div></div></a>
         </div>
       </div>
       <a class="rd-nav-link<?= $rdActivePage === 'novosti' ? ' active' : '' ?>" href="/novosti/">Новости</a>
@@ -281,18 +288,25 @@ $isLoggedIn = isset($_SESSION['user_email']);
     </nav>
 
     <div class="rd-nav-right">
-      <div class="rd-search-wrap">
-        <label class="rd-search-pill" id="rdSearchPill">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="rdSearchInput" placeholder="Найти курс, конкурс, олимпиаду..." autocomplete="off" aria-label="Поиск">
-          <kbd>⌘K</kbd>
+      <button type="button" class="rd-search-trigger" id="rdSearchToggle" aria-label="Поиск по сайту" aria-controls="rdGlobalSearch" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <div class="rd-search-wrap" id="rdGlobalSearch" role="search" aria-label="Поиск по сайту">
+        <label class="rd-search-pill" for="rdSearchInput">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="rdSearchInput" placeholder="Найти курс, конкурс, олимпиаду" autocomplete="off" maxlength="200" enterkeyhint="go"
+                 role="combobox" aria-label="Поиск по сайту" aria-autocomplete="list" aria-expanded="false" aria-controls="rdSearchOptions">
         </label>
-        <div class="rd-search-dd" id="rdSearchDd">
-          <div class="rd-search-dd-section">Быстрые переходы</div>
-          <a class="rd-sd-item" href="/konkursy/"><div class="ico">🏆</div><div><div class="t">Конкурсы для педагогов</div><div class="s">Электронные дипломы · <?= PricingMode::isSubscriptionOnly() ? 'по подписке' : 'условия в карточке' ?></div></div></a>
-          <a class="rd-sd-item" href="/olimpiady/"><div class="ico">🎓</div><div><div class="t">Всероссийские олимпиады</div><div class="s">Бесплатный тест · диплом за 1–3 место</div></div></a>
-          <a class="rd-sd-item" href="/kursy/"><div class="ico">📚</div><div><div class="t">Курсы повышения квалификации</div><div class="s">Удостоверение КПК или диплом ПП</div></div></a>
-          <a class="rd-sd-item" href="/opublikovat/"><div class="ico">📝</div><div><div class="t">Опубликовать статью</div><div class="s">Свидетельство о публикации</div></div></a>
+        <div class="rd-search-dd" id="rdSearchDd" hidden>
+          <div id="rdSearchHeading" class="rd-search-dd-section">Быстрые переходы</div>
+          <div id="rdSearchStatus" class="rd-search-status" role="status" aria-atomic="true"></div>
+          <div id="rdSearchOptions" role="listbox" aria-labelledby="rdSearchHeading">
+            <a class="rd-sd-item" id="rdSearchQuick0" role="option" aria-selected="false" tabindex="-1" href="/konkursy/?organizer=portal"><span class="ico" aria-hidden="true">🏆</span><span><span class="t">Конкурсы «ФГОС-практикума»</span><span class="s">Цена и условия в карточке</span></span></a>
+            <a class="rd-sd-item" id="rdSearchQuick1" role="option" aria-selected="false" tabindex="-1" href="/olimpiady/"><span class="ico" aria-hidden="true">🎓</span><span><span class="t">Всероссийские олимпиады</span><span class="s">Бесплатный тест · диплом по желанию</span></span></a>
+            <a class="rd-sd-item" id="rdSearchQuick2" role="option" aria-selected="false" tabindex="-1" href="/kursy/"><span class="ico" aria-hidden="true">📚</span><span><span class="t">Повышение квалификации и переподготовка</span><span class="s">Удостоверение КПК или диплом ПП</span></span></a>
+            <a class="rd-sd-item" id="rdSearchQuick3" role="option" aria-selected="false" tabindex="-1" href="/opublikovat/"><span class="ico" aria-hidden="true">📝</span><span><span class="t">Опубликовать материал</span><span class="s">Бесплатное размещение · свидетельство отдельно</span></span></a>
+          </div>
+          <button type="button" id="rdSearchRetry" class="rd-search-retry" hidden>Повторить поиск</button>
         </div>
       </div>
 
@@ -312,22 +326,22 @@ $isLoggedIn = isset($_SESSION['user_email']);
         <a href="/vhod/" class="rd-login-btn">Войти</a>
       <?php endif; ?>
 
-      <button type="button" class="rd-menu-btn" id="rdMenuBtn" aria-label="Меню">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <button type="button" class="rd-menu-btn" id="rdMenuBtn" aria-label="Меню сайта" aria-haspopup="dialog" aria-controls="rdMobileMenu" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
     </div>
   </div>
 </div>
 
 <!-- Мобильное меню -->
-<div class="rd-mobile-menu" id="rdMobileMenu">
+<dialog class="rd-mobile-menu" id="rdMobileMenu" aria-label="Меню сайта">
   <div class="rd-mobile-menu-panel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <a class="rd-logo" href="/" aria-label="<?php echo htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
         <img src="/assets/images/logo.svg" alt="<?= PUBLIC_SITE_NAME ?>">
       </a>
-      <button type="button" class="rd-menu-btn" id="rdMenuClose" aria-label="Закрыть">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      <button type="button" class="rd-menu-btn" id="rdMenuClose" aria-label="Закрыть меню" autofocus>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
     <a class="rd-mm-link" href="/konkursy/">Конкурсы</a>
@@ -337,9 +351,12 @@ $isLoggedIn = isset($_SESSION['user_email']);
     <a class="rd-mm-link rd-mm-sub" href="/kursy/povyshenie-kvalifikatsii/">— Повышение квалификации</a>
     <a class="rd-mm-link rd-mm-sub" href="/kursy/perepodgotovka/">— Переподготовка</a>
     <a class="rd-mm-link" href="/zhurnal/">Журнал</a>
-    <a class="rd-mm-link rd-mm-sub" href="/publikacii/">— Опубликованные материалы</a>
+    <a class="rd-mm-link rd-mm-sub" href="/publikaciya-dlya-pedagogov/">— Условия публикации</a>
+    <a class="rd-mm-link rd-mm-sub" href="/publikacii/">— Работы педагогов</a>
+    <a class="rd-mm-link rd-mm-sub" href="/blog/">— Редакционный блог</a>
     <a class="rd-mm-link rd-mm-sub" href="/opublikovat/">— Опубликовать материал</a>
     <a class="rd-mm-link" href="/materialy/">Материалы ФОП</a>
+    <a class="rd-mm-link rd-mm-sub" href="/materialy/fop-do/">— ФОП ДО для воспитателя</a>
     <a class="rd-mm-link rd-mm-sub" href="/material-generator/">— ИИ-генератор</a>
     <a class="rd-mm-link rd-mm-sub" href="/material-adapter/">— Адаптировать материал</a>
     <a class="rd-mm-link rd-mm-sub" href="/materialy/katalog/">— Каталог материалов</a>
@@ -355,7 +372,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
       <a href="/vhod/" class="rd-btn rd-btn-primary" style="width:100%;margin-top:16px;justify-content:center;display:flex;">Войти</a>
     <?php endif; ?>
   </div>
-</div>
+</dialog>
 
 <main>
 <?php if ($pageBreadcrumbs): ?><div class="rd-wrap seo-page-breadcrumbs"><?= renderBreadcrumbs($pageBreadcrumbs) ?></div><?php endif; ?>

@@ -118,144 +118,228 @@
   var menuBtn = document.getElementById('rdMenuBtn');
   var menuClose = document.getElementById('rdMenuClose');
   var mobileMenu = document.getElementById('rdMobileMenu');
-  if (menuBtn && mobileMenu) {
-    menuBtn.addEventListener('click', function () { mobileMenu.classList.add('open'); });
-  }
-  if (menuClose && mobileMenu) {
-    menuClose.addEventListener('click', function () { mobileMenu.classList.remove('open'); });
-  }
-  if (mobileMenu) {
+  if (menuBtn && menuClose && mobileMenu) {
+    var menuBreakpoint = window.matchMedia('(max-width: 1390px)');
+    menuBtn.addEventListener('click', function () {
+      mobileMenu.showModal();
+      menuBtn.setAttribute('aria-expanded', 'true');
+    });
+    menuClose.addEventListener('click', function () { mobileMenu.close(); });
     mobileMenu.addEventListener('click', function (e) {
-      if (e.target === mobileMenu) mobileMenu.classList.remove('open');
+      if (e.target === mobileMenu) mobileMenu.close();
+    });
+    mobileMenu.addEventListener('close', function () {
+      menuBtn.setAttribute('aria-expanded', 'false');
+      if (menuBreakpoint.matches) {
+        menuBtn.focus();
+      } else {
+        document.querySelector('.rd-nav-links > a').focus();
+      }
+    });
+    menuBreakpoint.addEventListener('change', function (e) {
+      if (!e.matches && mobileMenu.open) mobileMenu.close();
     });
   }
 
-  /* ---- Search dropdown (AJAX по конкурсам/олимпиадам/курсам) ---- */
-  var searchPill = document.getElementById('rdSearchPill');
+  /* ---- Поиск по конкурсам, олимпиадам и курсам ---- */
+  var searchWrap = document.getElementById('rdGlobalSearch');
+  var searchToggle = document.getElementById('rdSearchToggle');
   var searchDd = document.getElementById('rdSearchDd');
   var searchInput = document.getElementById('rdSearchInput');
-  if (searchPill && searchDd && searchInput) {
-    var SEARCH_ENDPOINT = '/ajax/search-competitions.php';
-    var SEARCH_MIN = 2;
-    var SEARCH_DEBOUNCE = 300;
+  var searchHeading = document.getElementById('rdSearchHeading');
+  var searchStatus = document.getElementById('rdSearchStatus');
+  var searchOptions = document.getElementById('rdSearchOptions');
+  var searchRetry = document.getElementById('rdSearchRetry');
+  if (searchWrap && searchToggle && searchDd && searchInput && searchHeading && searchStatus && searchOptions && searchRetry) {
+    var searchBreakpoint = window.matchMedia('(max-width: 980px)');
     var searchTimer = null;
     var searchAbort = null;
-    var quickLinksHtml = searchDd.innerHTML;
-    var lastQuery = '';
+    var quickLinks = Array.from(searchOptions.children);
     var activeIndex = -1;
 
-    function escSearchHtml(s) {
-      if (s == null) return '';
-      return String(s)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function trackMobileSearch(goal) {
+      if (searchBreakpoint.matches && !searchDd.hidden && typeof window.ym === 'function') {
+        window.ym(106465857, 'reachGoal', goal);
+      }
     }
 
-    function iconForType(type) {
-      if (type === 'olympiad') return '🎓';
-      if (type === 'course') return '📚';
-      return '🏆';
-    }
-
-    function renderState(html) {
-      searchDd.innerHTML = html;
-    }
-
-    function renderQuickLinks() {
-      activeIndex = -1;
-      renderState(quickLinksHtml);
-    }
-
-    function renderLoading() {
-      renderState('<div class="rd-search-dd-section">Поиск…</div>');
-    }
-
-    function renderEmpty(q) {
-      renderState(
-        '<div class="rd-search-dd-section">Ничего не найдено</div>' +
-        '<div class="rd-sd-item" style="cursor:default;opacity:.7;"><div class="ico">🔎</div>' +
-        '<div><div class="t">По запросу «' + escSearchHtml(q) + '» ничего не нашли</div>' +
-        '<div class="s">Попробуйте изменить запрос</div></div></div>'
-      );
-    }
-
-    function renderResults(items) {
-      activeIndex = -1;
-      var html = '<div class="rd-search-dd-section">Результаты поиска</div>';
-      items.forEach(function (item) {
-        // item.highlight приходит уже с <mark>...</mark>
-        var subtitle = [item.categoryLabel, item.price].filter(Boolean).join(' · ');
-        html +=
-          '<a class="rd-sd-item" href="' + escSearchHtml(item.url) + '">' +
-          '<div class="ico">' + iconForType(item.type) + '</div>' +
-          '<div><div class="t">' + (item.highlight || escSearchHtml(item.title)) + '</div>' +
-          '<div class="s">' + escSearchHtml(subtitle) + '</div></div></a>';
+    function setActive(index) {
+      activeIndex = index;
+      Array.from(searchOptions.children).forEach(function (option, i) {
+        option.setAttribute('aria-selected', String(i === index));
       });
-      renderState(html);
+      var option = searchOptions.children[index];
+      if (option) {
+        searchInput.setAttribute('aria-activedescendant', option.id);
+        option.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } else {
+        searchInput.removeAttribute('aria-activedescendant');
+      }
     }
 
-    function doSearch(q) {
-      if (searchAbort) { try { searchAbort.abort(); } catch (_) {} }
-      searchAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      var url = SEARCH_ENDPOINT + '?q=' + encodeURIComponent(q) + '&limit=8';
-      fetch(url, searchAbort ? { signal: searchAbort.signal } : undefined)
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          if (q !== lastQuery) return;
-          if (!data || !data.success) { renderEmpty(q); return; }
-          var items = data.results || [];
-          if (!items.length) { renderEmpty(q); return; }
-          renderResults(items);
+    function openSearchSuggestions() {
+      searchDd.hidden = false;
+      searchInput.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeSearch(restoreFocus) {
+      searchDd.hidden = true;
+      searchInput.setAttribute('aria-expanded', 'false');
+      searchToggle.setAttribute('aria-expanded', 'false');
+      searchWrap.classList.remove('is-mobile-open');
+      setActive(-1);
+      if (restoreFocus) searchToggle.focus();
+    }
+
+    function renderSearch(heading, options, status, retry) {
+      setActive(-1);
+      searchHeading.hidden = !heading;
+      searchHeading.textContent = heading;
+      searchOptions.replaceChildren(...options);
+      searchStatus.classList.toggle('rd-search-announcement', Boolean(heading && status));
+      searchStatus.textContent = status;
+      searchRetry.hidden = !retry;
+    }
+
+    function makeSearchOption(item, index) {
+      if (typeof item.url !== 'string' || !item.url.startsWith('/')) return null;
+      var destination = new URL(item.url, location.origin);
+      if (destination.origin !== location.origin) return null;
+      var option = document.createElement('a');
+      option.className = 'rd-sd-item';
+      option.href = destination.href;
+      option.id = 'rdSearchResult' + index;
+      option.tabIndex = -1;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      option.dataset.searchResult = 'true';
+      var icon = document.createElement('span');
+      icon.className = 'ico';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = ({ olympiad: '🎓', course: '📚' })[item.type] || '🏆';
+      var info = document.createElement('span');
+      var title = document.createElement('span');
+      title.className = 't';
+      if (item.highlight) {
+        // SearchService экранирует текст и добавляет только теги <mark>.
+        title.innerHTML = item.highlight;
+      } else {
+        title.textContent = item.title;
+      }
+      var subtitle = document.createElement('span');
+      subtitle.className = 's';
+      subtitle.textContent = [item.categoryLabel, item.price].filter(Boolean).join(' · ');
+      info.append(title, subtitle);
+      option.append(icon, info);
+      return option;
+    }
+
+    function doSearch(query) {
+      searchTimer = null;
+      var request = new AbortController();
+      searchAbort = request;
+      fetch('/ajax/search-competitions.php?q=' + encodeURIComponent(query) + '&limit=8', { signal: request.signal })
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
         })
-        .catch(function (err) {
-          if (err && err.name === 'AbortError') return;
-          renderEmpty(q);
+        .then(function (data) {
+          if (request.signal.aborted) return;
+          if (!data || !data.success || !Array.isArray(data.results)) throw new Error('Некорректный ответ поиска');
+          var options = data.results.map(makeSearchOption).filter(Boolean);
+          if (options.length) {
+            renderSearch('Результаты поиска', options, 'Найдено: ' + options.length, false);
+          } else {
+            renderSearch('', [], 'По запросу «' + query + '» ничего не найдено. Попробуйте изменить запрос.', false);
+            trackMobileSearch('mobile_search_empty');
+          }
+        })
+        .catch(function () {
+          if (request.signal.aborted) return;
+          renderSearch('', [], 'Поиск временно недоступен. Попробуйте ещё раз.', true);
+          trackMobileSearch('mobile_search_error');
         });
     }
 
-    searchInput.addEventListener('focus', function () {
-      searchDd.classList.add('open');
-      searchPill.classList.add('focus');
-    });
-    searchInput.addEventListener('blur', function () {
-      setTimeout(function () {
-        searchDd.classList.remove('open');
-        searchPill.classList.remove('focus');
-      }, 200);
-    });
-    searchInput.addEventListener('input', function () {
-      var q = searchInput.value.trim();
-      lastQuery = q;
-      if (searchTimer) clearTimeout(searchTimer);
-      if (q.length < SEARCH_MIN) {
-        renderQuickLinks();
+    function scheduleSearch(delay) {
+      var query = searchInput.value.trim();
+      clearTimeout(searchTimer);
+      if (searchAbort) searchAbort.abort();
+      if (query.length < 2) {
+        renderSearch('Быстрые переходы', quickLinks, '', false);
         return;
       }
-      renderLoading();
-      searchTimer = setTimeout(function () { doSearch(q); }, SEARCH_DEBOUNCE);
+      renderSearch('', [], 'Поиск…', false);
+      searchTimer = setTimeout(function () { doSearch(query); }, delay);
+    }
+
+    searchToggle.addEventListener('click', function () {
+      if (searchWrap.classList.contains('is-mobile-open')) {
+        closeSearch(true);
+        return;
+      }
+      searchWrap.classList.add('is-mobile-open');
+      searchToggle.setAttribute('aria-expanded', 'true');
+      searchInput.focus();
+      trackMobileSearch('mobile_search_open');
     });
+    searchBreakpoint.addEventListener('change', function () { closeSearch(false); });
+    searchInput.addEventListener('focus', openSearchSuggestions);
+    searchInput.addEventListener('click', openSearchSuggestions);
+    searchInput.addEventListener('input', function (e) {
+      if (e.isComposing) return;
+      openSearchSuggestions();
+      scheduleSearch(300);
+    });
+    searchRetry.addEventListener('click', function () {
+      searchInput.focus();
+      scheduleSearch(0);
+    });
+    searchDd.addEventListener('mousedown', function (e) {
+      if (e.button === 0 && (e.target.closest('[role="option"]') || e.target === searchRetry)) e.preventDefault();
+    });
+    searchOptions.addEventListener('click', function (e) {
+      if (e.target.closest('[data-search-result]')) trackMobileSearch('mobile_search_result_click');
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (!searchDd.hidden && !searchWrap.contains(e.target) && !searchToggle.contains(e.target)) {
+        closeSearch(false);
+      }
+    });
+    function closeOnSearchFocusOut() {
+      setTimeout(function () {
+        var focused = document.activeElement;
+        if (!searchWrap.contains(focused) && focused !== searchToggle) closeSearch(false);
+      }, 0);
+    }
+    function dismissSearchOnEscape(e) {
+      if (e.key === 'Escape' && !searchDd.hidden) {
+        e.preventDefault();
+        if (!searchBreakpoint.matches) searchInput.focus();
+        closeSearch(searchBreakpoint.matches);
+      }
+    }
+    searchWrap.addEventListener('focusout', closeOnSearchFocusOut);
+    searchToggle.addEventListener('focusout', closeOnSearchFocusOut);
+    searchWrap.addEventListener('keydown', dismissSearchOnEscape);
+    searchToggle.addEventListener('keydown', dismissSearchOnEscape);
     searchInput.addEventListener('keydown', function (e) {
-      var items = searchDd.querySelectorAll('a.rd-sd-item');
-      if (e.key === 'ArrowDown' && items.length) {
+      if (e.isComposing) return;
+      var options = searchOptions.children;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        openSearchSuggestions();
+        if (!options.length) return;
         e.preventDefault();
-        activeIndex = (activeIndex + 1) % items.length;
-        items.forEach(function (el, i) { el.classList.toggle('active', i === activeIndex); });
-      } else if (e.key === 'ArrowUp' && items.length) {
+        var index = activeIndex + (e.key === 'ArrowDown' ? 1 : -1);
+        if (index >= options.length) index = 0;
+        if (index < 0) index = options.length - 1;
+        setActive(index);
+      } else if (e.key === 'Enter' && !searchDd.hidden && options.length) {
         e.preventDefault();
-        activeIndex = (activeIndex - 1 + items.length) % items.length;
-        items.forEach(function (el, i) { el.classList.toggle('active', i === activeIndex); });
-      } else if (e.key === 'Enter') {
-        if (activeIndex >= 0 && items[activeIndex]) {
-          e.preventDefault();
-          window.location.href = items[activeIndex].getAttribute('href');
-        } else if (items.length) {
-          e.preventDefault();
-          window.location.href = items[0].getAttribute('href');
-        }
-      } else if (e.key === 'Escape') {
-        searchInput.blur();
+        options[Math.max(0, activeIndex)].click();
+      } else if (e.key === 'Enter' && !searchDd.hidden && !searchRetry.hidden) {
+        e.preventDefault();
+        searchRetry.click();
       }
     });
   }
@@ -276,7 +360,8 @@
   }
   if (filterToggle && filtersPanel) {
     filterToggle.addEventListener('click', function () {
-      filtersPanel.classList.toggle('open');
+      var isOpen = filtersPanel.classList.toggle('open');
+      filterToggle.setAttribute('aria-expanded', String(isOpen));
     });
   }
 

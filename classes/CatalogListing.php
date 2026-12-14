@@ -13,10 +13,33 @@ class CatalogListing {
     private array $params = [];
     private string $order;
     private string $columns;
+    private array $federalCompetitions = [];
+    private bool $listStoredRows = true;
+    private int $federalInsertAt = 0;
+    private ?int $storedCount = null;
     public const PAGE_SIZE = 50;
 
     public static function usesCompetitionFacts(): bool {
         return defined('COMPETITION_CATALOG_FACTS_ENABLED') && COMPETITION_CATALOG_FACTS_ENABLED;
+    }
+
+    /** Публичная витрина: справочные карточки не принадлежат товарному каталогу. */
+    public static function competitionCatalog(PDO $pdo, array $options = [], string $search = ''): self {
+        $listing = new self($pdo, 'konkursy', $options, $search);
+        $organizer = $options['organizer'] ?? '';
+        $listing->listStoredRows = $organizer !== 'minpros' && ($options['category'] ?? '') !== 'professional_mastery';
+        if ($organizer !== 'portal') {
+            require_once __DIR__ . '/../includes/federal-competitions.php';
+            foreach (federalCompetitions() as $row) {
+                if (federalCompetitionMatches($row, $options, $search)) {
+                    $listing->federalCompetitions[] = $row + ['catalog_source' => 'minpros'];
+                }
+            }
+        }
+        // В общей витрине сохраняем порядок собственных конкурсов и показываем
+        // федеральные на первой странице. В поиске совпадения видны сразу.
+        $listing->federalInsertAt = trim($search) === '' ? 12 : 0;
+        return $listing;
     }
 
     public function __construct(PDO $pdo, string $section, array $options = [], string $search = '') {
@@ -69,8 +92,16 @@ class CatalogListing {
             if ($selectionKey === 'ovz_dou' || ($selectionKey === 'dou' && $key === 'at')) continue;
             if (!empty($options[$key])) {
                 if ($section === 'konkursy' && self::usesCompetitionFacts()) continue;
+                $slug = $options[$key];
+                if ($section === 'kursy' && $key === 'as' && ($options['program_type'] ?? '') === 'pp'
+                    && empty($options['ac']) && empty($options['at'])
+                    && $slug === 'matematika') {
+                    // Общая посадочная ПП ведёт к квалификации учителя математики в ООО и СОО.
+                    // Тег matematika в справочнике относится к предмету начальной школы.
+                    $slug = 'matematika-algebra-geometriya';
+                }
                 $wheres[] = "EXISTS (SELECT 1 FROM {$entity}_{$junction} j JOIN $lookup a ON a.id = j.$foreign WHERE j.{$entity}_id = p.id AND a.slug = ? AND a.is_active = 1)";
-                $this->params[] = $options[$key];
+                $this->params[] = $slug;
             }
         }
         // До полной классификации сохраняем исторические наборы, исключая
@@ -118,19 +149,52 @@ class CatalogListing {
     }
 
     public function count(): int {
-        return (int)$this->db->queryOne("SELECT COUNT(*) AS total FROM {$this->from} WHERE {$this->where}", $this->params)['total'];
+        $storedCount = $this->section === 'konkursy' ? $this->portalCompetitionCount() : $this->countStoredRows();
+        return $storedCount + count($this->federalCompetitions);
+    }
+    public function hasResults(): bool {
+        return $this->federalCompetitions || ($this->listStoredRows && (bool)$this->db->queryOne(
+            "SELECT 1 FROM {$this->from} WHERE {$this->where} LIMIT 1", $this->params
+        ));
     }
     public function page(int $page): array {
         if ($page < 1) throw new InvalidArgumentException('Некорректная страница');
-        return $this->db->query("SELECT {$this->columns} FROM {$this->from} WHERE {$this->where} ORDER BY {$this->order} LIMIT ? OFFSET ?",
-            [...$this->params, self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE]);
+        return $this->slice(self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE);
     }
     public function slice(int $limit, int $offset): array {
         if ($limit < 1 || $limit > self::PAGE_SIZE || $offset < 0) throw new InvalidArgumentException('Некорректная граница списка');
+        if (!$this->federalCompetitions) return $this->sliceStoredRows($limit, $offset);
+        if (!$this->listStoredRows) return array_slice($this->federalCompetitions, $offset, $limit);
+
+        $start = $this->federalPosition();
+        $length = count($this->federalCompetitions);
+        $federalOffset = min($length, max(0, $offset - $start));
+        $federalOnPage = max(0, min($offset + $limit, $start + $length) - max($offset, $start));
+        $rows = $this->sliceStoredRows($limit - $federalOnPage, $offset - $federalOffset);
+        array_splice($rows, max(0, $start - $offset), 0, array_slice($this->federalCompetitions, $federalOffset, $federalOnPage));
+        return $rows;
+    }
+    private function sliceStoredRows(int $limit, int $offset): array {
+        if (!$this->listStoredRows || $limit === 0) return [];
         return $this->db->query("SELECT {$this->columns} FROM {$this->from} WHERE {$this->where} ORDER BY {$this->order} LIMIT ? OFFSET ?", [...$this->params, $limit, $offset]);
     }
+    private function countStoredRows(): int {
+        return $this->listStoredRows
+            ? (int)$this->db->queryOne("SELECT COUNT(*) AS total FROM {$this->from} WHERE {$this->where}", $this->params)['total']
+            : 0;
+    }
+    private function federalPosition(): int {
+        return $this->federalInsertAt === 0 ? 0 : min($this->federalInsertAt, $this->portalCompetitionCount());
+    }
+    public function portalCompetitionCount(): int {
+        if ($this->section !== 'konkursy') throw new LogicException('Только конкурсы');
+        return $this->storedCount ??= $this->countStoredRows();
+    }
     public function all(): array {
-        return $this->db->query("SELECT p.* FROM {$this->from} WHERE {$this->where} ORDER BY {$this->order}", $this->params);
+        if (!$this->listStoredRows) return $this->federalCompetitions;
+        $rows = $this->db->query("SELECT p.* FROM {$this->from} WHERE {$this->where} ORDER BY {$this->order}", $this->params);
+        if ($this->federalCompetitions) array_splice($rows, $this->federalInsertAt, 0, $this->federalCompetitions);
+        return $rows;
     }
     /** Небольшие метаданные для преподавателей, отзывов и диапазона цен. Без тел программ. */
     public function courseMetadata(): array {
@@ -142,6 +206,7 @@ class CatalogListing {
     }
     public function minimumCompetitionPrice(): float {
         if ($this->section !== 'konkursy') throw new LogicException('Только конкурсы');
+        if (!$this->listStoredRows) return 0.0;
         return (float)($this->db->queryOne("SELECT MIN(p.price) AS price FROM {$this->from} WHERE {$this->where}", $this->params)['price'] ?? 0);
     }
 }

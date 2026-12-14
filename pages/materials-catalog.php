@@ -172,6 +172,8 @@ if ($selectedCategoryData) {
 }
 $hasExtraFilters = ($search !== '') || ($sort !== 'date') || ($program !== '') || $currentTag !== null
     || ($currentType && strpos($catalogPath, '/tip/') === false);
+require_once __DIR__ . '/../includes/catalog-choice-content.php';
+$catalogChoice = !$hasExtraFilters && $page === 1 && $totalCount > 0 ? catalogChoiceContent($catalogPath) : null;
 if (isset($realQuery['page']) && !str_contains(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/page/')) {
     unset($realQuery['page']);
     header('Location: '.catalogPageUrl($catalogPath,$page).($realQuery ? '?'.http_build_query($realQuery) : ''),true,301);exit;
@@ -195,7 +197,7 @@ if ($search !== '' || $totalCount === 0) {
 $rdActivePage = 'materialy';
 $additionalCSS = ['/assets/css/materials.css?v=' . filemtime(__DIR__ . '/../assets/css/materials.css')];
 
-// ============ JSON-LD: BreadcrumbList + ItemList + Product-рейтинг листинга ============
+// JSON-LD: хлебные крошки и карточки текущей страницы.
 
 require_once __DIR__ . '/../includes/breadcrumb-jsonld-helper.php';
 $crumbs = [
@@ -210,41 +212,9 @@ if ($isBaseCatalog) {
 }
 $breadcrumbJsonLd = buildBreadcrumbJsonLd($crumbs);
 
-$jsonLdArray = [];
-
-// ItemList: материалы текущей страницы (позиции сквозные с учётом пагинации)
-if (!empty($materials)) {
-    $itemListElements = [];
-    foreach ($materials as $i => $m) {
-        $itemListElements[] = [
-            '@type' => 'ListItem',
-            'position' => $offset + $i + 1,
-            'url' => SITE_URL . '/material/' . rawurlencode($m['slug']) . '/',
-            'name' => $m['title'],
-        ];
-    }
-    $jsonLdArray[] = [
-        '@context' => 'https://schema.org',
-        '@type' => 'ItemList',
-        'name' => $h1,
-        'numberOfItems' => $totalCount,
-        'itemListElement' => $itemListElements,
-    ];
-}
-
-// Рейтинг листинга (тот же паттерн, что у /vebinary/ и /zhurnal/) — только на первой странице
-if ($page === 1 && empty($noindex)) {
-    require_once __DIR__ . '/../includes/listing-schema-helper.php';
-    $jsonLdArray[] = buildListingSchema(
-        $db,
-        'material',
-        'materialy',
-        $h1,
-        $pageDescription,
-        SITE_URL . '/assets/images/og-home.jpg',
-        SITE_NAME
-    );
-}
+require_once __DIR__ . '/../includes/listing-schema-helper.php';
+$jsonLdArray = [buildCollectionJsonLd($canonicalUrl, $pageTitle, $pageDescription, $materials,
+    static fn(array $item) => '/material/' . rawurlencode($item['slug']) . '/', $offset, $totalCount)];
 
 // FAQ + микроразметка Schema.org/FAQPage
 require_once __DIR__ . '/../includes/faq-helper.php';
@@ -254,7 +224,7 @@ $faqItems = [
     ['q' => 'Можно ли адаптировать материал под свой класс?', 'a' => 'Да. Любой текст можно переработать под нужный класс, ОВЗ, ФАОП или ФОП-2026 с помощью инструмента <a href="/material-adapter/">адаптации материала</a>.'],
     ['q' => 'Чем каталог отличается от ИИ-генератора?', 'a' => 'В каталоге собраны готовые материалы, которые можно сразу скачать. Если нужного нет — <a href="/material-generator/">генератор</a> создаст новый материал с нуля под ваши параметры: предмет, класс, тему и программу.'],
 ];
-$jsonLdArray[] = buildFaqJsonLd($faqItems);
+if (!$catalogChoice) $jsonLdArray[] = buildFaqJsonLd($faqItems);
 
 include __DIR__ . '/../includes/header-redesign.php';
 ?>
@@ -262,23 +232,24 @@ include __DIR__ . '/../includes/header-redesign.php';
 <section class="rd-hero-catalog">
   <div class="rd-wrap">
 
-    <?php if($catalogPath==='/materialy/katalog/' && $page===1): ?>
-    <nav class="seo-actions" aria-label="Разделы материалов">
-    <?php foreach ($types as $type): ?><a href="/materialy/katalog/tip/<?= htmlspecialchars($type['slug'],ENT_QUOTES,'UTF-8') ?>/"><?= htmlspecialchars($type['name'],ENT_QUOTES,'UTF-8') ?></a><?php endforeach; ?>
-    <?php foreach ((new Database($db))->query("SELECT DISTINCT ac.slug,ac.name FROM audience_categories ac JOIN material_audience_categories ma ON ma.category_id=ac.id JOIN materials m ON m.id=ma.material_id WHERE ac.is_active=1 AND m.status='published'") as $audience): ?><a href="/materialy/katalog/<?= htmlspecialchars($audience['slug'],ENT_QUOTES,'UTF-8') ?>/"><?= htmlspecialchars($audience['name'],ENT_QUOTES,'UTF-8') ?></a><?php endforeach; ?>
-    </nav>
-    <?php endif; ?>
-    <h1 class="rd-hero-title rd-hero-title-sm" style="margin-top:18px;"><?= htmlspecialchars(seoHeading($h1), ENT_QUOTES, 'UTF-8') ?></h1>
+    <h1 class="rd-hero-title rd-hero-title-sm" style="margin-top:18px;"><?= catalogChoiceEscape($catalogChoice['h1'] ?? seoHeading($h1)) ?></h1>
+    <?php if ($catalogChoice): ?>
+    <p class="rd-hero-sub"><?= catalogChoiceEscape($catalogChoice['intro']) ?></p>
+    <?php else: ?>
     <p class="rd-hero-sub" style="max-width:640px;">Готовые материалы под ФОП и ФАОП ОВЗ. Не нашли нужного — <a href="/material-generator/" style="color:var(--indigo-600);font-weight:600;">сгенерируйте свой через ИИ</a>.</p>
+    <?php endif; ?>
   </div>
 </section>
 
 <section class="mat-page">
   <div class="rd-wrap">
     <form method="get" action="/materialy/katalog/" class="mat-filters">
-      <input type="text" name="q" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>" placeholder="Поиск по материалам">
+      <div class="mat-search-row">
+        <input type="text" name="q" aria-label="Поиск по материалам" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>" placeholder="Поиск по материалам">
+        <button type="submit" class="rd-btn rd-btn-primary">Найти</button>
+      </div>
 
-      <select name="type" onchange="this.form.submit()">
+      <select name="type" aria-label="Тип материала" onchange="this.form.submit()">
         <option value="">Все типы</option>
         <?php foreach ($types as $t): ?>
           <option value="<?= htmlspecialchars($t['slug'], ENT_QUOTES, 'UTF-8') ?>" <?= $typeSlug === $t['slug'] ? 'selected' : '' ?>>
@@ -287,7 +258,7 @@ include __DIR__ . '/../includes/header-redesign.php';
         <?php endforeach; ?>
       </select>
 
-      <select name="program" onchange="this.form.submit()">
+      <select name="program" aria-label="Образовательная программа" onchange="this.form.submit()">
         <option value="">Любая программа</option>
         <option value="fop_do"     <?= $program === 'fop_do'     ? 'selected' : '' ?>>ФОП ДО</option>
         <option value="fop_noo"    <?= $program === 'fop_noo'    ? 'selected' : '' ?>>ФОП НОО</option>
@@ -298,14 +269,20 @@ include __DIR__ . '/../includes/header-redesign.php';
         <option value="fgos_2026"  <?= $program === 'fgos_2026'  ? 'selected' : '' ?>>ФГОС 2026</option>
       </select>
 
-      <select name="sort" onchange="this.form.submit()">
+      <select name="sort" aria-label="Сортировка материалов" onchange="this.form.submit()">
         <option value="date"      <?= $sort === 'date'      ? 'selected' : '' ?>>Сначала новые</option>
         <option value="popular"   <?= $sort === 'popular'   ? 'selected' : '' ?>>Популярные</option>
         <option value="downloads" <?= $sort === 'downloads' ? 'selected' : '' ?>>По скачиваниям</option>
       </select>
 
-      <button type="submit" class="rd-btn rd-btn-primary">Найти</button>
     </form>
+
+    <?php if($catalogPath==='/materialy/katalog/' && $page===1): ?>
+    <nav class="seo-actions" aria-label="Разделы материалов">
+    <?php foreach ($types as $type): ?><a href="/materialy/katalog/tip/<?= htmlspecialchars($type['slug'],ENT_QUOTES,'UTF-8') ?>/"><?= htmlspecialchars($type['name'],ENT_QUOTES,'UTF-8') ?></a><?php endforeach; ?>
+    <?php foreach ((new Database($db))->query("SELECT DISTINCT ac.slug,ac.name FROM audience_categories ac JOIN material_audience_categories ma ON ma.category_id=ac.id JOIN materials m ON m.id=ma.material_id WHERE ac.is_active=1 AND m.status='published'") as $audience): ?><a href="/materialy/katalog/<?= htmlspecialchars($audience['slug'],ENT_QUOTES,'UTF-8') ?>/"><?= htmlspecialchars($audience['name'],ENT_QUOTES,'UTF-8') ?></a><?php endforeach; ?>
+    </nav>
+    <?php endif; ?>
 
     <?php if (!empty($stageLinks) && $search === '' && !$currentTag): ?>
       <div class="mat-stage-chips" style="display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 4px;">
@@ -377,7 +354,11 @@ include __DIR__ . '/../includes/header-redesign.php';
       <?php endif; ?>
     <?php endif; ?>
 
-    <!-- SEO-описание раздела (видно всем) -->
+    <?php if ($catalogChoice): ?>
+    <div class="mat-seo-text catalog-choice">
+      <?php renderCatalogChoiceContent($catalogChoice); ?>
+    </div>
+    <?php else: ?>
     <div class="mat-seo-text">
       <h2>Готовые материалы для педагогов по ФОП и ФГОС</h2>
       <p>В каталоге собраны готовые учебные и методические материалы, соответствующие Федеральной образовательной программе (ФОП) и обновлённому ФГОС. Скачайте нужный документ и используйте его на уроке — или адаптируйте под свой класс.</p>
@@ -394,6 +375,7 @@ include __DIR__ . '/../includes/header-redesign.php';
 
     <h2 class="mat-faq-title">Частые вопросы о каталоге материалов</h2>
     <?php renderFaqList($faqItems); ?>
+    <?php endif; ?>
   </div>
 </section>
 

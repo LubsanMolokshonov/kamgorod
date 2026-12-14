@@ -1158,7 +1158,7 @@
 }
 .rd-price-old {
     text-decoration: line-through;
-    color: var(--ink-400);
+    color: var(--ink-500);
     font-weight: 500;
     font-size: 12px;
     margin-right: 6px;
@@ -1173,7 +1173,7 @@
 }
 .rd-card-price-block .rd-price-now:only-child .rd-price-old {
     font: 500 13px var(--font-sans);
-    color: var(--ink-400);
+    color: var(--ink-500);
     text-decoration: line-through;
     letter-spacing: 0;
     margin-right: 6px;

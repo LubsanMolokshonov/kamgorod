@@ -187,7 +187,7 @@ if ($hasAnyFilter && $audienceSeoPhrase !== '') {
     $seo = buildCatalogSeoBlocks([
         'phrase'         => $audienceSeoPhrase,
         'count'          => $totalOlympiads,
-        'titleTpl'       => 'Олимпиады {phrase} | ' . PUBLIC_SITE_NAME,
+        'titleTpl'       => 'Олимпиады {phrase} — бесплатный онлайн-тест | ' . PUBLIC_SITE_NAME,
         'descriptionTpl' => 'Олимпиады {phrase}. Бесплатный онлайн-тест и автоматическая проверка ответов. Диплом за 1–3 место оформляется по желанию.',
         'h1Tpl'          => 'Олимпиады {phrase}',
         'h1SubtextTpl'   => 'Выберите олимпиаду {phrase}. Тест и результат бесплатны. Диплом за 1–3 место можно оформить по желанию.',
@@ -207,8 +207,8 @@ if ($hasAnyFilter && $audienceSeoPhrase !== '') {
         'hasFilter'        => $hasAnyFilter,
         'titleSuffix'      => ' | ' . PUBLIC_SITE_NAME,
         'descriptionTpl'   => '{h1}. Тест и результат бесплатны. Именной диплом за 1–3 место оформляется отдельно по желанию.',
-        'h1FallbackPrefix' => 'Олимпиады для педагогов ',
-        'h1FallbackAccent' => 'и&nbsp;учеников',
+        'h1FallbackPrefix' => 'Олимпиады для педагогов и&nbsp;учеников: ',
+        'h1FallbackAccent' => 'бесплатные тесты',
     ]);
     $pageTitle       = $meta['title'];
     $pageDescription = $meta['description'];
@@ -272,14 +272,12 @@ $catalogPolicy = catalogPolicy($db, 'olimpiady', $catalogOptions, $totalOlympiad
 $canonicalUrl = $catalogPolicy['canonical'];
 $robotsContent = $catalogRequest['q'] !== '' ? 'noindex,follow' : $catalogPolicy['robots'];
 if ($catalogRequest['page'] > 1) $pageTitle .= ' — страница ' . $catalogRequest['page'];
-$jsonLdArray[] = [
-    '@context' => 'https://schema.org', '@type' => 'CollectionPage', 'name' => $archiveCatalogCopy['title'] ?? $pageTitle,
-    'url' => SITE_URL . catalogPageUrl($olympiadPath, $catalogRequest['page']),
-    'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => array_map(static fn($item, $index) => [
-        '@type' => 'ListItem', 'position' => ($catalogRequest['page'] - 1) * CatalogListing::PAGE_SIZE + $index + 1,
-        'url' => SITE_URL . buildProductUrl('olimpiady', $item['slug'], $item['id']), 'name' => $item['title'],
-    ], $olympiads, array_keys($olympiads))]
-];
+require_once __DIR__ . '/includes/listing-schema-helper.php';
+$jsonLdArray[] = buildCollectionJsonLd(
+    rtrim(SITE_URL, '/') . catalogPageUrl($olympiadPath, $catalogRequest['page']),
+    $archiveCatalogCopy['title'] ?? $pageTitle, $archiveCatalogCopy['description'] ?? $pageDescription, $olympiads,
+    static fn(array $item) => buildProductUrl('olimpiady', $item['slug'], $item['id']),
+    ($catalogRequest['page'] - 1) * CatalogListing::PAGE_SIZE, $totalOlympiads);
 $additionalJS[] = '/assets/js/catalog-pagination.js';
 $additionalCSS[] = '/assets/css/catalog-pagination.css';
 $additionalCSS[] = '/assets/css/olympiad-catalog.css';
@@ -299,16 +297,16 @@ include __DIR__ . '/includes/header-redesign.php';
         <span class="rd-pill"><?php echo $totalOlympiads; ?>+ активных олимпиад</span>
         <span class="rd-pill indigo"><?= htmlspecialchars($archiveCatalogCopy['participant_label'] ?? 'Диплом по желанию', ENT_QUOTES, 'UTF-8') ?></span>
       </div>
-      <h1 class="rd-hero-title rd-hero-title-sm reveal"><?php echo !empty($seoPage['seo_h1']) ? htmlspecialchars(seoHeading(''), ENT_QUOTES, 'UTF-8') : $h1Html; ?></h1>
+      <h1 class="rd-hero-title rd-hero-title-sm"><?php echo !empty($seoPage['seo_h1']) ? htmlspecialchars(seoHeading(''), ENT_QUOTES, 'UTF-8') : $h1Html; ?></h1>
       <?= renderSeoEditorial($seoPage ?? []) ?>
-      <p class="rd-hero-sub reveal"><?php echo $h1Subtext; ?></p>
+      <p class="rd-hero-sub"><?php echo $h1Subtext; ?></p>
       <div class="rd-hero-bullets reveal-stagger">
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Тест бесплатно · 10 вопросов</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Результат сразу после теста</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Диплом для портфолио</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Хранение в личном кабинете</div>
       </div>
-      <div class="rd-hero-cta reveal">
+      <div class="rd-hero-cta">
         <a href="#catalog" class="rd-btn rd-btn-primary">Выбрать олимпиаду
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
@@ -554,7 +552,7 @@ include __DIR__ . '/includes/header-redesign.php';
     <div class="rd-trust-band reveal">
       <div class="rd-trust-grid">
         <div>
-          <div class="rd-eyebrow">Документы и аккредитации</div>
+          <div class="rd-eyebrow">Документы организатора</div>
           <h2>Как использовать диплом олимпиады</h2>
           <p><?= competitionPortfolioText(['pedagogi']) ?></p>
         </div>
@@ -562,7 +560,7 @@ include __DIR__ . '/includes/header-redesign.php';
           <div class="rd-tc"><div class="badge">📜</div><h5>Лицензия</h5><p>№ Л035-01212-59 от 17.12.2021</p></div>
           <div class="rd-tc"><div class="badge">📰</div><h5>СМИ</h5><p>Эл. №ФС 77-74524 от 24.12.2018</p></div>
           <div class="rd-tc"><div class="badge">⚡</div><h5>Сколково</h5><p>Резидент №1127165 от 18.02.2025</p></div>
-          <div class="rd-tc"><div class="badge">✓</div><h5>Портфолио</h5><p>Условия учёта определяет комиссия</p></div>
+          <div class="rd-tc"><div class="badge">✓</div><h5>Реквизиты</h5><p><a href="/svedeniya/dokumenty/">Документы организатора</a></p></div>
         </div>
       </div>
     </div>

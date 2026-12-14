@@ -18,13 +18,14 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/url-helper.php';
 require_once __DIR__ . '/../includes/catalog-seo.php';
 require_once __DIR__ . '/../includes/catalog-cards.php';
+require_once __DIR__ . '/../includes/competition-presentation.php';
 
-// A/B-тест: в варианте B (не-подписчик) цены в каталоге скрыты — дипломы доступны только по подписке.
+// Как в каталоге: скрываем поштучную цену для подписчиков и в варианте с оформлением только по подписке.
 require_once __DIR__ . '/../classes/PricingMode.php';
 require_once __DIR__ . '/../classes/SubscriptionService.php';
 $pmUserId = $_SESSION['user_id'] ?? null;
 $pmIsSubscriber = $pmUserId ? (new SubscriptionService($db))->coversCertificates((int)$pmUserId) : false;
-$pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
+$pmSubscriptionOnly = PricingMode::isSubscriptionOnly() || $pmIsSubscriber;
 
 // Параметры
 $audienceSlug   = $_GET['slug'] ?? '';
@@ -64,6 +65,16 @@ $totalCompetitions=$listing->count();
 if($currentPage>max(1,(int)ceil($totalCompetitions/$perPage))) catalogNotFound();
 $competitions=$listing->page($currentPage);
 $hasMore=$totalCompetitions>$currentPage*$perPage;
+$minimumPrice = $totalCompetitions > 0 && !$pmSubscriptionOnly
+    ? formatRub($listing->minimumCompetitionPrice())
+    : '';
+$paymentHint = $pmIsSubscriber ? 'Диплом входит в вашу подписку.' : 'Диплом можно оформить по подписке.';
+if (!$pmSubscriptionOnly) {
+    $paymentHint = 'Проверьте итоговую стоимость в форме оформления.';
+    if ($minimumPrice !== '') {
+        $paymentHint = 'Оформление от ' . $minimumPrice . '. ' . $paymentHint;
+    }
+}
 
 // Генерация H1 с правильным падежом.
 // Фоллбэк-словарь на случай, если target_participants_genitive не заполнено.
@@ -98,16 +109,18 @@ if ($totalCompetitions === 0) {
 // Лёгкий массив для клиентского поиска / догрузки
 
 
-// FAQ + микроразметка Schema.org/FAQPage (те же вопросы, что на листинге конкурсов)
+// Видимые ответы и FAQPage формируются из одного набора.
 require_once __DIR__ . '/../includes/faq-helper.php';
 $faqItems = [
-    ['q' => 'Подходит ли диплом для аттестации педагога?', 'a' => 'Да. Дипломы выдаются от имени зарегистрированного СМИ (Эл. №ФС 77-74524) и соответствуют ФГОС. Принимаются при аттестации педагогов и для портфолио.'],
-    ['q' => 'Как быстро приходит диплом?', 'a' => 'В течение 30 секунд после оплаты — диплом появляется в личном кабинете автоматически. Никаких ожиданий и ручной обработки.'],
-    ['q' => 'Что входит в стоимость участия?', 'a' => 'Подача работы, экспертная оценка, диплом победителя/участника в электронном виде с уникальным номером, проверяемым по реестру.'],
-    ['q' => 'Как работает акция «2+1»?', 'a' => 'При оплате двух конкурсов в корзине третий участник добавляется бесплатно. Акция применяется автоматически.'],
-    ['q' => 'Могу ли я отправить ученика на конкурс?', 'a' => 'Да. На каждом конкурсе указано, для кого он — для педагогов, дошкольников, школьников. Педагог получает диплом куратора.'],
-    ['q' => 'Какой формат работы принимается?', 'a' => 'Зависит от номинации: методическая разработка (PDF/Word), рисунок (JPG/PNG), проект, видео, презентация. Конкретные форматы — в карточке конкурса.'],
+    ['q' => 'Подходит ли диплом для аттестации педагога?', 'a' => 'Диплом можно включить в портфолио. Возможность его учёта уточните по требованиям вашей аттестационной комиссии.'],
+    ['q' => 'Когда можно скачать диплом?', 'a' => 'После подтверждения оплаты или оформления по подписке готовый диплом доступен в личном кабинете.'],
+    ['q' => 'Сколько стоит оформление?', 'a' => $paymentHint],
+    ['q' => 'Как оформить участие?', 'a' => competitionProcessText()],
+    ['q' => 'Можно ли оформить участие ученика?', 'a' => 'Выберите конкурс, условия которого подходят возрасту ученика, и укажите его данные в поле участника. Данные заявителя и руководителя вносятся отдельно.'],
 ];
+if (!$pmSubscriptionOnly) {
+    $faqItems[] = ['q' => 'Как действуют акция «2+1» и скидка группы?', 'a' => competitionDiscountText()];
+}
 $faqItems = $archiveCatalogCopy['faq'] ?? $faqItems;
 $jsonLdArray = [buildFaqJsonLd($faqItems)];
 
@@ -133,9 +146,8 @@ include __DIR__ . '/../includes/header-redesign.php';
   <div class="rd-wrap rd-hero-grid" style="margin-top:24px;">
     <div>
       <div class="rd-pill-row reveal-stagger">
-        <span class="rd-pill"><span class="dot"></span><?php echo $totalCompetitions; ?>+ активных конкурсов</span>
-        <span class="rd-pill indigo">Соответствует ФГОС</span>
-        <span class="rd-pill">Принимается при аттестации</span>
+        <span class="rd-pill"><span class="dot"></span>Активных конкурсов: <?= $totalCompetitions ?></span>
+        <span class="rd-pill indigo">Электронный диплом</span>
       </div>
       <h1 class="rd-hero-title rd-hero-title-sm reveal"><?php echo !empty($seoPage['seo_h1']) ? htmlspecialchars(seoHeading(''), ENT_QUOTES, 'UTF-8') : $h1Html; ?></h1>
       <?= renderSeoEditorial($seoPage ?? []) ?>
@@ -143,16 +155,16 @@ include __DIR__ . '/../includes/header-redesign.php';
           <?= htmlspecialchars($archiveCatalogCopy['hero'], ENT_QUOTES, 'UTF-8') ?>
         <?php else: ?><?php echo htmlspecialchars($audienceType['description'], ENT_QUOTES, 'UTF-8'); ?><?php endif; ?></p>
       <div class="rd-hero-bullets reveal-stagger">
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Диплом сразу после оплаты</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Подходит для аттестации педагога</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Хранение в личном кабинете бессрочно</div>
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Акция «2+1»: третий конкурс — бесплатно</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Условия участия и номинации указаны в карточке</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Готовый диплом можно скачать в личном кабинете</div>
       </div>
       <div class="rd-hero-cta reveal">
         <a href="#catalog" class="rd-btn rd-btn-primary"><?= htmlspecialchars($archiveCatalogCopy['primary_cta']['text'] ?? 'Выбрать конкурс', ENT_QUOTES, 'UTF-8') ?>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
-        <span style="font-size:13px;color:var(--ink-500);"><?php echo $pmSubscriptionOnly ? '' : 'от 169 ₽ · оплата ЮКассой'; ?></span>
+        <?php if ($totalCompetitions > 0): ?>
+          <span style="font-size:13px;color:var(--ink-500);"><?= htmlspecialchars($paymentHint, ENT_QUOTES, 'UTF-8') ?></span>
+        <?php endif; ?>
       </div>
     </div>
 
@@ -183,11 +195,11 @@ include __DIR__ . '/../includes/header-redesign.php';
       </div>
       <div class="rd-float-card rd-fc-cat-1">
         <div class="rd-fc-icon">⚡</div>
-        <div class="rd-fc-text"><div class="rd-fc-t">Диплом за 30 секунд</div><div class="rd-fc-s">сразу после оплаты</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t">Диплом в кабинете</div><div class="rd-fc-s">после оформления</div></div>
       </div>
       <div class="rd-float-card rd-fc-cat-2">
         <div class="rd-fc-icon">✓</div>
-        <div class="rd-fc-text"><div class="rd-fc-t">Соответствует ФГОС</div><div class="rd-fc-s">для аттестации</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t">Для портфолио</div><div class="rd-fc-s">учёт по правилам комиссии</div></div>
       </div>
     </div>
   </div>
@@ -196,9 +208,9 @@ include __DIR__ . '/../includes/header-redesign.php';
 <!-- USP-полоска -->
 <div class="rd-usps">
   <div class="rd-wrap rd-usp-grid reveal-stagger">
-    <div class="rd-usp"><div class="ic">⚡</div><div><div class="t">Диплом сразу</div><div class="s">за 30 секунд после оплаты</div></div></div>
-    <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Соответствует ФГОС</div><div class="s">для аттестации педагога</div></div></div>
-    <div class="rd-usp"><div class="ic">🎁</div><div><div class="t">Акция «2+1»</div><div class="s">третий конкурс — бесплатно</div></div></div>
+    <div class="rd-usp"><div class="ic">⚡</div><div><div class="t">Дистанционное участие</div><div class="s">заявка на сайте</div></div></div>
+    <div class="rd-usp"><div class="ic">📜</div><div><div class="t">Электронный диплом</div><div class="s">скачивание в кабинете</div></div></div>
+    <div class="rd-usp"><div class="ic">👥</div><div><div class="t">Групповая заявка</div><div class="s">у каждого участника свои данные</div></div></div>
     <div class="rd-usp"><div class="ic">🔒</div><div><div class="t">Безопасная оплата</div><div class="s">ЮКасса · PCI DSS</div></div></div>
   </div>
 </div>
@@ -299,7 +311,7 @@ include __DIR__ . '/../includes/header-redesign.php';
                   <?php echo htmlspecialchars(mb_substr(strip_tags($competition['description']), 0, 120), ENT_QUOTES, 'UTF-8'); ?>…
                 </div>
                 <div class="rd-card-foot">
-                  <div class="rd-price-now"><?php echo $pmSubscriptionOnly ? '' : (number_format($competition['price'], 0, ',', ' ') . ' ₽'); ?></div>
+                  <div class="rd-price-now"><?= $pmSubscriptionOnly ? '' : formatRub((float)$competition['price']) ?></div>
                   <span class="rd-join-btn">Участвовать</span>
                 </div>
               </a>
@@ -322,7 +334,7 @@ include __DIR__ . '/../includes/header-redesign.php';
         <div class="rd-eyebrow">Как это работает</div>
         <h2 class="rd-section-title">Четыре шага до диплома</h2>
       </div>
-      <p class="rd-section-sub">От выбора конкурса до диплома в личном кабинете — занимает считанные минуты.</p>
+      <p class="rd-section-sub">От выбора конкурса до скачивания диплома в личном кабинете.</p>
     </div>
     <div class="rd-steps four reveal-stagger">
       <div class="rd-step">
@@ -332,18 +344,18 @@ include __DIR__ . '/../includes/header-redesign.php';
       </div>
       <div class="rd-step">
         <div class="rd-step-n">2</div>
-        <h4>Загрузите работу</h4>
-        <p>Метод. разработку, рисунок, проект или видео. Размер до 50 МБ.</p>
+        <h4>Заполните заявку</h4>
+        <p>Укажите участника, номинацию, название работы и выбранное место.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">3</div>
-        <h4>Оплатите участие</h4>
-        <p>Картой через ЮКассу. Защищено по PCI&nbsp;DSS. От 169&nbsp;₽.</p>
+        <h4>Оформите участие</h4>
+        <p><?= htmlspecialchars($paymentHint, ENT_QUOTES, 'UTF-8') ?></p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">4</div>
         <h4>Получите диплом</h4>
-        <p>Сразу после оплаты — в личный кабинет. Скачать можно в любой момент.</p>
+        <p>После подтверждения оплаты или оформления по подписке скачайте готовый диплом в личном кабинете.</p>
       </div>
     </div>
   </div>
@@ -356,14 +368,13 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div class="rd-trust-grid">
         <div>
           <div class="rd-eyebrow">Документы и аккредитации</div>
-          <h2>Дипломы соответствуют ФГОС и принимаются при аттестации</h2>
-          <p>Мы — официальное СМИ и резидент Сколково с лицензией на образовательную деятельность. Каждый диплом можно проверить по реестру.</p>
+          <h2>Диплом конкурса для портфолио</h2>
+          <p>Возможность учёта диплома при аттестации зависит от требований вашей комиссии. <a href="/svedeniya/dokumenty/">Документы и реквизиты организатора</a>.</p>
         </div>
         <div class="rd-tc-grid">
           <div class="rd-tc"><div class="badge">📜</div><h5>Лицензия</h5><p>№ Л035-01212-59 от 17.12.2021</p></div>
           <div class="rd-tc"><div class="badge">📰</div><h5>СМИ</h5><p>Эл. №ФС 77-74524 от 24.12.2018</p></div>
           <div class="rd-tc"><div class="badge">⚡</div><h5>Сколково</h5><p>Резидент №1127165 от 18.02.2025</p></div>
-          <div class="rd-tc"><div class="badge">✓</div><h5>ФГОС</h5><p>Дипломы соответствуют стандарту</p></div>
         </div>
       </div>
     </div>
@@ -394,8 +405,8 @@ include __DIR__ . '/../includes/header-redesign.php';
           <h2><?= htmlspecialchars($archiveCatalogCopy['bottom_h2'], ENT_QUOTES, 'UTF-8') ?></h2>
           <p><?= htmlspecialchars($archiveCatalogCopy['bottom_text'], ENT_QUOTES, 'UTF-8') ?></p>
         <?php else: ?>
-          <h2>Выберите конкурс и получите диплом сегодня</h2>
-        <p><?php echo $totalCompetitions; ?>+ активных конкурсов для <?php echo htmlspecialchars(mb_strtolower($audienceType['name']), ENT_QUOTES, 'UTF-8'); ?>. Дипломы соответствуют ФГОС и принимаются при аттестации.</p>
+        <h2>Выберите конкурс</h2>
+        <p>Проверьте требования к участнику, номинации и условия оформления в карточке конкурса.</p>
         <?php endif; ?>
       </div>
       <div class="actions">

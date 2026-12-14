@@ -51,6 +51,13 @@ $routes = [
     ["#^robots\.txt$#", 'robots.php', []],
     ["#^sitemap\.xml$#", 'sitemap.php', []],
 
+    // Пагинация основных каталогов, как в .htaccess.
+    ["#^kursy/page/([^/]+)/?$#", 'courses.php', ['page']],
+    ["#^olimpiady/page/([^/]+)/?$#", 'olympiads.php', ['page']],
+    ["#^publikacii/page/([^/]+)/?$#", 'publications.php', ['page']],
+    ["#^vebinary/(.*/)?page/([^/]+)/?$#", 'pages/seo-catalog-router.php', []],
+    ["#^materialy/katalog/(.*/)?page/([^/]+)/?$#", 'pages/materials-pagination.php', []],
+
     // OG images / YML feeds
     ["#^og-image/ad/([a-z]+)/([a-z0-9-]+)\.jpg$#", 'api/og-image.php', ['type', 'slug'], ['mode' => 'ad']],
     ["#^og-image/([a-z]+)/([a-z0-9-]+)\.jpg$#", 'api/og-image.php', ['type', 'slug']],
@@ -61,6 +68,8 @@ $routes = [
 
     // ---- КОНКУРСЫ ----
     ["#^konkursyb/?$#", 'competitions-b.php', []],
+    ["#^konkursy/(federalnye|profmasterstvo)(/.*)?$#", 'pages/seo-catalog-router.php', []],
+    ["#^konkursy/(.*/)?page/([^/]+)/?$#", 'pages/seo-catalog-router.php', []],
     ["#^konkursy/metodika/?$#", 'competitions.php', [], ['category' => 'methodology']],
     ["#^konkursy/vneurochnaya/?$#", 'competitions.php', [], ['category' => 'extracurricular']],
     ["#^konkursy/proekty/?$#", 'competitions.php', [], ['category' => 'student_projects']],
@@ -107,16 +116,20 @@ $routes = [
 
     // ---- ЖУРНАЛ / ПУБЛИКАЦИИ ----
     ["#^publikaciya-dlya-pedagogov/(?:metodicheskaya-razrabotka/)?$#", 'pages/seo-landing.php', []],
-    ["#^zhurnal/(methodology|article|research|program|presentation|masterclass|project|experience)/?$#", 'pages/journal.php', ['type']],
+    ["#^zhurnal/(methodology|article|research|program|presentation|masterclass|project|experience)(?:/page/[^/]+)?/?$#", 'pages/journal.php', ['type']],
+    ["#^zhurnal/($auds)/([a-z0-9-]+)/([a-z0-9-]+)/page/[^/]+/?$#", 'pages/journal.php', ['ac', 'at', 'as']],
+    ["#^zhurnal/($auds)/([a-z0-9-]+)/page/[^/]+/?$#", 'pages/journal.php', ['ac', 'at']],
+    ["#^zhurnal/($auds)/page/[^/]+/?$#", 'pages/journal.php', ['ac']],
     ["#^zhurnal/($auds)/([a-z0-9-]+)/([a-z0-9-]+)/?$#", 'pages/journal.php', ['ac', 'at', 'as']],
     ["#^zhurnal/($auds)/([a-z0-9-]+)/?$#", 'pages/journal.php', ['ac', 'at']],
     ["#^zhurnal/($auds)/?$#", 'pages/journal.php', ['ac']],
-    ["#^zhurnal/?$#", 'pages/journal.php', []],
+    ["#^zhurnal(?:/page/[^/]+)?/?$#", 'pages/journal.php', []],
     ["#^publikaciya/([a-z0-9-]+)/?$#", 'pages/publication.php', ['slug']],
     ["#^avtor/([0-9]+)/$#", 'pages/author.php', ['id']],
     ["#^opublikovat/?$#", 'pages/submit-publication.php', []],
 
     // ---- МАТЕРИАЛЫ ФОП ----
+    ["#^materialy/fop-do(?:/(?:rezhim-dnya|chtenie|rezultaty|rabochaya-programma))?/?$#", 'pages/fop-do.php', []],
     ["#^materialy/katalog/tip/([a-z0-9-]+)/?$#", 'pages/materials-catalog.php', ['type']],
     ["#^materialy/katalog/($auds)/([a-z0-9-]+)/([a-z0-9-]+)/?$#", 'pages/materials-catalog.php', ['ac', 'at', 'as']],
     ["#^materialy/katalog/($auds)/([a-z0-9-]+)/?$#", 'pages/materials-catalog.php', ['ac', 'at']],
@@ -151,7 +164,6 @@ $routes = [
     ["#^kursy/($auds)/?$#", 'courses.php', ['ac']],
     ["#^kursy/($levels)/([a-z0-9-]+)/?$#", 'courses.php', ['at', 'as']],
     ["#^kursy/($levels)/?$#", 'courses.php', ['at']],
-    ["#^oplata-kursa(?:/[1-9][0-9]{0,9})?/?$#", 'pages/course-checkout.php', []],
     ["#^kursy/?$#", 'courses.php', []],
     ["#^kursy/([a-z0-9-]+)/?$#", 'pages/course-detail.php', ['slug']],
 
@@ -160,6 +172,7 @@ $routes = [
 
     // ---- ЛИЧНЫЙ КАБИНЕТ ----
     ["#^kabinet/videolektsiya/(\d+)/?$#", 'pages/cabinet-autowebinar.php', ['registration_id']],
+    ["#^oplata-kursa(?:/[1-9][0-9]{0,9})?/?$#", 'pages/course-checkout.php', []],
     ["#^kabinet/?$#", 'pages/cabinet.php', []],
     ["#^korzina/?$#", 'pages/cart.php', []],
     ["#^vhod/?$#", 'pages/login.php', []],
@@ -192,7 +205,7 @@ $routes = [
     ["#^team/?$#", 'pages/team.php', []],
 
     // ---- БЛОГ ----
-    ["#^blog/?$#", 'pages/blog.php', []],
+    ["#^blog(?:/page/[^/]+)?/?$#", 'pages/blog.php', []],
     ["#^blog/([a-z0-9-]+)/?$#", 'pages/blog-post.php', ['slug']],
 ];
 
@@ -211,6 +224,8 @@ $redirects = [
     ["#^(novosti(?:/[a-z0-9-]+)*)$#", '/$1/'],
     ["#^komanda/?$#", '/team'],
     ["#^kursyb(/.*)?$#", '/kursy$1'],
+    ["#^kursy/pedagogi/dou/vospitatel/?$#", '/kursy/dou/vospitatel/', true],
+    ["#^kursy/pedagogi/dou/vospitatel/page/([1-9][0-9]{0,6})/?$#", '/kursy/dou/vospitatel/page/$1/', true],
     ["#^konkurs/([a-z0-9-]+)/?$#", '/konkursy/$1'],
     ["#^(dou|nachalnaya-shkola|srednyaya-starshaya-shkola|spo)/konkurs/([a-z0-9-]+)/?$#", '/konkursy/$2'],
     // Конкурсы: старый порядок ac/at/as → канонический ac/as/at (аналог .htaccess строк 119–120).
@@ -239,9 +254,11 @@ $redirects = [
     ["#^vebinar/leto-bez-stressa-osobye-deti/?$#", '/vebinar/poleznoe-leto-osobyj-rebenok/'],
 ];
 
-foreach ($redirects as [$pattern, $target]) {
+foreach ($redirects as $redirect) {
+    [$pattern, $target] = $redirect;
     if (preg_match($pattern, $path, $m)) {
         $location = preg_replace_callback('/\$(\d+)/', fn($g) => $m[$g[1]] ?? '', $target);
+        if (!empty($redirect[2]) && !empty($_SERVER['QUERY_STRING'])) $location .= '?' . $_SERVER['QUERY_STRING'];
         header("Location: $location", true, 301);
         exit;
     }

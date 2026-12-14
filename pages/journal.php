@@ -15,38 +15,40 @@ require_once __DIR__ . '/../classes/AudienceType.php';
 require_once __DIR__ . '/../includes/seo-url.php';
 require_once __DIR__ . '/../includes/url-helper.php';
 require_once __DIR__ . '/../includes/catalog-meta.php';
-require_once __DIR__ . '/../includes/seo-catalog-archive.php';
+require_once __DIR__ . '/../includes/catalog-seo.php';
 
 $publicationObj = new Publication($db);
 $typeObj = new PublicationType($db);
 $tagObj = new PublicationTag($db);
 
-$selectedCategory = is_string($_GET['ac'] ?? null) ? $_GET['ac'] : '';
-$selectedType = is_string($_GET['at'] ?? null) ? $_GET['at'] : '';
-$selectedSpec = is_string($_GET['as'] ?? null) ? $_GET['as'] : '';
+$selectedCategory = $_GET['ac'] ?? '';
+$selectedType = $_GET['at'] ?? '';
+$selectedSpec = $_GET['as'] ?? '';
 
-$tagSlug = is_string($_GET['tag'] ?? null) ? $_GET['tag'] : null;
-$typeSlug = is_string($_GET['type'] ?? null) ? $_GET['type'] : null;
-$sort = is_string($_GET['sort'] ?? null) ? $_GET['sort'] : 'date';
-$search = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 200) : '';
+$tagSlug = $_GET['tag'] ?? null;
+$typeSlug = $_GET['type'] ?? null;
+$sort = $_GET['sort'] ?? 'date';
+$search = $_GET['q'] ?? '';
 
-redirectToSeoUrl('zhurnal', [
+foreach ([$selectedCategory, $selectedType, $selectedSpec, $tagSlug, $typeSlug, $sort, $search] as $filter) {
+    if ($filter !== null && !is_string($filter)) catalogNotFound();
+}
+$search = mb_substr(trim($search), 0, 200);
+if (($selectedType !== '' && $selectedCategory === '') || ($selectedSpec !== '' && $selectedType === '')) catalogNotFound();
+$journalPathOptions = [
     'ac' => $selectedCategory,
     'at' => $selectedType,
     'as' => $selectedSpec,
-    'tag' => $tagSlug,
     'type' => $typeSlug,
-    'sort' => $sort !== 'date' ? $sort : '',
-    'q' => $search,
-]);
-$page = max(1, intval($_GET['page'] ?? 1));
-$perPage = 12;
-$offset = ($page - 1) * $perPage;
+];
+$journalBase = parse_url(buildSeoUrl('zhurnal', $journalPathOptions), PHP_URL_PATH);
+$journalPathQueryKeys = $selectedCategory !== '' ? ['ac', 'at', 'as'] : [];
+if ($selectedCategory === '' && isset(PUBLICATION_TYPE_URL_MAP[$typeSlug])) $journalPathQueryKeys[] = 'type';
 
 // Audience segmentation (3-level)
 $audienceCatObj = new AudienceCategory($db);
 $audienceTypeObj = new AudienceType($db);
-$audienceCategories = $audienceCatObj->getAllWithProducts('publication');
+$audienceCategories = $audienceCatObj->getAll();
 
 $selectedCategoryData = null;
 $audienceTypes = [];
@@ -54,20 +56,15 @@ $selectedTypeData = null;
 $audienceSpecializations = [];
 $selectedSpecData = null;
 
-if ($selectedCategory) {
-    // getBySlug отдаёт false для деактивированного/несуществующего слага (напр. типы,
-    // выключенные миграцией 162) — нормализуем в null, иначе false уходит в
-    // buildAudiencePhrase(?array) → TypeError 500 на старых проиндексированных URL.
-    $selectedCategoryData = $audienceCatObj->getBySlug($selectedCategory) ?: null;
-    if ($selectedCategoryData) {
-        $audienceTypes = $audienceCatObj->getAudienceTypes($selectedCategoryData['id']);
-    }
+if ($selectedCategory !== '') {
+    $selectedCategoryData = $audienceCatObj->getBySlug($selectedCategory);
+    if (!$selectedCategoryData) catalogNotFound();
+    $audienceTypes = $audienceCatObj->getAudienceTypes($selectedCategoryData['id']);
 }
-if ($selectedType) {
-    $selectedTypeData = $audienceTypeObj->getBySlug($selectedType) ?: null;
-    if ($selectedTypeData) {
-        $audienceSpecializations = $audienceTypeObj->getSpecializations($selectedTypeData['id']);
-    }
+if ($selectedType !== '') {
+    $selectedTypeData = $audienceTypeObj->getBySlug($selectedType);
+    if (!$selectedTypeData || (int)$selectedTypeData['category_id'] !== (int)$selectedCategoryData['id']) catalogNotFound();
+    $audienceSpecializations = $audienceTypeObj->getSpecializations($selectedTypeData['id']);
 }
 
 // Журнал показывает материалы; размещение вынесено в отдельную посадочную.
@@ -77,30 +74,48 @@ $currentTag = null;
 $currentType = null;
 if ($tagSlug) { $currentTag = $tagObj->getBySlug($tagSlug); }
 if ($typeSlug) { $currentType = $typeObj->getBySlug($typeSlug); }
+if (($tagSlug !== null && $tagSlug !== '' && !$currentTag) || ($typeSlug !== null && $typeSlug !== '' && !$currentType)) catalogNotFound();
 
 $filters = ['sort' => $sort];
 if ($currentTag) { $filters['tag_id'] = $currentTag['id']; }
 if ($currentType) { $filters['type_id'] = $currentType['id']; }
 if ($selectedCategoryData) { $filters['category_id'] = $selectedCategoryData['id']; }
 if ($selectedTypeData) { $filters['audience_type_id'] = $selectedTypeData['id']; }
-if (!empty($selectedSpec)) {
+if ($selectedSpec !== '') {
     require_once __DIR__ . '/../classes/AudienceSpecialization.php';
     $specObj = new AudienceSpecialization($db);
-    $selectedSpecData = $specObj->getBySlug($selectedSpec) ?: null;
-    if ($selectedSpecData) { $filters['specialization_id'] = $selectedSpecData['id']; }
+    $selectedSpecData = $specObj->getBySlugAndAudienceType($selectedTypeData['id'], $selectedSpec);
+    if (!$selectedSpecData) catalogNotFound();
+    $filters['specialization_id'] = $selectedSpecData['id'];
 }
 
+$page = requestedArchivePage($journalBase, $journalPathQueryKeys);
+$perPage = 12;
+$offset = ($page - 1) * $perPage;
 if ($search !== '') {
     $filters['q'] = $search;
     $filters['indexable_only'] = true;
 }
-$publications = $publicationObj->getPublished($perPage, $offset, $filters);
 $totalCount = (int)$publicationObj->countPublished($filters);
-
-$totalPages = ceil($totalCount / $perPage);
+$totalPages = max(1, (int)ceil($totalCount / $perPage));
+if ($page > $totalPages) catalogNotFound();
+$publications = $publicationObj->getPublished($perPage, $offset, $filters);
 
 $subjects = $tagObj->getSubjects();
 $types = $typeObj->getWithCounts();
+
+$publicationFilterKeys = array_intersect_key($filters, array_flip(['tag_id', 'type_id', 'q', 'indexable_only']));
+$availableCategories = $publicationObj->getPublishedAudienceFacetIds('category_id', $publicationFilterKeys);
+$audienceCategories = array_filter($audienceCategories, static fn(array $item): bool => in_array((int)$item['id'], $availableCategories, true));
+if ($audienceTypes) {
+    $availableTypes = $publicationObj->getPublishedAudienceFacetIds('audience_type_id', $publicationFilterKeys + ['category_id' => $filters['category_id']]);
+    $audienceTypes = array_filter($audienceTypes, static fn(array $item): bool => in_array((int)$item['id'], $availableTypes, true));
+}
+if ($audienceSpecializations) {
+    $availableSpecializations = $publicationObj->getPublishedAudienceFacetIds('specialization_id', $publicationFilterKeys
+        + ['category_id' => $filters['category_id'], 'audience_type_id' => $filters['audience_type_id']]);
+    $audienceSpecializations = array_filter($audienceSpecializations, static fn(array $item): bool => in_array((int)$item['id'], $availableSpecializations, true));
+}
 
 // Динамические H1/title/description
 $hasAudience = $selectedCategoryData || $selectedTypeData || !empty($selectedSpecData);
@@ -132,25 +147,17 @@ if ($currentTag) {
     $pageDescription = 'Читайте статьи, методические разработки и материалы педагогов. Находите идеи для уроков, воспитательной работы и профессионального развития.';
 }
 
-if (!empty($selectedCategory)) {
-    $canonicalPath = '/zhurnal/' . $selectedCategory . '/';
-    if (!empty($selectedType)) {
-        $canonicalPath .= $selectedType . '/';
-        if (!empty($selectedSpec)) {
-            $canonicalPath .= $selectedSpec . '/';
-        }
-    }
-} elseif ($currentType && isset(PUBLICATION_TYPE_URL_MAP[$typeSlug])) {
-    // Тип публикации без аудитории — самостоятельный чистый URL с self-canonical
-    // (иначе уникальный H1/title типа тонет под canonical на голый /zhurnal/).
-    $canonicalPath = '/zhurnal/' . PUBLICATION_TYPE_URL_MAP[$typeSlug] . '/';
-} else {
-    $canonicalPath = '/zhurnal/';
-}
+$journalVariant = isset($_GET['tag']) || isset($_GET['sort']) || isset($_GET['q'])
+    || ($typeSlug !== null && (!$currentType || $hasAudience));
+$emptyJournal = (int)$totalCount === 0;
+$skipSeoPageMetadata = $journalVariant || $emptyJournal || $page > 1;
+$canonicalPath = catalogPageUrl($journalBase, $journalVariant ? 1 : $page);
 $canonicalUrl = SITE_URL . $canonicalPath;
+if ($journalVariant || $emptyJournal) $robotsContent = 'noindex,follow';
+if ($page > 1) $pageTitle .= ' — страница ' . $page;
+
 $archiveEmptyCopy = seoCatalogArchive()['journal_empty'][$canonicalPath] ?? null;
 $showArchiveEmpty = $archiveEmptyCopy !== null && $totalCount === 0;
-if ($showArchiveEmpty) $robotsContent = 'noindex,follow';
 if ($archiveEmptyCopy !== null) {
     $typeContext = $filters;
     unset($typeContext['type_id']);
@@ -168,12 +175,6 @@ if ($archiveEmptyCopy !== null) {
     $subjects = array_filter($subjects, static fn($facet) => $facet['publications_count'] > 0);
 }
 
-// --- Уникализация посадочной: SEO-текст + витрина отзывов (как на olympiads.php/competitions.php) ---
-require_once __DIR__ . '/../includes/landing-content-helper.php';
-$pageKey = landingPageKey($canonicalPath);
-$landingSeoHtml = getLandingSeoHtml($db, $pageKey);
-$landingReviews = getLandingReviews($db, $pageKey);
-
 $rdActivePage = 'zhurnal';
 $additionalCSS = [
     '/assets/css/competition-detail.css?v=' . filemtime(__DIR__ . '/../assets/css/competition-detail.css'),
@@ -185,18 +186,9 @@ $additionalCSS = [
 $additionalJS = ['/assets/js/audience-filter.js?v=' . filemtime(__DIR__ . '/../assets/js/audience-filter.js')];
 $ogImage = SITE_URL . '/assets/images/og-journal.jpg';
 
-$jsonLd = [
-    '@context' => 'https://schema.org',
-    '@type' => 'CollectionPage',
-    'name' => $pageTitle,
-    'description' => $pageDescription,
-    'url' => SITE_URL . '/zhurnal/',
-    'isPartOf' => [
-        '@type' => 'WebSite',
-        'name' => PUBLIC_SITE_NAME,
-        'url' => SITE_URL
-    ]
-];
+require_once __DIR__ . '/../includes/listing-schema-helper.php';
+$jsonLd = buildCollectionJsonLd($canonicalUrl, $pageTitle, $pageDescription, $publications,
+    'getPublicationUrl', $offset, $totalCount);
 
 // FAQ-блок + микроразметка Schema.org/FAQPage
 require_once __DIR__ . '/../includes/faq-helper.php';
@@ -212,16 +204,6 @@ $faqItems = [
 $showJournalFaq = $page === 1 && !$selectedCategory && !$selectedType && !$selectedSpec
     && !$tagSlug && !$typeSlug && $search === '' && $sort === 'date';
 $jsonLdArray = $showJournalFaq ? [$jsonLd, buildFaqJsonLd($faqItems)] : [$jsonLd];
-
-// Микроразметка Schema.org/Product: витрина отзывов,
-// а при её отсутствии — агрегат только по сохранённым reviews.
-require_once __DIR__ . '/../includes/listing-schema-helper.php';
-if (!empty($landingReviews)) {
-    $jsonLdArray[] = buildLandingReviewsProductJsonLd($pageTitle, $pageDescription, $ogImage, PUBLIC_SITE_NAME, $landingReviews);
-} else {
-    $jsonLdArray[] = buildListingSchema($db, 'publication', 'zhurnal', $pageTitle, $pageDescription, $ogImage, PUBLIC_SITE_NAME);
-}
-
 
 function jr_format_date($iso) {
     $months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -248,7 +230,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       <div>
         <div class="rd-eyebrow">Каталог журнала</div>
         <h1 class="rd-section-title">
-          <?php if ($search): ?>Результаты поиска: «<?php echo htmlspecialchars($search); ?>»<?php
+          <?php if ($search !== ''): ?>Результаты поиска: «<?php echo htmlspecialchars($search); ?>»<?php
           else: echo !empty($seoPage['seo_h1']) ? htmlspecialchars(seoHeading(''), ENT_QUOTES, 'UTF-8') : $h1Html; endif; ?>
         </h1>
       </div>
@@ -266,7 +248,7 @@ include __DIR__ . '/../includes/header-redesign.php';
     $extraQueryParams = '';
     if ($tagSlug) $extraQueryParams .= '&tag=' . urlencode($tagSlug);
     if ($typeSlug) $extraQueryParams .= '&type=' . urlencode($typeSlug);
-    if ($search) $extraQueryParams .= '&q=' . urlencode($search);
+    if ($search !== '') $extraQueryParams .= '&q=' . urlencode($search);
     ?>
     <div class="zhurnal-redesign">
       <?php include __DIR__ . '/../includes/audience-filter.php'; ?>
@@ -274,7 +256,7 @@ include __DIR__ . '/../includes/header-redesign.php';
 
     <div class="rd-catalog">
       <!-- Поиск (на мобильных — над фильтрами) -->
-      <form method="get" action="<?= htmlspecialchars($canonicalPath, ENT_QUOTES, 'UTF-8') ?>#catalog" class="rd-comp-search" style="margin-bottom:16px;">
+      <form method="get" action="<?= htmlspecialchars($journalBase, ENT_QUOTES, 'UTF-8') ?>#catalog" class="rd-comp-search" style="margin-bottom:16px;">
         <?php foreach (['tag' => $tagSlug, 'type' => $selectedCategory ? $typeSlug : null, 'sort' => $sort !== 'date' ? $sort : null] as $key => $value): ?>
           <?php if ($value !== null && $value !== ''): ?>
             <input type="hidden" name="<?= $key ?>" value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>">
@@ -292,7 +274,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <button type="submit" class="rd-btn rd-btn-primary">Найти</button>
         </div>
         <?php if ($search !== ''): ?>
-          <a href="<?= htmlspecialchars(buildUrl(['q' => null]), ENT_QUOTES, 'UTF-8') ?>">Очистить</a>
+          <a href="<?= buildUrl(['q' => null]) ?>">Очистить</a>
         <?php endif; ?>
       </form>
 
@@ -484,7 +466,7 @@ include __DIR__ . '/../includes/header-redesign.php';
 
 <?php
 function buildUrl($params = []) {
-    global $tagSlug, $typeSlug, $sort, $search, $page, $selectedCategory, $selectedType, $selectedSpec;
+    global $tagSlug, $typeSlug, $sort, $search, $selectedCategory, $selectedType, $selectedSpec;
 
     $current = [];
     if ($selectedCategory) $current['ac'] = $selectedCategory;
@@ -493,28 +475,11 @@ function buildUrl($params = []) {
     if ($tagSlug) $current['tag'] = $tagSlug;
     if ($typeSlug) $current['type'] = $typeSlug;
     if ($sort !== 'date') $current['sort'] = $sort;
-    if ($search) $current['q'] = $search;
+    if ($search !== '') $current['q'] = $search;
 
     $merged = array_merge($current, $params);
     $merged = array_filter($merged, function($v) { return $v !== null && $v !== ''; });
-    if (isset($merged['page']) && $merged['page'] == 1) { unset($merged['page']); }
-
-    $path = '/zhurnal';
-    $ac = $merged['ac'] ?? '';
-    $at = $merged['at'] ?? '';
-    $as = $merged['as'] ?? '';
-    if ($ac) {
-        $path .= '/' . rawurlencode($ac);
-        if ($at) {
-            $path .= '/' . rawurlencode($at);
-            if ($as) { $path .= '/' . rawurlencode($as); }
-        }
-    }
-    $path .= '/';
-
-    $queryParams = array_diff_key($merged, array_flip(['ac', 'at', 'as']));
-    $query = http_build_query($queryParams);
-    return $path . ($query ? '?' . $query : '') . '#catalog';
+    return htmlspecialchars(buildSeoUrl('zhurnal', $merged) . '#catalog', ENT_QUOTES, 'UTF-8');
 }
 ?>
 

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/url-helper.php';
+require_once __DIR__ . '/../includes/federal-competitions.php';
 /**
  * SearchService - Умный поиск конкурсов и олимпиад
  * Использует TNTSearch с fallback на MySQL FULLTEXT/LIKE
@@ -635,7 +636,7 @@ class SearchService {
             return [];
         }
 
-        $competitions = $this->search($query, $limit);
+        $competitions = $this->mergeFederalCompetitions($this->search($query, $limit), $query);
         $olympiads = $this->searchOlympiads($query, $limit);
         $courses = $this->searchCourses($query, $limit);
 
@@ -668,6 +669,40 @@ class SearchService {
         }
 
         return array_slice($merged, 0, $limit);
+    }
+
+    private function mergeFederalCompetitions(array $own, string $query): array {
+        $exact = [];
+        $partial = [];
+        $normalizedQuery = federalCompetitionNormalizeSearch($query);
+        foreach (federalCompetitions() as $competition) {
+            if (!federalCompetitionMatches($competition, [], $query)) continue;
+
+            $result = [
+                'id' => 'federal-' . $competition['slug'],
+                'type' => 'competition',
+                'organizer' => 'minpros',
+                'title' => $competition['title'],
+                'slug' => $competition['slug'],
+                'description' => $this->truncateText($competition['description'], 100),
+                'category' => 'professional_mastery',
+                'categoryLabel' => 'Конкурс Минпросвещения',
+                'url' => federalCompetitionUrl($competition['slug']),
+                'highlight' => $this->highlightMatch($competition['title'], $query),
+            ];
+            $names = array_map('federalCompetitionNormalizeSearch', [
+                $competition['title'], $competition['official_title'], ...$competition['aliases'],
+            ]);
+            if (in_array($normalizedQuery, $names, true)) {
+                $exact[] = $result;
+            } else {
+                $partial[] = $result;
+            }
+        }
+
+        // Точное название ведет к справочной карточке. При широком поиске
+        // первые результаты каталога портала сохраняют приоритет.
+        return array_merge($exact, array_slice($own, 0, 2), $partial, array_slice($own, 2));
     }
 
     // ========================================
@@ -750,16 +785,21 @@ class SearchService {
      * Подсветить найденный текст
      */
     private function highlightMatch($text, $query) {
-        $words = preg_split('/\s+/', $query);
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $words = preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = array_filter(array_unique($words), static fn(string $word): bool => mb_strlen($word) >= 2);
+        if (!$words) return $escape($text);
 
-        foreach ($words as $word) {
-            if (mb_strlen($word) >= 2) {
-                $pattern = '/(' . preg_quote($word, '/') . ')/iu';
-                $text = preg_replace($pattern, '<mark>$1</mark>', $text);
-            }
+        $alternatives = array_map(static fn(string $word): string => preg_quote($word, '/'), $words);
+        $parts = preg_split('/(' . implode('|', $alternatives) . ')/iu', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) return $escape($text);
+
+        foreach ($parts as $index => $part) {
+            $escaped = $escape($part);
+            $parts[$index] = $index % 2 === 1 ? '<mark>' . $escaped . '</mark>' : $escaped;
         }
 
-        return $text;
+        return implode('', $parts);
     }
 
     /**

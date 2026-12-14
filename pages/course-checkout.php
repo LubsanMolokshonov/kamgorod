@@ -9,6 +9,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; script-sr
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/course-payment-link.php';
+require_once __DIR__ . '/../classes/Course.php';
 require_once __DIR__ . '/../classes/CourseCheckout.php';
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
@@ -200,6 +201,9 @@ $bootstrap = !$enrollmentId && !$isPost;
         <?php endif; ?>
         <?php if ($statusText !== '' && $message !== $statusText): ?>
             <p><?= $statusText ?></p>
+        <?php endif; ?>
+        <?php if ($canPay || $state === 'paid'): ?>
+            <p><?= Course::ACCESS_AFTER_PAYMENT_TEXT ?></p>
         <?php endif; ?>
         <?php if ($canPay): ?>
             <?php if ($hasActivePayment): ?>

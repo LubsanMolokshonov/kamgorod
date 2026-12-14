@@ -10,6 +10,24 @@ const CATALOGS = [
   { path: '/olimpiady/', input: '#olympiadSearchInput', clear: '#olympiadSearchClear', cardSel: 'a[href*="/olimpiad"]' },
 ];
 
+test('точное название находит справочную карточку с нейтральным заголовком', async ({ request }) => {
+  const response = await request.get('/ajax/search-competitions.php', {
+    params: { q: 'Воспитатель года России', limit: 1 },
+  });
+  expect(response.ok()).toBeTruthy();
+  const data = await response.json();
+  expect(data.results).toMatchObject([{
+    type: 'competition',
+    organizer: 'minpros',
+    title: 'Федеральный отбор для воспитателей детских садов',
+    categoryLabel: 'Конкурс Минпросвещения',
+    url: '/konkursy/federalnye/otbor-vospitateley-detskih-sadov/',
+  }]);
+  expect(data.results[0]).not.toHaveProperty('price');
+  expect(data.results[0]).not.toHaveProperty('official_title');
+  expect(data.results[0].highlight.replace(/<\/?mark>/g, '')).toBe(data.results[0].title);
+});
+
 for (const c of CATALOGS) {
   test.describe(`Поиск в каталоге ${c.path}`, () => {
     test('поле поиска присутствует над фильтрами', async ({ page }) => {

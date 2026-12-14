@@ -10,16 +10,17 @@
 /**
  * Курсы, релевантные набору аудиторных сигналов.
  * Скоринг: специализация +3, тип аудитории +2, совпадение course_group +1.
- * При нехватке — дозаполняет популярными активными курсами, чтобы блок не пустовал.
+ * Для редакционного блога можно отключить добор популярными курсами.
  *
  * @param Database $db
  * @param int[]    $specIds ID специализаций
  * @param int[]    $typeIds ID типов аудитории
  * @param string[] $groups  Значения course_group
  * @param int      $limit
+ * @param bool     $allowPopularFallback Дополнять ли список популярными курсами
  * @return array Курсы (id, slug, title, course_group, hours, price, program_type)
  */
-function scoreCoursesByAudience(Database $db, array $specIds, array $typeIds, array $groups, int $limit): array
+function scoreCoursesByAudience(Database $db, array $specIds, array $typeIds, array $groups, int $limit, bool $allowPopularFallback = true): array
 {
     $limit = max(1, $limit);
 
@@ -63,7 +64,7 @@ function scoreCoursesByAudience(Database $db, array $specIds, array $typeIds, ar
         $excludeIds = array_column($courses, 'id');
     }
 
-    if (count($courses) < $limit) {
+    if ($allowPopularFallback && count($courses) < $limit) {
         $need       = $limit - count($courses);
         $fbParams   = [];
         $excludeSql = '';

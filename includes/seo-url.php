@@ -14,15 +14,24 @@
  *   'ac'       => audience category slug
  *   'at'       => audience type slug
  *   'as'       => audience specialization slug
+ *   'organizer' => 'minpros' (федеральные конкурсы), 'portal' (конкурсы портала)
  *   + любые другие параметры уйдут в query string
  * @return string Чистый URL
  */
 function buildSeoUrl($section, $options = []) {
+    if ($section === 'kursy' && ($options['ac'] ?? '') === 'pedagogi'
+        && ($options['at'] ?? '') === 'dou' && ($options['as'] ?? '') === 'vospitatel'
+        && in_array($options['program_type'] ?? '', ['', 'all'], true)) {
+        // Общая подборка для воспитателей включает программы без связи с категорией «Педагоги».
+        unset($options['ac']);
+    }
     $path = '/' . $section;
+    $organizer = $options['organizer'] ?? '';
+    if ($section === 'konkursy' && $organizer === 'minpros') $path .= '/federalnye';
 
     // Подкатегория секции → сегмент пути
     if ($section === 'konkursy' && !empty($options['category']) && $options['category'] !== 'all') {
-        $map = defined('COMPETITION_CATEGORY_URL_MAP') ? COMPETITION_CATEGORY_URL_MAP : [];
+        $map = competitionCategoryPaths();
         if (isset($map[$options['category']])) {
             $path .= '/' . $map[$options['category']];
         }
@@ -87,14 +96,16 @@ function buildSeoUrl($section, $options = []) {
     if ($section === 'kursy' && empty($options['ac']) && empty($options['at']) && !empty($options['as']) && !empty($options['program_type'])) {
         $path .= '/' . rawurlencode($options['as']);
     }
-    if (in_array($section, ['kursy', 'publikacii', 'olimpiady'], true) && isset($options['page']) && ctype_digit((string)$options['page']) && (int)$options['page'] > 1) {
+    $hasCleanPagination = in_array($section, ['kursy', 'publikacii', 'olimpiady', 'blog', 'zhurnal'], true);
+    if ($hasCleanPagination && isset($options['page']) && ctype_digit((string)$options['page']) && (int)$options['page'] > 1) {
         $path .= '/page/' . (int)$options['page'];
     }
     $path .= '/';
 
     // Оставшиеся параметры → query string
     $consumedKeys = ['category', 'status', 'program_type', 'ac', 'at', 'as'];
-    if (in_array($section, ['kursy', 'publikacii', 'olimpiady'], true)) $consumedKeys[] = 'page';
+    if ($section === 'konkursy' && $organizer !== 'portal') $consumedKeys[] = 'organizer';
+    if ($hasCleanPagination) $consumedKeys[] = 'page';
     // 'type' ушёл в путь только если это zhurnal без выбранной аудитории (см. выше) —
     // иначе оставляем его в query string, иначе комбинация «тип+аудитория» потеряется.
     if ($section === 'zhurnal' && empty($options['ac']) && !empty($options['type'])) {
@@ -112,6 +123,11 @@ function buildSeoUrl($section, $options = []) {
     return $path;
 }
 
+function competitionCategoryPaths(): array {
+    return (defined('COMPETITION_CATEGORY_URL_MAP') ? COMPETITION_CATEGORY_URL_MAP : [])
+        + ['professional_mastery' => 'profmasterstvo'];
+}
+
 /**
  * Получить path-prefix для подкатегории секции (для audience-filter)
  *
@@ -121,7 +137,7 @@ function buildSeoUrl($section, $options = []) {
  */
 function getSectionPathPrefix($section, $options = []) {
     if ($section === 'konkursy' && !empty($options['category']) && $options['category'] !== 'all') {
-        $map = defined('COMPETITION_CATEGORY_URL_MAP') ? COMPETITION_CATEGORY_URL_MAP : [];
+        $map = competitionCategoryPaths();
         return $map[$options['category']] ?? '';
     }
     if ($section === 'vebinary' && !empty($options['status'])) {

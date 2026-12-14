@@ -29,13 +29,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // Validate CSRF token
-if (!isset($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
+if (!is_string($_POST['csrf_token'] ?? null) || !validateCSRFToken($_POST['csrf_token'])) {
     echo json_encode(['success' => false, 'message' => 'Недействительный токен безопасности']);
     exit;
 }
 
 // User must be logged in
-$userId = $_SESSION['user_id'] ?? null;
+$userId = verifiedAccountId($db);
 if (!$userId) {
     echo json_encode(['success' => false, 'message' => 'Необходимо авторизоваться']);
     exit;
@@ -65,8 +65,18 @@ try {
         exit;
     }
 
+    if ($publication['status'] !== 'published') {
+        http_response_code(409);
+        echo json_encode(['success' => false, 'message' => 'Свидетельство можно оформить после публикации материала.']);
+        exit;
+    }
+
     // Get or create certificate
     $certificate = $certObj->getByPublicationId($publicationId);
+    if ($certificate && $certificate['status'] !== 'pending') {
+        echo json_encode(['success' => false, 'message' => 'Проверьте уже оформленный документ в кабинете.']);
+        exit;
+    }
     if (!$certificate) {
         $user = $userObj->getById($userId);
         $certificateId = $certObj->create([
@@ -97,7 +107,7 @@ try {
         'ecommerce' => [
             'id' => 'pub-' . $publicationId,
             'name' => $publication['title'] ?? '',
-            'price' => (int)PUBLICATION_CERTIFICATE_PRICE,
+            'price' => (float)($certificate['price'] ?? PUBLICATION_CERTIFICATE_PRICE),
             'category' => 'Публикации',
         ],
     ]);

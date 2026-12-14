@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/../includes/seeded-shuffle.php';
+require_once __DIR__ . '/../includes/school-grade.php';
 
 /**
  * Контент детальной страницы олимпиады.
@@ -113,6 +114,39 @@ class OlympiadPageContent
             $title = preg_replace('/^олимпиада\s*[:—–-]?\s*/iu', '', $title) ?? $title;
         } while ($title !== $before);
         return trim($title, " \t\n\r\0\x0B«»\"");
+    }
+
+    /** @return array{title:string,description:string,grade:?string} */
+    public static function buildMetadata(array $olympiad, string $brand): array
+    {
+        $topic = self::normalizeTitle((string)($olympiad['title'] ?? ''));
+        $subject = self::sanitizePlainText((string)($olympiad['subject'] ?? ''));
+        $role = $olympiad['target_audience'] ?? '';
+        $grade = $role === 'students' ? schoolGradeLabel($olympiad['grade'] ?? null) : null;
+        // Для школьных педагогов старый признак аудитории может расходиться с тестом.
+        // До проверки вопросов не добавляем в метаданные предположение об участнике.
+        $audience = match ($role) {
+            'students' => 'для школьников',
+            'preschoolers' => 'для дошкольников',
+            'pedagogues_dou' => 'для педагогов ДОУ',
+            'pedagogues_ovz' => 'для педагогов, работающих с детьми с ОВЗ',
+            'logopedists' => 'для логопедов',
+            default => '',
+        };
+        $format = trim('Олимпиада ' . $audience);
+        $qualifiers = [$format];
+        foreach ([$subject, $grade] as $detail) {
+            if ($detail !== null && $detail !== '' && !str_contains(mb_strtolower($topic), mb_strtolower($detail))) {
+                $qualifiers[] = $detail;
+            }
+        }
+        $title = $topic === '' ? implode(', ', $qualifiers) : $topic . ' — ' . implode(', ', $qualifiers);
+        $description = $format . ($topic === '' ? '' : ' «' . $topic . '»') . ($grade === null ? '' : ', ' . $grade) . '.';
+        if ($subject !== '' && !str_contains(mb_strtolower($topic), mb_strtolower($subject))) {
+            $description .= ' Направление: ' . $subject . '.';
+        }
+        $description .= ' Бесплатный тест, именной диплом по желанию.';
+        return ['title' => $title . ' | ' . $brand, 'description' => $description, 'grade' => $grade];
     }
 
     public static function sentenceCount(string $text): int

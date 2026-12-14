@@ -94,15 +94,15 @@ $safeName = mb_substr($safeName, 0, 100);
 //   - презентация → .pptx, техкарта/конспект/тест/КТП/классный час → .docx, рабочий лист → .pdf.
 // DOCX/PPTX рендерим из сырого JSON ответа ИИ (ai_output_json). Если его нет
 // (старые материалы) — деградируем до PDF из content.
-$format = strtolower((string)($material['type_format'] ?? $material['file_format'] ?? 'pdf'));
 $aiOutput = !empty($material['ai_output_json'])
     ? json_decode((string)$material['ai_output_json'], true)
     : null;
 if (!empty($material['ai_output_json']) && $aiOutput === null) {
     error_log('material-download: invalid ai_output_json for material=' . $materialId);
 }
+$format = Material::downloadFormat($material, $aiOutput);
 
-if (in_array($format, ['docx', 'pptx'], true) && is_array($aiOutput) && !empty($aiOutput)) {
+if ($format === 'docx' || $format === 'pptx') {
     require_once __DIR__ . '/../classes/renderers/DocxRenderer.php';
     require_once __DIR__ . '/../classes/renderers/PptxRenderer.php';
     // Рендерим во ВРЕМЕННУЮ директорию: файл собирается на лету из ai_output_json,
