@@ -36,6 +36,17 @@ $routes = [
     ["#^r/([A-Za-z0-9_-]+)/?$#", 'pages/cart-restore.php', ['token']],
     ["#^c/([a-f0-9]{32})/([A-Za-z0-9_-]+)/?$#", 'api/email-track/click.php', ['mid', 'u']],
 
+    // Новости
+    ["#^news-sitemap\.xml$#", 'news-feed.php', [], ['type'=>'news']],
+    ["#^novosti/rss\.xml$#", 'news-feed.php', [], ['type'=>'yandex']],
+    ["#^novosti/dzen\.xml$#", 'news-feed.php', [], ['type'=>'dzen']],
+    ["#^novosti/redakciya/$#", 'pages/news-editorial.php', []],
+    ["#^novosti/$#", 'pages/news.php', []],
+    ["#^novosti/page/([1-9][0-9]{0,5})/$#", 'pages/news.php', ['page']],
+    ["#^novosti/rubrika/([a-z-]+)/$#", 'pages/news.php', ['category']],
+    ["#^novosti/rubrika/([a-z-]+)/page/([1-9][0-9]{0,5})/$#", 'pages/news.php', ['category','page']],
+    ["#^novosti/([a-z0-9-]+)/$#", 'pages/news-article.php', ['slug']],
+
     // SEO files
     ["#^robots\.txt$#", 'robots.php', []],
     ["#^sitemap\.xml$#", 'sitemap.php', []],
@@ -192,7 +203,10 @@ if (preg_match('#^kursy/povyshenie-kvalifikatsii/srednyaya-starshaya-shkola/soci
     exit;
 }
 
+if (preg_match('~^novosti(?:/|$)~', $path)) unset($_GET['category'], $_GET['page'], $_GET['slug']);
 $redirects = [
+    ["#^novosti/(rubrika/[a-z-]+/)?page/1/?$#", '/novosti/$1'],
+    ["#^(novosti(?:/[a-z0-9-]+)*)$#", '/$1/'],
     ["#^komanda/?$#", '/team'],
     ["#^kursyb(/.*)?$#", '/kursy$1'],
     ["#^konkurs/([a-z0-9-]+)/?$#", '/konkursy/$1'],

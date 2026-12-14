@@ -9,6 +9,7 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/catalog-seo.php';
 require_once __DIR__ . '/includes/url-helper.php';
 require_once __DIR__ . '/classes/Publication.php';
+require_once __DIR__ . '/classes/NewsFeed.php';
 
 header('Content-Type: application/xml; charset=UTF-8');
 
@@ -358,6 +359,14 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 $stmt = $db->query("SELECT slug, updated_at FROM publications WHERE status = 'published' AND (redirect_to_slug IS NULL OR redirect_to_slug = '') AND source = 'blog' AND noindex = 0 AND indexable_at IS NOT NULL AND indexable_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR) ORDER BY published_at DESC");
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     sitemapUrl($baseUrl . '/blog/' . $row['slug'] . '/', '0.7', 'weekly', $row['updated_at']);
+}
+
+// У новостей есть собственная дата содержательной правки с точностью до секунды.
+try {
+    echo NewsFeed::archive($db, $baseUrl);
+} catch (PDOException $e) {
+    // Старая схема до миграции новостей не должна блокировать основную карту.
+    if ($e->getCode() !== '42S02') throw $e;
 }
 
 // ========================================

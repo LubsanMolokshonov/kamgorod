@@ -171,3 +171,6 @@ __pycache__/
 /editorial/articles/*/previews/
 /editorial/local-drafts/
 /ТГ бот.txt
+
+# Карточки новостей генерируются при выпуске.
+/uploads/news/

@@ -67,7 +67,7 @@ $canonicalUrl = $canonicalUrl ?? (rtrim(SITE_URL, '/') . (parse_url($_SERVER['RE
 $breadcrumbPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $pageBreadcrumbs = [];
 $useSharedBreadcrumbs = isset($db) && http_response_code() < 400 && (
-    preg_match('~^/(kursy|konkursy|olimpiady|vebinary|vebinar|publikaciya|publikacii|zhurnal|blog|material|materialy|material-generator|material-adapter|opublikovat|podpiska|team|o-portale|svedeniya|dou|spo|nachalnaya-shkola|srednyaya-starshaya-shkola)(/|$)~', $breadcrumbPath)
+    preg_match('~^/(kursy|konkursy|olimpiady|vebinary|vebinar|publikaciya|publikacii|zhurnal|blog|novosti|material|materialy|material-generator|material-adapter|opublikovat|podpiska|team|o-portale|svedeniya|dou|spo|nachalnaya-shkola|srednyaya-starshaya-shkola)(/|$)~', $breadcrumbPath)
     || $breadcrumbPath === '/pages/contacts.php');
 if ($useSharedBreadcrumbs) {
     require_once __DIR__ . '/breadcrumb-jsonld-helper.php';
@@ -94,6 +94,10 @@ if ($useSharedBreadcrumbs) {
 <?php endif; ?>
 <?php $canonicalUrl = $canonicalUrl ?? (SITE_URL . strtok($_SERVER['REQUEST_URI'], '?')); ?>
     <link rel="canonical" href="<?php echo htmlspecialchars($canonicalUrl, ENT_QUOTES, 'UTF-8'); ?>">
+
+<?php if ($rdActivePage === 'novosti'): ?>
+    <link rel="alternate" type="application/rss+xml" title="Новости для педагогов — ФГОС-практикум" href="<?= htmlspecialchars(rtrim(SITE_URL, '/') . '/novosti/rss.xml', ENT_QUOTES, 'UTF-8') ?>">
+<?php endif; ?>
 
     <!-- Open Graph -->
 <?php if (empty($ogImage)) $ogImage = SITE_URL . '/assets/images/og-home.jpg'; ?>
@@ -241,7 +245,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
       <img src="/assets/images/logo.svg" alt="Педагогический портал">
     </a>
 
-    <nav class="rd-nav-links">
+    <nav class="rd-nav-links" aria-label="Основная навигация">
       <a class="rd-nav-link<?php echo $rdActivePage === 'konkursy' ? ' active' : ''; ?>" href="/konkursy/">Конкурсы</a>
       <a class="rd-nav-link<?php echo $rdActivePage === 'olimpiady' ? ' active' : ''; ?>" href="/olimpiady/">Олимпиады</a>
       <a class="rd-nav-link<?php echo $rdActivePage === 'vebinary' ? ' active' : ''; ?>" href="/vebinary/">Вебинары</a>
@@ -268,6 +272,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
           <a class="rd-sd-item" href="/materialy/katalog/"><div class="ico">🗂️</div><div><div class="t">Каталог материалов</div><div class="s">Готовые техкарты, конспекты, тесты, презентации</div></div></a>
         </div>
       </div>
+      <a class="rd-nav-link<?= $rdActivePage === 'novosti' ? ' active' : '' ?>" href="/novosti/">Новости</a>
       <a class="rd-nav-link<?php echo $rdActivePage === 'podpiska' ? ' active' : ''; ?>" href="/podpiska/">Подписка</a>
       <a class="rd-nav-link<?php echo $rdActivePage === 'team' ? ' active' : ''; ?>" href="/team/">Команда</a>
     </nav>
@@ -337,6 +342,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
     <a class="rd-mm-link rd-mm-sub" href="/material-generator/">— ИИ-генератор</a>
     <a class="rd-mm-link rd-mm-sub" href="/material-adapter/">— Адаптировать материал</a>
     <a class="rd-mm-link rd-mm-sub" href="/materialy/katalog/">— Каталог материалов</a>
+    <a class="rd-mm-link" href="/novosti/">Новости</a>
     <a class="rd-mm-link" href="/podpiska/">Подписка</a>
     <a class="rd-mm-link" href="/team/">Команда</a>
     <a class="rd-mm-link" href="/o-portale/">О портале</a>

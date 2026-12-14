@@ -40,3 +40,4 @@ Allow: /*.svg
 Allow: /*.jpg
 
 Sitemap: <?php echo $siteUrl; ?>/sitemap.xml
+Sitemap: <?php echo $siteUrl; ?>/news-sitemap.xml

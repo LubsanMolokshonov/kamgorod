@@ -1,0 +1,10 @@
+[Unit]
+Description=ФГОС-практикум — проверка новостей каждые 30 минут
+
+[Timer]
+OnCalendar=*-*-* *:00,30:00
+Persistent=true
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

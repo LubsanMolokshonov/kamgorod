@@ -35,7 +35,7 @@ function pageBreadcrumbs(PDO $pdo, string $path, string $canonical, string $labe
     $parents = [];
     $section = explode('/', trim($path, '/'))[0];
     $hubs = ['kursy'=>'Курсы','konkursy'=>'Конкурсы','olimpiady'=>'Олимпиады','vebinary'=>'Вебинары',
-        'vebinar'=>'Вебинары','publikaciya'=>'Публикации','publikacii'=>'Публикации','blog'=>'Блог',
+        'vebinar'=>'Вебинары','publikaciya'=>'Публикации','publikacii'=>'Публикации','blog'=>'Блог','novosti'=>'Новости',
         'material'=>'Материалы','materialy'=>'Материалы','material-generator'=>'Генератор материалов', 'svedeniya'=>'Сведения об организации'];
     $parentSection = ['vebinar'=>'vebinary','publikaciya'=>'publikacii','material'=>'materialy'][$section] ?? $section;
     if (isset($hubs[$section]) && $path !== '/' . $parentSection . '/') $parents['/' . $parentSection . '/'] = $hubs[$section];

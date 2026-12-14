@@ -42,3 +42,12 @@ body .seo-breadcrumbs li [aria-current="page"] { min-width: 0; white-space: norm
   .rd-chip-list { gap: 8px; }
   .rd-chip-row a { display: inline-flex; align-items: center; min-height: 44px; }
 }
+
+/* Сохраняем место для поиска при полной строке меню с разделом новостей. */
+@media (min-width: 1391px) {
+  .rd-nav-links { gap: 0; margin-left: 0; }
+  .rd-nav-link { padding-inline: 8px; }
+}
+@media (max-width: 360px) {
+  .rd-foot-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}

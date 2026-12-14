@@ -165,6 +165,16 @@ $offersData = [
     }, $topPublications),
 ];
 
+$latestNews = [];
+try {
+    require_once __DIR__ . '/classes/News.php';
+    $latestNews = (new News($db))->published(3);
+} catch (Throwable $e) {
+    // Отсутствие таблиц новостей во время выпуска не должно прерывать работу главной.
+    error_log('Не удалось получить новости для главной: ' . $e->getCode());
+}
+if ($latestNews) $additionalCSS[] = '/assets/css/news.css';
+
 include __DIR__ . '/includes/header-redesign.php';
 ?>
 
@@ -297,6 +307,8 @@ include __DIR__ . '/includes/header-redesign.php';
     </div>
   </div>
 </section>
+
+<?php if ($latestNews) include __DIR__ . '/includes/news-home.php'; ?>
 
 <!-- Преимущества (GEO-блок) -->
 <section class="rd-section tight rd-advantages-section">

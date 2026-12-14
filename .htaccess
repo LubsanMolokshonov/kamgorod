@@ -101,6 +101,18 @@ RewriteRule ^oplata-kursa(?:/[1-9][0-9]{0,9})?/?$ pages/course-checkout.php [END
 # Email click-tracker (path-only формат, аналогично magic)
 RewriteRule ^c/([a-f0-9]{32})/([A-Za-z0-9_-]+)/?$ api/email-track/click.php?mid=$1&u=$2 [L,QSA]
 
+# Новости. Категорию, страницу и тип ленты определяет только путь.
+RewriteRule ^news-sitemap\.xml$ news-feed.php?type=news [END]
+RewriteRule ^novosti/rss\.xml$ news-feed.php?type=yandex [END]
+RewriteRule ^novosti/dzen\.xml$ news-feed.php?type=dzen [END]
+RewriteRule ^novosti/redakciya/$ pages/news-editorial.php [END,QSD]
+RewriteRule ^novosti/(rubrika/[a-z-]+/)?page/1/$ %{ENV:SEO_ORIGIN}/novosti/$1 [R=301,L]
+RewriteRule ^novosti/$ pages/news.php [END,QSD]
+RewriteRule ^novosti/page/([1-9][0-9]{0,5})/$ pages/news.php?page=$1 [END]
+RewriteRule ^novosti/rubrika/([a-z-]+)/$ pages/news.php?category=$1 [END]
+RewriteRule ^novosti/rubrika/([a-z-]+)/page/([1-9][0-9]{0,5})/$ pages/news.php?category=$1&page=$2 [END]
+RewriteRule ^novosti/([a-z0-9-]+)/$ pages/news-article.php?slug=$1 [END]
+
 # SEO files
 RewriteRule ^robots\.txt$ robots.php [L]
 RewriteRule ^sitemap\.xml$ sitemap.php [L]

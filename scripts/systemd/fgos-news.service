@@ -1,0 +1,16 @@
+[Unit]
+Description=ФГОС-практикум — проверка и выпуск педагогических новостей
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/var/www/kamgorod
+ExecStart=/usr/bin/python3 -I scripts/news-runner.py --publish
+TimeoutStartSec=28min
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/run
