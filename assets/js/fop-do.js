@@ -7,6 +7,10 @@
     if (!filters.querySelector('input[type="search"]') && typeof filters.requestSubmit === 'function') {
         filters.querySelector('.fop-apply').hidden = true;
         filters.addEventListener('change', () => filters.requestSubmit());
+        // Месяц или возраст могли поменять до загрузки отложенного скрипта.
+        if (Array.from(filters.querySelectorAll('option[selected]')).some(option => !option.selected)) {
+            filters.requestSubmit();
+        }
     } else {
         // Пока фильтры не применены, на экране остаётся предыдущая подборка.
         filters.addEventListener('input', () => {

@@ -357,3 +357,11 @@ a.author-topic:hover {
   aspect-ratio: 1536 / 283;
   object-fit: cover;
 }
+
+/* У обложек и схем блога разные пропорции. Сохраняем рисунок целиком. */
+.pub-article--blog .pub-cover,
+.pub-article--blog .pub-body figure.pub-inline-img.pub-inline-img--wide img {
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
