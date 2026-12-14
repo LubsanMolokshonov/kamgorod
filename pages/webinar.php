@@ -45,6 +45,7 @@ $userEmail = $_SESSION['user_email'] ?? '';
 $existingReg = $userEmail ? $registrationObj->getByWebinarAndEmail($webinar['id'], $userEmail) : null;
 $isRegistered = $existingReg && canAccessPurchaseResource($db, 'webinar_registration', (int)$existingReg['id'], (int)$existingReg['user_id']);
 
+$webinar = lecturePublicCopy($webinar);
 $now = new DateTimeImmutable();
 $format = webinarFormat($webinar, $now);
 $isUpcoming = $format['type'] === 'event';
@@ -133,11 +134,17 @@ include __DIR__ . '/../includes/header-redesign.php';
       <?php if (!empty($webinar['short_description'])): ?>
         <p class="rd-hero-sub reveal"><?php echo htmlspecialchars($webinar['short_description']); ?></p>
       <?php endif; ?>
-      <div class="rd-hero-bullets reveal-stagger">
-        <div class="rd-hb"><span class="check"></span><?= $accessText ?></div>
-        <?php if ($isAutowebinar): ?><div class="rd-hb"><span class="check"></span><?= $quizText ?></div><?php endif; ?>
-        <?php if ($canRegister): ?><div class="rd-hb"><span class="check"></span>Именной сертификат по желанию</div><?php endif; ?>
-      </div>
+      <?php if ($recordingUnavailable): ?>
+        <div class="lecture-access-note">
+          <strong>Видео временно недоступно</strong>
+          <p>Регистрация и тест открыты. Если вам нужна запись, напишите в поддержку на <a href="mailto:info@fgos.pro">info@fgos.pro</a> и укажите тему видеолекции.</p>
+        </div>
+      <?php endif; ?>
+      <ul class="lecture-terms">
+        <?php if (!$recordingUnavailable): ?><li><?= $accessText ?></li><?php endif; ?>
+        <?php if ($isAutowebinar): ?><li><?= $quizText ?></li><?php endif; ?>
+        <?php if ($canRegister): ?><li>Именной сертификат оформляется по желанию.</li><?php endif; ?>
+      </ul>
       <div class="rd-hero-cta reveal">
         <?php if ($canRegister): ?>
           <a href="#registration-form" class="rd-btn rd-btn-primary"><?= $ctaText ?></a>
@@ -188,7 +195,7 @@ include __DIR__ . '/../includes/header-redesign.php';
   <div class="rd-wrap">
     <div class="reveal rd-detail-head" style="margin-bottom:28px;">
       <div class="rd-eyebrow">О <?php echo $isAutowebinar ? 'видеолекции' : 'вебинаре'; ?></div>
-      <h2 class="rd-section-title">Что внутри</h2>
+      <h2 class="rd-section-title"><?= $isAutowebinar ? 'Программа видеолекции' : 'Что внутри' ?></h2>
     </div>
     <div class="rd-detail-grid">
       <div class="rd-detail-content">
@@ -237,7 +244,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           </svg>
           <p>Вы уже зарегистрированы!</p>
           <?php if ($isAutowebinar): ?>
-            <a href="/kabinet/videolektsiya/<?= (int)$existingReg['id'] ?>" class="rd-btn rd-btn-primary">Перейти к видеолекции</a>
+            <a href="/kabinet/videolektsiya/<?= (int)$existingReg['id'] ?>" class="rd-btn rd-btn-primary"><?= $recordingUnavailable ? 'Открыть тест в кабинете' : 'Перейти к видеолекции' ?></a>
           <?php elseif (!$isUpcoming): ?>
             <a href="mailto:info@fgos.pro" class="rd-btn rd-btn-primary">Уточнить доступ к записи</a>
           <?php else: ?>

@@ -395,6 +395,7 @@ include __DIR__ . "/../includes/header-redesign.php";
         <?php else: ?>
           <div class="rd-grid reveal-stagger" id="webinarsGrid">
             <?php foreach ($webinars as $webinar):
+                $webinar = lecturePublicCopy($webinar);
                 $format = webinarFormat($webinar, $now);
                 $isUpcoming = $format['type'] === 'event';
                 $isAuto = $format['type'] === 'lecture';

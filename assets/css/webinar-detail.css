@@ -3,6 +3,28 @@
  * Дополняет assets/css/redesign.css.
  */
 
+.lecture-access-note {
+  margin: 18px 0 14px;
+  padding: 14px 16px;
+  border: 1px solid #f1d7a4;
+  border-radius: 14px;
+  background: #fffaef;
+  color: #643a12;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.lecture-access-note p { margin: 4px 0 0; }
+.lecture-access-note a { color: inherit; text-decoration: underline; }
+.lecture-terms {
+  margin: 16px 0 24px;
+  padding-inline-start: 20px;
+  list-style: disc;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.lecture-terms li + li { margin-top: 6px; }
+.lecture-terms li::marker { color: #4840b7; }
+
 /* ===== Hero — фото спикера справа ===== */
 .rd-hero-art-webinar {
   position: relative;

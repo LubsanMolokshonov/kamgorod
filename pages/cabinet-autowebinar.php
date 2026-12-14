@@ -60,10 +60,11 @@ $certificateOffer = currentDocumentOffer($db, (float)($webinar['certificate_pric
 $certificateHours = $webinar['certificate_hours'] ?? 2;
 
 require_once __DIR__ . '/../includes/lecture-recording.php';
+$webinar = lecturePublicCopy($webinar);
 
 // Page meta
 $pageTitle = 'Видеолекция: ' . $webinar['title'] . ' | ' . SITE_NAME;
-$pageDescription = 'Просмотрите запись вебинара, пройдите тест и получите сертификат';
+$pageDescription = 'Видеолекция, тест и условия получения сертификата';
 $additionalCSS = ['/assets/css/cabinet-redesign.css?v=' . filemtime(__DIR__ . '/../assets/css/cabinet-redesign.css')];
 $noindex = true;
 $useRedesignBody = true;
@@ -95,7 +96,7 @@ include __DIR__ . '/../includes/header.php';
         <div class="autowebinar-section autowebinar-recording">
             <div class="section-step">
                 <span class="step-number <?php echo $quizPassed ? 'step-done' : ''; ?>">1</span>
-                <h2>Посмотрите запись вебинара</h2>
+                <h2>Запись видеолекции</h2>
             </div>
             <?php if (lectureRecordingAvailable($webinar)): ?>
                 <p>Просмотрите запись вебинара перед прохождением теста.</p>

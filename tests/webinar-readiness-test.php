@@ -65,4 +65,20 @@ foreach ([true, false] as $subscriptionOnly) {
     $check(documentOfferLabel(280, true, $subscriptionOnly) === 'входит в вашу подписку', 'Повторный платёж подписчика');
 }
 
+// Исторический анонс в базе. Файл миграции читаем только как текст.
+$source = file_get_contents(__DIR__ . '/../database/migrations/101_add_kriterialnoe_ocenivanie_webinar.sql');
+$check(preg_match("~'(<h3>О чём вебинар.*?</ul>)',\s*'(Бесплатный вебинар.*?)',~su", $source, $matches) === 1, 'Текст эфира');
+$old = ['status'=>'videolecture', 'slug'=>'kriterialnoe-ocenivanie-7-instrumentov',
+    'description'=>$matches[1], 'short_description'=>$matches[2]];
+$copy = lecturePublicCopy($old);
+$check(!str_contains(implode(' ', $copy), '85%') && !str_contains($copy['description'], 'спикер разберёт'), 'Устаревший анонс');
+$check(substr_count(explode('</ul>', $copy['description'])[0], '<li>') === 7, 'Семь пунктов программы');
+$old['description'] = 'Новая программа';
+$old['short_description'] = 'Новый анонс';
+$check(lecturePublicCopy($old) === $old, 'Сохранение правок через админку');
+$live = ['status'=>'scheduled', 'short_description'=>'Бесплатный вебинар для учителей'];
+$check(lecturePublicCopy($live) === $live, 'Сохранение будущего эфира');
+$live['status'] = 'videolecture';
+$check(lecturePublicCopy($live)['short_description'] === 'Видеолекция для учителей', 'Смена формата');
+
 echo "Пройдено проверок вебинаров — $checks.\n";
