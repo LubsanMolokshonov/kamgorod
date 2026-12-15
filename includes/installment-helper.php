@@ -25,8 +25,13 @@ function calculateInstallment(float $finalPrice): array {
     ];
 }
 
-/** Предложение считается по варианту записи и времени её создания на сервере. */
-function courseInstallmentQuote(array $enrollment, ?int $now = null): array {
+/** Скидка подписки применяется один раз к публичной цене курса. */
+function coursePriceWithSubscription(float $price, int $subscriptionDiscount): float {
+    return round($price - round($price * $subscriptionDiscount / 100, 2), 2);
+}
+
+/** Условия принятой заявки сохраняются. Скидка подписки заменяет скидку первых 10 минут. */
+function courseInstallmentQuote(array $enrollment, ?int $now = null, int $subscriptionDiscount = 0): array {
     if (($enrollment['installment_total'] ?? null) !== null && (int)($enrollment['installment_months'] ?? 0) > 0) {
         $amount = (float)$enrollment['installment_total'];
         return ['available' => true, 'monthly' => (int)$enrollment['installment_monthly_amount'],
@@ -36,9 +41,10 @@ function courseInstallmentQuote(array $enrollment, ?int $now = null): array {
     $variant = ($enrollment['ab_variant'] ?? null) ?: CoursePriceAB::getVariant();
     $base = CoursePriceAB::getAdjustedPrice((float)$enrollment['price'], $variant, $enrollment['program_type'] ?? null);
     $created = new DateTimeImmutable($enrollment['enrolled_at'], new DateTimeZone('UTC'));
-    $deadline = $created->getTimestamp() + 600;
-    $discounted = ($now ?? time()) < $deadline;
-    $price = $discounted ? round($base * 0.9, 2) : $base;
+    $deadline = $subscriptionDiscount > 0 ? null : $created->getTimestamp() + 600;
+    $price = $subscriptionDiscount > 0
+        ? coursePriceWithSubscription($base, $subscriptionDiscount)
+        : (($now ?? time()) < $deadline ? round($base * 0.9, 2) : $base);
     return calculateInstallment($price) + ['amount_kopecks' => (int)round($price * 100), 'deadline' => $deadline];
 }
 

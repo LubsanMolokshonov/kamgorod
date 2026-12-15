@@ -104,7 +104,7 @@ function checkoutFixture(): array
             id INTEGER PRIMARY KEY, email TEXT UNIQUE, has_lifetime_discount INTEGER DEFAULT 0,
             individual_cart_discount REAL, individual_course_discount REAL
         );
-        CREATE TABLE user_subscriptions (id INTEGER PRIMARY KEY, user_id INTEGER, plan_id INTEGER, status TEXT, expires_at TEXT);
+        CREATE TABLE user_subscriptions (id INTEGER PRIMARY KEY, user_id INTEGER, plan_id INTEGER, status TEXT, started_at TEXT, expires_at TEXT);
         CREATE TABLE subscription_plans (id INTEGER PRIMARY KEY, slug TEXT, name TEXT, monthly_generation_tokens INTEGER,
             course_discount_percent INTEGER, includes_ai_bot INTEGER);
         CREATE TABLE email_campaign_discounts (
@@ -347,6 +347,25 @@ try {
     $pdo->exec("INSERT INTO course_enrollments (id, course_id, user_id, email, status, created_at)
         VALUES (11, 1, 1, 'owner@example.test', 'paid', '2019-01-02 00:00:00')");
     checkoutAssert('Ранее оплаченный курс допускает отдельную более позднюю запись', true, $checkout->pay(10, 1)['success']);
+
+    [$pdo, $provider, $bitrix, $checkout] = checkoutFixture();
+    $pdo->exec("INSERT INTO subscription_plans VALUES (2,'pro','Про',NULL,25,0);
+                INSERT INTO user_subscriptions VALUES (1,1,2,'active',datetime('now','-1 day'),datetime('now','+1 month'));
+                UPDATE courses SET price=20001;
+                UPDATE course_enrollments SET created_at=NOW();
+                UPDATE users SET has_lifetime_discount=1 WHERE id=1");
+    $guest = new CourseCheckout($pdo, $provider, $bitrix, useAccountDiscounts: false);
+    checkoutAssert('Гость не получает скидку Про по чужому адресу почты', 1800090, $guest->quote(10,1)['amount_kopecks']);
+    $subPrice = $checkout->quote(10, 1)['amount_kopecks'];
+    checkoutAssert('Цена Про не суммируется с другими скидками', 1500075, $subPrice);
+    checkoutAssert('По ссылке и в кабинете цена Про одинакова', $subPrice, $checkout->quote(10, 1, true, 77)['amount_kopecks']);
+    $courseRow = ['price'=>20001, 'ab_variant'=>'A', 'program_type'=>'kpk', 'enrolled_at'=>gmdate('Y-m-d H:i:s')];
+    $rate = (new SubscriptionService($pdo))->getCourseDiscountPercent(1, true);
+    checkoutAssert('Рассрочка и онлайн-оплата Про совпадают до копейки', $subPrice,
+        courseInstallmentQuote($courseRow, subscriptionDiscount: $rate)['amount_kopecks']);
+    $pdo->exec("UPDATE user_subscriptions SET expires_at=NOW()");
+    checkoutAssert('При утрате льготы нужно подтвердить новую цену', 'price_changed', $checkout->pay(10, 1, $subPrice)['state']);
+    checkoutAssert('До подтверждения новой цены обращения к магазину нет', [], $provider->calls);
 } finally {
     if (is_file(BASE_PATH . '/logs/payment.log')) {
         unlink(BASE_PATH . '/logs/payment.log');

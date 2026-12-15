@@ -65,39 +65,54 @@ class UserTokens
      */
     public function charge(int $userId, int $amount, string $reason, array $meta = []): int
     {
+        return $this->chargeWithAmount($userId, $amount, $reason, $meta)[0];
+    }
+
+    /** @return array{int,int} Номер транзакции и фактически списанные токены. */
+    public function chargeWithAmount(int $userId, int $amount, string $reason, array $meta = []): array
+    {
         if ($amount <= 0) {
             throw new InvalidArgumentException('charge amount must be positive');
         }
         $this->validateReason($reason, ['generation', 'adaptation', 'download', 'admin_deduct']);
 
-        // Белый список: без ограничений по токенам — не списываем (баланс остаётся
-        // прежним) и не бросаем NotEnoughTokensException. Пишем нулевую транзакцию
-        // для аудита факта генерации; refund() для таких пользователей тоже no-op.
-        if (isUnlimitedMaterialUser($this->pdo, $userId)) {
-            $this->db->beginTransaction();
-            try {
-                $this->ensureRow($userId);
-                $meta['notes'] = trim(($meta['notes'] ?? '') . ' [unlimited: без списания]');
-                $txnId = $this->logTransaction($userId, 0, $reason, $meta);
-                $this->db->commit();
-                return $txnId;
-            } catch (Throwable $e) {
-                if ($this->pdo->inTransaction()) {
-                    $this->db->rollback();
-                }
-                throw $e;
-            }
+        // Если проверка тарифа недоступна, нельзя списать токены по умолчанию.
+        require_once __DIR__ . '/SubscriptionService.php';
+        $subscriptions = new SubscriptionService($this->pdo);
+        $subscriptions->getActiveSubscription($userId, true);
+        $unlimited = isUnlimitedMaterialUser($this->pdo, $userId);
+        if (!$unlimited && $reason !== 'admin_deduct') {
+            // Скачивание и разблокировка превью возможны без захода в генератор.
+            $subscriptions->grantMonthlyTokensIfDue($userId);
         }
 
         $this->db->beginTransaction();
         try {
             $this->ensureRow($userId);
 
-            $stmt = $this->pdo->prepare(
-                "SELECT balance FROM user_tokens WHERE user_id = ? FOR UPDATE"
-            );
+            $lock = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $stmt = $this->pdo->prepare("SELECT balance FROM user_tokens WHERE user_id = ?" . $lock);
             $stmt->execute([$userId]);
             $current = (int)$stmt->fetchColumn();
+
+            // Два параллельных скачивания проходят внешнюю проверку одновременно.
+            // Под блокировкой баланса повторное списание за тот же файл исключено.
+            if ($reason === 'download' && !empty($meta['material_id'])) {
+                $paid = $this->db->queryOne(
+                    "SELECT id FROM token_transactions WHERE user_id=? AND reason='download' AND material_id=? LIMIT 1",
+                    [$userId, $meta['material_id']]
+                );
+                if ($paid) {
+                    $this->db->commit();
+                    return [(int)$paid['id'], 0];
+                }
+            }
+            if ($unlimited) {
+                $meta['notes'] = trim(($meta['notes'] ?? '') . ' [без списания]');
+                $txnId = $this->logTransaction($userId, 0, $reason, $meta);
+                $this->db->commit();
+                return [$txnId, 0];
+            }
 
             if ($current < $amount) {
                 $this->db->rollback();
@@ -116,7 +131,7 @@ class UserTokens
             $txnId = $this->logTransaction($userId, -$amount, $reason, $meta);
 
             $this->db->commit();
-            return $txnId;
+            return [$txnId, $amount];
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) {
                 $this->db->rollback();
@@ -135,7 +150,9 @@ class UserTokens
         }
         $this->validateReason($reason, ['signup_bonus', 'purchase', 'refund', 'admin_grant', 'subscription']);
 
-        $this->db->beginTransaction();
+        // Подписка и возврат проверяют журнал и пополняют баланс в одной транзакции.
+        $ownTransaction = !in_array($reason, ['subscription', 'refund'], true) || !$this->pdo->inTransaction();
+        if ($ownTransaction) $this->db->beginTransaction();
         try {
             $this->ensureRow($userId);
 
@@ -148,10 +165,10 @@ class UserTokens
 
             $txnId = $this->logTransaction($userId, $amount, $reason, $meta);
 
-            $this->db->commit();
+            if ($ownTransaction) $this->db->commit();
             return $txnId;
         } catch (Throwable $e) {
-            if ($this->pdo->inTransaction()) {
+            if ($ownTransaction && $this->pdo->inTransaction()) {
                 $this->db->rollback();
             }
             throw $e;
@@ -164,13 +181,38 @@ class UserTokens
      */
     public function refund(int $userId, int $amount, int $originalTxnId, array $meta = []): int
     {
-        // Белый список: списания не было (charge — нулевая транзакция), поэтому и
-        // возвращать нечего — иначе баланс бы рос на каждой неудачной генерации.
-        if (isUnlimitedMaterialUser($this->pdo, $userId)) {
-            return 0;
+        // За время работы очереди подписка могла начаться или закончиться.
+        // Возвращаем только реально списанные токены и один раз, даже если
+        // одновременно пришли ошибка от генератора и восстановление по таймауту.
+        $this->pdo->beginTransaction();
+        try {
+            $lock = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $original = $this->db->queryOne(
+                "SELECT delta FROM token_transactions WHERE id=? AND user_id=? AND reason IN ('generation','adaptation')" . $lock,
+                [$originalTxnId, $userId]
+            );
+            if (!$original || (int)$original['delta'] > 0) {
+                throw new DomainException('Не найдено списание за обработку материала');
+            }
+            $marker = " refund_of_txn={$originalTxnId}";
+            if ((int)$original['delta'] === 0 || $this->db->queryOne(
+                "SELECT id FROM token_transactions WHERE user_id=? AND reason='refund' AND notes LIKE ? LIMIT 1",
+                [$userId, '%' . $marker]
+            )) {
+                $this->pdo->commit();
+                return 0;
+            }
+            if ($amount !== -(int)$original['delta']) {
+                throw new DomainException('Сумма возврата не совпадает со списанием токенов');
+            }
+            $meta['notes'] = ($meta['notes'] ?? '') . $marker;
+            $refundId = $this->credit($userId, $amount, 'refund', $meta);
+            $this->pdo->commit();
+            return $refundId;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
         }
-        $meta['notes'] = ($meta['notes'] ?? '') . " refund_of_txn={$originalTxnId}";
-        return $this->credit($userId, $amount, 'refund', $meta);
     }
 
     /**
@@ -213,9 +255,12 @@ class UserTokens
 
     private function ensureRow(int $userId): void
     {
+        // При параллельной работе сразу берём эксклюзивную блокировку существующего баланса.
+        $onConflict = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite'
+            ? 'ON CONFLICT(user_id) DO NOTHING' : 'ON DUPLICATE KEY UPDATE user_id=user_id';
         $this->db->execute(
-            "INSERT IGNORE INTO user_tokens (user_id, balance, lifetime_earned, lifetime_spent)
-             VALUES (?, 0, 0, 0)",
+            "INSERT INTO user_tokens (user_id, balance, lifetime_earned, lifetime_spent)
+             VALUES (?, 0, 0, 0) $onConflict",
             [$userId]
         );
     }

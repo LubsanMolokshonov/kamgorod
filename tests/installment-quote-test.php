@@ -20,6 +20,7 @@ $enrollment['installment_months'] = 12;
 $enrollment['installment_monthly_amount'] = 900;
 $saved = courseInstallmentQuote($enrollment, $start + 86400);
 $expect([$saved['amount_kopecks'], $saved['monthly'], $saved['months']], [1080000, 900, 12], 'Принятые условия после смены цены и окончания скидки');
+$expect(courseInstallmentQuote($enrollment, $start, 25), $saved, 'Подписка не меняет принятую рассрочку');
 $expect(formatRub(11000.50), '11 000,50 ₽', 'Отображение копеек');
 $db = new PDO('sqlite::memory:');
 $db->exec('CREATE TABLE course_installment_quotes (enrollment_id INT, total_amount DECIMAL, months INT)');
@@ -28,4 +29,14 @@ $row = ['id' => 1, 'status' => 'installment_requested', 'installment_monthly_amo
 $terms = courseDealTerms($db, $row, ['price' => 20000, 'program_type' => 'kpk']);
 $expect([$terms['amount'], $terms['payment']['installment_monthly'], $terms['payment']['installment_months']],
         [10800.0,900,12], 'Первичная сделка использует снимок рассрочки');
+define('COURSE_FIXED_DISCOUNT_KPK', 55);
+define('COURSE_FIXED_DISCOUNT_PP', 10);
+foreach (['kpk' => 1350000, 'pp' => 2700000] as $program => $amount) {
+    $course = ['price'=>40000, 'ab_variant'=>'D', 'program_type'=>$program, 'enrolled_at'=>'2026-01-02 10:00:00'];
+    $quote = courseInstallmentQuote($course, $start, 25);
+    $expect([$quote['amount_kopecks'], $quote['deadline']], [$amount, null], "Скидка Про для {$program}");
+    $expect(courseInstallmentQuote($course, $start + 601, 25), $quote, "Скидка Про после 10 минут для {$program}");
+}
+$course['price'] = 14000;
+$expect(courseInstallmentQuote($course, $start, 25)['available'], false, 'Порог применяется к цене после скидки Про');
 echo "OK: рассрочка, граница скидки и сохранённые условия\n";

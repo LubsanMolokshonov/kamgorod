@@ -137,7 +137,7 @@ function sendSubscriptionMaxNotification(int $userId, array $order, int $subscri
         }
 
         $sub = $dbh->queryOne(
-            "SELECT us.period, us.expires_at, p.name AS plan_name
+            "SELECT us.period, us.expires_at, us.started_at, us.started_at > CURRENT_TIMESTAMP AS scheduled, p.name AS plan_name
                FROM user_subscriptions us
                JOIN subscription_plans p ON p.id = us.plan_id
               WHERE us.id = ?",
@@ -161,13 +161,15 @@ function sendSubscriptionMaxNotification(int $userId, array $order, int $subscri
             return 'skipped';
         }
 
-        $magicUrl  = generateMagicUrl($userId, '/podpiska/', 14);
+        $magicUrl  = generateMagicUrl($userId, '/kabinet/', 14);
         $periodStr = ($sub['period'] === 'yearly' || $sub['period'] === 'annual') ? 'год' : 'месяц';
-        $untilStr  = !empty($sub['expires_at']) ? date('d.m.Y', strtotime((string)$sub['expires_at'])) : '';
+        require_once __DIR__ . '/../classes/SubscriptionStatus.php';
+        $untilStr = !empty($sub['expires_at']) ? SubscriptionStatus::date($sub['expires_at']) : '';
+        $state = $sub['scheduled'] ? 'оплачена. Начало действия ' . SubscriptionStatus::date($sub['started_at']) : 'активирована';
 
         $emailPart  = $email !== '' ? " Чек отправлен на вашу почту {$email}." : ' Чек отправлен на вашу почту.';
         $untilPart  = $untilStr !== '' ? " Действует до {$untilStr}." : '';
-        $text = "Спасибо! Подписка «{$planName}» ({$periodStr}) активирована.{$untilPart}"
+        $text = "Спасибо! Подписка «{$planName}» ({$periodStr}) {$state}.{$untilPart}"
               . $emailPart
               . " Управление подпиской — в личном кабинете: {$magicUrl}";
 

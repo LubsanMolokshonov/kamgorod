@@ -128,7 +128,8 @@ $subscriptionsSold     = (int)$subPeriodRow['sold'];
 $subscriptionsRevenue  = (float)$subPeriodRow['revenue'];
 $subscriptionsAvgCheck = $subscriptionsSold > 0 ? round($subscriptionsRevenue / $subscriptionsSold) : 0;
 
-$stmtActiveSubs = $db->prepare("SELECT COUNT(*) FROM user_subscriptions WHERE status = 'active'");
+require_once __DIR__ . '/../classes/SubscriptionStatus.php';
+$stmtActiveSubs = $db->prepare("SELECT COUNT(DISTINCT us.user_id) FROM user_subscriptions us WHERE (" . SubscriptionStatus::STATUS_SQL . ")='active'");
 $stmtActiveSubs->execute();
 $activeSubscribersCount = (int)$stmtActiveSubs->fetchColumn();
 

@@ -48,7 +48,7 @@ class MaterialAdapter
         $sourceText = mb_substr($sourceText, 0, self::MAX_SOURCE_CHARS);
         $instructions = mb_substr($instructions, 0, self::MAX_INSTRUCTIONS_CHARS);
 
-        $chargeTxnId = $this->tokens->charge(
+        [$chargeTxnId, $tokensCharged] = $this->tokens->chargeWithAmount(
             $userId,
             self::TOKEN_COST,
             'adaptation',
@@ -60,7 +60,7 @@ class MaterialAdapter
             'source_text' => $sourceText,
             'instructions' => $instructions,
             'ai_model_used' => $this->ai->resolveModel('default'),
-            'tokens_charged' => self::TOKEN_COST,
+            'tokens_charged' => $tokensCharged,
             'status' => 'running',
         ]);
 
@@ -105,11 +105,11 @@ class MaterialAdapter
             return [
                 'adaptation_id' => $adaptationId,
                 'result_text' => $resultText,
-                'tokens_charged' => self::TOKEN_COST,
+                'tokens_charged' => $tokensCharged,
             ];
         } catch (Throwable $e) {
             try {
-                $this->tokens->refund($userId, self::TOKEN_COST, $chargeTxnId, [
+                $this->tokens->refund($userId, $tokensCharged, $chargeTxnId, [
                     'notes' => 'auto-refund on adaptation failure: adaptation_id=' . $adaptationId,
                 ]);
             } catch (Throwable $refundError) {

@@ -6,6 +6,7 @@ require_once __DIR__ . '/../includes/auth.php'; // admin auth guard
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../classes/Database.php';
+require_once __DIR__ . '/../../classes/SubscriptionStatus.php';
 
 $pageTitle = 'Подписки';
 
@@ -19,10 +20,11 @@ if ($statusFilter && !in_array($statusFilter, $validStatuses, true)) {
     $statusFilter = '';
 }
 
+$effectiveStatus = SubscriptionStatus::STATUS_SQL;
 $where = '';
 $params = [];
 if ($statusFilter) {
-    $where = 'WHERE us.status = ?';
+    $where = "WHERE ($effectiveStatus) = ?";
     $params[] = $statusFilter;
 }
 
@@ -33,7 +35,7 @@ $total = (int)$stmt->fetch(PDO::FETCH_ASSOC)['total'];
 $totalPages = max(1, ceil($total / $perPage));
 
 $stmt = $db->prepare("
-    SELECT us.*, u.email, u.full_name, p.name AS plan_name, p.slug AS plan_slug
+    SELECT us.*, ($effectiveStatus) AS display_status, u.email, u.full_name, p.name AS plan_name, p.slug AS plan_slug
     FROM user_subscriptions us
     JOIN users u ON us.user_id = u.id
     JOIN subscription_plans p ON us.plan_id = p.id
@@ -46,7 +48,7 @@ $subs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Сводка
 $summary = $db->query("
-    SELECT status, COUNT(*) AS cnt FROM user_subscriptions GROUP BY status
+    SELECT ($effectiveStatus) AS display_status, COUNT(*) AS cnt FROM user_subscriptions us GROUP BY display_status
 ")->fetchAll(PDO::FETCH_KEY_PAIR);
 
 $statusNames = ['active' => 'Активна', 'pending' => 'Ожидание', 'cancelled' => 'Отменена', 'expired' => 'Истекла'];
@@ -102,10 +104,10 @@ include __DIR__ . '/../includes/header.php';
                             </td>
                             <td><?php echo htmlspecialchars($s['plan_name']); ?></td>
                             <td><?php echo $s['period'] === 'yearly' ? 'Год' : 'Месяц'; ?></td>
-                            <td><span class="badge <?php echo $statusBadges[$s['status']] ?? 'badge-warning'; ?>"><?php echo $statusNames[$s['status']] ?? $s['status']; ?></span></td>
-                            <td><?php echo $s['started_at'] ? date('d.m.Y', strtotime($s['started_at'])) : '—'; ?></td>
-                            <td><?php echo $s['expires_at'] ? date('d.m.Y', strtotime($s['expires_at'])) : '—'; ?></td>
-                            <td><?php echo $s['auto_renew'] ? '✓' : '—'; ?></td>
+                            <td><span class="badge <?= $statusBadges[$s['display_status']] ?? 'badge-warning' ?>"><?= $statusNames[$s['display_status']] ?? '—' ?></span></td>
+                            <td><?= $s['started_at'] ? SubscriptionStatus::date($s['started_at']) : '—' ?></td>
+                            <td><?= $s['expires_at'] ? SubscriptionStatus::date($s['expires_at']) : 'Бессрочно' ?></td>
+                            <td><?= SUBSCRIPTION_AUTORENEW_ENABLED && $s['display_status'] === 'active' && $s['expires_at'] && $s['auto_renew'] && !empty($s['yookassa_payment_method_id']) ? '✓' : '—' ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

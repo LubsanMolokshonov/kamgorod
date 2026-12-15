@@ -25,6 +25,7 @@ require_once __DIR__ . '/../classes/MaterialType.php';
 require_once __DIR__ . '/../classes/UserTokens.php';
 require_once __DIR__ . '/../classes/MaterialGenerator.php';
 require_once __DIR__ . '/../classes/SubscriptionService.php';
+require_once __DIR__ . '/../classes/SubscriptionStatus.php';
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/installment-helper.php';
 require_once __DIR__ . '/../includes/text-helper.php';
@@ -255,6 +256,11 @@ $cabSub = isset($_SESSION['user_id'])
     ? (new SubscriptionService($db))->getActiveSubscription((int)$_SESSION['user_id'])
     : null;
 
+$cabUpcoming = SubscriptionStatus::upcoming($db, (int)$_SESSION['user_id']);
+$cabOrder = SubscriptionStatus::returnedOrder($db, (int)$_SESSION['user_id'], $_GET['subscription_order'] ?? null);
+$cabWaiting = $cabOrder && in_array($cabOrder['payment_status'], ['pending', 'processing'], true);
+$cabSubRate = (int)($cabSub['course_discount_percent'] ?? 0);
+
 // A/B-тест: в варианте B документы оформляются только по подписке (для не-подписчика).
 require_once __DIR__ . '/../classes/PricingMode.php';
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$cabSub;
@@ -285,6 +291,13 @@ $showPaidNotice = ($_GET['from'] ?? '') === 'empty_cart_paid';
 include __DIR__ . '/../includes/header.php';
 ?>
 
+<?php if ($cabOrder): ?>
+    <?php include __DIR__ . '/../includes/subscription-return.php'; ?>
+<?php endif; ?>
+<?php if ($cabUpcoming): ?>
+    <p class="rd-wrap">Тариф «<?= htmlspecialchars($cabUpcoming['plan_name'], ENT_QUOTES, 'UTF-8') ?>» оплачен и начнёт действовать <?= SubscriptionStatus::date($cabUpcoming['started_at']) ?>.</p>
+<?php endif; ?>
+
 <?php if ($showPaidNotice): ?>
 <div style="max-width:1180px;margin:16px auto 0;padding:0 16px;">
     <div style="background:#ecfdf5;border:1px solid #10b981;border-radius:10px;padding:14px 18px;color:#065f46;font-size:14px;line-height:1.5;">
@@ -298,10 +311,11 @@ include __DIR__ . '/../includes/header.php';
 <div class="cab-shell-wrap">
     <?php if ($cabSub): ?>
         <?php
-            $cabAutoRenew = !empty($cabSub['auto_renew']) && !empty($cabSub['yookassa_payment_method_id']);
+            $cabHasCard = !empty($cabSub['auto_renew']) && !empty($cabSub['yookassa_payment_method_id']);
+            $cabAutoRenew = SUBSCRIPTION_AUTORENEW_ENABLED && $cabHasCard && $cabSub['expires_at'] && !$cabUpcoming;
             $cabCardLast4 = trim((string)($cabSub['card_last4'] ?? ''));
             $cabCardType  = trim((string)($cabSub['card_type'] ?? ''));
-            $cabExpires   = date('d.m.Y', strtotime($cabSub['expires_at']));
+            $cabExpires   = $cabSub['expires_at'] ? 'до ' . SubscriptionStatus::date($cabSub['expires_at']) : 'бессрочно';
             $cabCsrf      = function_exists('generateCSRFToken') ? generateCSRFToken() : '';
         ?>
         <div class="cab-subscription">
@@ -310,28 +324,30 @@ include __DIR__ . '/../includes/header.php';
                 <div class="cab-subscription-info">
                     <strong>Подписка «<?php echo htmlspecialchars($cabSub['plan_name']); ?>»</strong>
                     <span>
-                        Активна до <?php echo htmlspecialchars($cabExpires); ?>.
+                        Активна <?= htmlspecialchars($cabExpires) ?>.
                         <?php if ($cabSub['monthly_generation_tokens'] === null): ?>Безлимит генератора ФОП.<?php endif; ?>
                         <?php if ((int)$cabSub['course_discount_percent'] > 0): ?> Скидка <?php echo (int)$cabSub['course_discount_percent']; ?>% на курсы.<?php endif; ?>
                         Дипломы и сертификаты — без доплат.
                     </span>
-                    <?php if (!$cabAutoRenew): ?>
+                    <?php if (!$cabAutoRenew && !$cabWaiting && !$cabUpcoming && $cabSub['expires_at']): ?>
                         <a href="/podpiska/" class="cab-subscription-renew">Продлить →</a>
                     <?php endif; ?>
                 </div>
             </div>
-            <?php if ($cabAutoRenew): ?>
+            <?php if ($cabHasCard): ?>
                 <div class="cab-subscription-card" id="cab-card-box">
                     <div class="cab-card-head">
                         <span class="cab-card-emoji">💳</span>
                         <div>
                             <strong>Привязанная карта<?php if ($cabCardLast4 !== ''): ?> · <?php echo htmlspecialchars(trim($cabCardType . ' •••• ' . $cabCardLast4)); ?><?php endif; ?></strong>
-                            <span>🔄 Автопродление включено · следующее списание <?php echo htmlspecialchars($cabExpires); ?></span>
+                            <span><?= $cabAutoRenew
+                                ? 'Автопродление включено. Списание возможно с ' . SubscriptionStatus::chargeFrom($cabSub['expires_at'])
+                                : 'Автосписания отключены.' ?></span>
                         </div>
                     </div>
                     <label class="cab-card-confirm-label">
                         <input type="checkbox" id="cab-card-confirm">
-                        <span>Я хочу удалить привязанную карту и отключить автопродление. Подписка останется активна до <?php echo htmlspecialchars($cabExpires); ?>, но дальше продлеваться не будет.</span>
+                        <span>Я хочу удалить привязанную карту и отключить автопродление. Подписка останется активна <?= htmlspecialchars($cabExpires) ?>.</span>
                     </label>
                     <button type="button" id="cab-delete-card" class="cab-card-delete-btn" disabled
                             data-csrf="<?php echo htmlspecialchars($cabCsrf, ENT_QUOTES, 'UTF-8'); ?>">
@@ -391,7 +407,7 @@ include __DIR__ . '/../includes/header.php';
                 </div>
             <?php endif; ?>
 
-            <?php if (!$cabSub): ?>
+            <?php if (!$cabSub && !$cabWaiting && !$cabUpcoming): ?>
                 <a href="/podpiska/" class="loyalty-badge" style="text-decoration:none;background:#f7f8ff;border:1px dashed #c7caff;">
                     <div class="loyalty-badge-icon">⭐</div>
                     <div class="loyalty-badge-body">
@@ -475,10 +491,13 @@ include __DIR__ . '/../includes/header.php';
                     $itemDiscountPercent = CoursePriceAB::getDiscountPercent($abVariant, $programType);
                     $itemHasDiscount = $abVariant !== 'A' && $itemDiscountPercent > 0;
                     $priceRaw = CoursePriceAB::getAdjustedPrice(floatval($enrollment['price']), $abVariant, $programType);
+                    if ($cabSubRate > 0) {
+                        $priceRaw = coursePriceWithSubscription($priceRaw, $cabSubRate);
+                    }
                     $enrolledAtUtc = new DateTime($enrollment['enrolled_at'], new DateTimeZone('UTC'));
                     $enrolledAtUtc->setTimezone(new DateTimeZone(date_default_timezone_get()));
                     $discountDeadline = $enrolledAtUtc->getTimestamp() + 600;
-                    $isDiscountActive = time() < $discountDeadline && empty($enrollment['installment_requested_at']);
+                    $isDiscountActive = !$cabSubRate && time() < $discountDeadline && empty($enrollment['installment_requested_at']);
                     $remainingSeconds = max(0, $discountDeadline - time());
                     $discountedPrice = round($priceRaw * 0.9, 2);
 
@@ -501,7 +520,7 @@ include __DIR__ . '/../includes/header.php';
                         'basePrice' => floatval($enrollment['price']),
                         'basePriceFormatted' => number_format(floatval($enrollment['price']), 0, ',', ' '),
                         'priceRaw' => $priceRaw,
-                        'price' => number_format($priceRaw, 0, ',', ' '),
+                        'price' => number_format($priceRaw, fmod($priceRaw, 1.0) == 0.0 ? 0 : 2, ',', ' '),
                         'discountDeadline' => $discountDeadline,
                         'isDiscountActive' => $isDiscountActive,
                         'discountedPrice' => $discountedPrice,
@@ -538,7 +557,7 @@ include __DIR__ . '/../includes/header.php';
                         <div class="promo-icon">🔥</div>
                         <div class="promo-content">
                             <h3>Скидка 10% — ограниченное время!</h3>
-                            <p>Оплатите в течение 10 минут после записи и сэкономьте <?php echo number_format($totalDiscount, 0, ',', ' '); ?> ₽</p>
+                            <p>Оплатите в течение 10 минут после записи и сэкономьте <?= formatRub($totalDiscount) ?></p>
                         </div>
                         <div class="promo-timer">
                             <span class="promo-timer-label">осталось</span>
@@ -552,8 +571,8 @@ include __DIR__ . '/../includes/header.php';
                     <div class="course-checkout-items">
                         <?php foreach ($unpaidData as $item):
                             $e = $item['enrollment'];
-                            $payAmountRow = $item['isDiscountActive'] ? $item['discountedPrice'] : (int)round($item['priceRaw']);
-                            $installmentRow = courseInstallmentQuote($e);
+                            $payAmountRow = $item['isDiscountActive'] ? $item['discountedPrice'] : $item['priceRaw'];
+                            $installmentRow = courseInstallmentQuote($e, subscriptionDiscount: $cabSubRate);
                             $isInstallmentRequested = ($e['payment_method'] ?? null) === 'installment'
                                                    && ($e['enrollment_status'] ?? '') === 'installment_requested';
                         ?>
@@ -599,7 +618,7 @@ include __DIR__ . '/../includes/header.php';
                                             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
                                         </svg>
                                         Заявка на рассрочку отправлена. <?php if ($e['installment_total'] !== null): ?>
-                                        <?= number_format((float)$e['installment_total'], 2, ',', ' ') ?> ₽, около <?= formatRub((int)$e['installment_monthly_amount']) ?>/мес. на <?= (int)$e['installment_months'] ?> мес.
+                                        <?= formatRub((float)$e['installment_total']) ?>, около <?= formatRub((int)$e['installment_monthly_amount']) ?>/мес. на <?= (int)$e['installment_months'] ?> мес.
                                         <?php endif; ?>Менеджер свяжется в рабочее время.
                                     </div>
                                     <?php
@@ -632,17 +651,17 @@ include __DIR__ . '/../includes/header.php';
                     <div class="course-price-summary">
                         <div class="summary-row">
                             <span>Стоимость:</span>
-                            <span><?php echo number_format($totalPrice, 0, ',', ' '); ?> ₽</span>
+                            <span><?= formatRub($totalPrice) ?></span>
                         </div>
                         <?php if ($hasAnyDiscount): ?>
                         <div class="summary-row discount">
                             <span>Скидка 10%:</span>
-                            <span>−<?php echo number_format($totalDiscount, 0, ',', ' '); ?> ₽</span>
+                            <span>−<?= formatRub($totalDiscount) ?></span>
                         </div>
                         <?php endif; ?>
                         <div class="summary-row total">
                             <span>Итого к оплате:</span>
-                            <span><?php echo number_format($hasAnyDiscount ? $totalDiscountedPrice : $totalPrice, 0, ',', ' '); ?> ₽</span>
+                            <span><?= formatRub($hasAnyDiscount ? $totalDiscountedPrice : $totalPrice) ?></span>
                         </div>
                     </div>
 
@@ -762,9 +781,9 @@ include __DIR__ . '/../includes/header.php';
                     <div class="pending-olymp-icon">⏳</div>
                     <div class="pending-olymp-body">
                         <strong>
-                            У вас <?php echo $cartItemsCount; ?> <?php echo $eventWord; ?> <?php echo $waitWord; ?> оплаты
+                            У вас <?php echo $cartItemsCount; ?> <?php echo $eventWord; ?> <?php echo $waitWord; ?> <?= $cabSub ? 'оформления' : 'оплаты' ?>
                         </strong>
-                        <span>Завершите оформление, чтобы получить PDF‑диплом с печатью организатора.</span>
+                        <span><?= $cabSub ? 'Завершите оформление в корзине за 0 ₽.' : 'Завершите оформление, чтобы получить документы.' ?></span>
                     </div>
                     <a href="/korzina/" class="btn btn-primary">Перейти в корзину</a>
                 </div>
@@ -792,7 +811,7 @@ include __DIR__ . '/../includes/header.php';
                 <section class="unfinished-purchases">
                     <div class="unfinished-header">
                         <h2>Незавершённые покупки (<?php echo count($unfinishedPurchases); ?>)</h2>
-                        <p class="unfinished-hint">Вы начали оформление, но не оплатили. Данные сохранены — вернитесь к покупке.</p>
+                        <p class="unfinished-hint"><?= $cabSub ? 'Добавьте документы в корзину и оформите их по подписке.' : 'Вы начали оформление, но не оплатили. Данные сохранены — вернитесь к покупке.' ?></p>
                     </div>
 
                     <div class="registrations-grid">
@@ -804,13 +823,13 @@ include __DIR__ . '/../includes/header.php';
                                     <h3><?php echo $tb['icon']; ?> <?php echo htmlspecialchars($up['title']); ?></h3>
                                     <div class="card-badges">
                                         <span class="event-type-badge <?php echo $tb['class']; ?>"><?php echo $tb['label']; ?></span>
-                                        <span class="status-badge" style="background-color:#fbbf24;">Ожидает оплаты</span>
+                                        <span class="status-badge" style="background-color:#fbbf24;"><?= $cabSub ? 'Ожидает оформления' : 'Ожидает оплаты' ?></span>
                                     </div>
                                 </div>
                                 <div class="card-body">
                                     <div class="info-row">
                                         <span class="label">Стоимость:</span>
-                                        <span class="value"><strong><?php echo number_format($up['price'], 0, ',', ' '); ?> ₽</strong></span>
+                                        <span class="value"><strong><?= $cabSub ? '0 ₽ по подписке' : formatRub((float)$up['price']) ?></strong></span>
                                     </div>
                                     <div class="info-row">
                                         <span class="label">Добавлено:</span>
@@ -828,7 +847,7 @@ include __DIR__ . '/../includes/header.php';
                     <?php if (count($unfinishedPurchases) >= 2): ?>
                         <div class="unfinished-bulk">
                             <button type="button" class="btn btn-success js-add-all-pending">
-                                Добавить всё (<?php echo count($unfinishedPurchases); ?>) и перейти к оплате
+                                Добавить всё (<?php echo count($unfinishedPurchases); ?>) и перейти в корзину
                             </button>
                         </div>
                     <?php endif; ?>
@@ -1099,7 +1118,7 @@ include __DIR__ . '/../includes/header.php';
                                             <?php elseif ($autowebinarQuizPassed): ?>
                                                 <a href="<?php echo $pmCertHref ?? ('/pages/webinar-certificate.php?registration_id=' . $webinar['id']); ?>"
                                                    class="btn btn-primary">
-                                                    <?php if ($pmSubscriptionOnly): ?><?php echo $pmCertLabel; ?><?php else: ?>Получить сертификат (<?php echo number_format($certificatePrice, 0, ',', ' '); ?> ₽)<?php endif; ?>
+                                                    <?php if ($cabSub): ?>Получить сертификат за 0 ₽<?php elseif ($pmSubscriptionOnly): ?><?php echo $pmCertLabel; ?><?php else: ?>Получить сертификат (<?php echo number_format($certificatePrice, 0, ',', ' '); ?> ₽)<?php endif; ?>
                                                 </a>
                                             <?php else: ?>
                                                 <span class="btn" style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; cursor: default; font-size: 13px;">
@@ -1117,7 +1136,7 @@ include __DIR__ . '/../includes/header.php';
                                             <?php else: ?>
                                                 <a href="<?php echo $pmCertHref ?? ('/pages/webinar-certificate.php?registration_id=' . $webinar['id']); ?>"
                                                    class="btn btn-primary">
-                                                    <?php if ($pmSubscriptionOnly): ?><?php echo $pmCertLabel; ?><?php else: ?>Получить сертификат (<?php echo number_format($certificatePrice, 0, ',', ' '); ?> ₽)<?php endif; ?>
+                                                    <?php if ($cabSub): ?>Получить сертификат за 0 ₽<?php elseif ($pmSubscriptionOnly): ?><?php echo $pmCertLabel; ?><?php else: ?>Получить сертификат (<?php echo number_format($certificatePrice, 0, ',', ' '); ?> ₽)<?php endif; ?>
                                                 </a>
                                             <?php endif; ?>
                                         <?php endif; ?>
@@ -1142,7 +1161,7 @@ include __DIR__ . '/../includes/header.php';
                                 $statusInfo = $statusMap[$pub['status']] ?? ['name' => 'Неизвестно', 'color' => '#9ca3af'];
                                 $certStatusMap = [
                                     'none' => ['name' => 'Не оформлено', 'color' => '#9ca3af'],
-                                    'pending' => ['name' => 'Ожидает оплаты', 'color' => '#fbbf24'],
+                                    'pending' => ['name' => $cabSub ? 'Ожидает оформления' : 'Ожидает оплаты', 'color' => '#fbbf24'],
                                     'paid' => ['name' => 'Оплачено', 'color' => '#3b82f6'],
                                     'ready' => ['name' => 'Готово', 'color' => '#10b981']
                                 ];
@@ -1268,7 +1287,7 @@ include __DIR__ . '/../includes/header.php';
                                         <?php elseif ($diplomaPending): ?>
                                         <div class="info-row">
                                             <span class="label">Диплом:</span>
-                                            <span class="value" style="color: #d97706; font-weight: 600;">Ожидает оплаты</span>
+                                            <span class="value" style="color: #d97706; font-weight: 600;"><?= $cabSub ? 'Ожидает оформления' : 'Ожидает оплаты' ?></span>
                                         </div>
                                         <?php endif; ?>
                                     </div>
@@ -1296,7 +1315,7 @@ include __DIR__ . '/../includes/header.php';
                                             <?php endforeach; ?>
                                         <?php elseif ($diplomaPending): ?>
                                             <a href="/korzina/" class="btn btn-primary" style="background: #d97706; border-color: #d97706;">
-                                                Завершить оплату
+                                                <?= $cabSub ? 'Завершить оформление' : 'Завершить оплату' ?>
                                             </a>
                                             <a href="/olimpiada-diplom/<?php echo $result['id']; ?>"
                                                class="btn btn-outline" style="border-color: #d1d5db; color: #6b7280;">
@@ -1304,7 +1323,7 @@ include __DIR__ . '/../includes/header.php';
                                             </a>
                                         <?php elseif ($hasPlace): ?>
                                             <a href="/olimpiada-diplom/<?php echo $result['id']; ?>" class="btn btn-primary">
-                                                Оформить диплом (<?php echo OLYMPIAD_DIPLOMA_PRICE; ?> ₽)
+                                                Оформить диплом (<?= $cabSub ? '0' : OLYMPIAD_DIPLOMA_PRICE ?> ₽)
                                             </a>
                                         <?php endif; ?>
                                         <a href="/olimpiada-test/<?php echo $result['olympiad_id']; ?>/"
@@ -1491,6 +1510,7 @@ include __DIR__ . '/../includes/header.php';
             }
             $reasonLabels = [
                 'signup_bonus' => 'Стартовый бонус',
+                'subscription' => 'Начисление по подписке',
                 'purchase'     => 'Покупка пакета',
                 'generation'   => 'Генерация материала',
                 'adaptation'   => 'Адаптация материала',
@@ -1535,18 +1555,19 @@ include __DIR__ . '/../includes/header.php';
                 return $base;
             };
         ?>
+            <?php $cabUnlimited = isUnlimitedMaterialUser($db, (int)$_SESSION['user_id']); ?>
             <!-- Materials Tab -->
             <div class="materials-balance-card" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:24px; background:#1f2937; color:#fff; border-radius:12px; margin-bottom:24px;">
                 <div>
-                    <div style="font-size:13px; color:#9ca3af;">Баланс токенов</div>
-                    <div style="font-size:40px; font-weight:700; line-height:1.1;"><?php echo number_format($mBalance, 0, '', ' '); ?></div>
+                    <div style="font-size:13px; color:#9ca3af;"><?= $cabUnlimited ? 'Материалы ФОП' : 'Баланс токенов' ?></div>
+                    <div style="font-size:40px; font-weight:700; line-height:1.1;"><?= $cabUnlimited ? 'Безлимит' : number_format($mBalance, 0, '', ' ') ?></div>
                     <div style="font-size:12px; color:#9ca3af; margin-top:4px;">
                         Получено: <?php echo number_format($mEarned, 0, '', ' '); ?> · Потрачено: <?php echo number_format($mSpent, 0, '', ' '); ?>
                     </div>
                 </div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <a href="/material-generator/" class="btn btn-primary mbc-btn-light">Сгенерировать новый</a>
-                    <a href="/material-balance/" class="btn btn-outline mbc-btn-outline">Пополнить</a>
+                    <?php if (!$cabUnlimited): ?><a href="/material-balance/" class="btn btn-outline mbc-btn-outline">Пополнить</a><?php endif; ?>
                 </div>
             </div>
 

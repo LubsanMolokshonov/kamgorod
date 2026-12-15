@@ -128,19 +128,19 @@ if (!function_exists('isUnlimitedMaterialUser')) {
         if ($userId === null) {
             return false;
         }
-        if (array_key_exists($userId, $cache)) {
-            return $cache[$userId];
-        }
         // Подписчик Про: безлимит генератора ФОП — те же семантики, что и whitelist
-        // (без списания токенов, без суточного rate-limit). SubscriptionService
-        // самодостаточен (UserTokens подключает лениво), цикла require нет.
+        // (без списания токенов, без суточного rate-limit). Кэш подписки сбрасывается
+        // при активации и возврате, здесь кэшируем только проверку белого списка.
         try {
             require_once __DIR__ . '/../classes/SubscriptionService.php';
             if ((new SubscriptionService($pdo))->hasUnlimitedGenerations($userId)) {
-                return $cache[$userId] = true;
+                return true;
             }
         } catch (\Throwable $e) {
             error_log('isUnlimitedMaterialUser sub-check: ' . $e->getMessage());
+        }
+        if (array_key_exists($userId, $cache)) {
+            return $cache[$userId];
         }
         $allowed = defined('MATERIAL_UNLIMITED_EMAILS') ? MATERIAL_UNLIMITED_EMAILS : [];
         if (empty($allowed)) {

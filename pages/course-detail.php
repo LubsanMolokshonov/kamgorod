@@ -10,6 +10,7 @@ require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/Course.php';
 require_once __DIR__ . '/../classes/CourseExpert.php';
 require_once __DIR__ . '/../classes/CoursePriceAB.php';
+require_once __DIR__ . '/../classes/SubscriptionService.php';
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/installment-helper.php';
 require_once __DIR__ . '/../includes/catalog-choice-content.php';
@@ -180,7 +181,15 @@ $additionalJS[] = '/assets/js/reviews.js?v=' . filemtime(__DIR__ . '/../assets/j
 
 include __DIR__ . '/../includes/header-redesign.php';
 
-$priceFormatted = number_format($abPrice, 0, ',', ' ');
+// В карточке подписчика показываем его цену и размер скидки от публичной цены.
+$courseSubscriptionRate = (new SubscriptionService($db))->getCourseDiscountPercent(verifiedAccountId($db));
+if ($courseSubscriptionRate > 0) {
+    $abBasePrice = $abPrice;
+    $abPrice = coursePriceWithSubscription($abPrice, $courseSubscriptionRate);
+    $discountPercent = $courseSubscriptionRate;
+    $hasDiscount = true;
+}
+$priceFormatted = number_format($abPrice, fmod($abPrice, 1.0) == 0.0 ? 0 : 2, ',', ' ');
 $basePriceFormatted = number_format($abBasePrice, 0, ',', ' ');
 $installment = calculateInstallment($abPrice);
 ?>
@@ -383,7 +392,11 @@ $installment = calculateInstallment($abPrice);
 
           <div class="cd-urgency">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>Запишитесь сейчас — дополнительная скидка <b>−10%</b> действует <b>10 минут</b> после записи в личном кабинете.</span>
+            <?php if ($courseSubscriptionRate > 0): ?>
+              <span>Цена уже учитывает скидку <?= (int)$courseSubscriptionRate ?>% по подписке. Скидка первых 10 минут с ней не суммируется.</span>
+            <?php else: ?>
+              <span>Запишитесь сейчас — дополнительная скидка <b>−10%</b> действует <b>10 минут</b> после записи в личном кабинете.</span>
+            <?php endif; ?>
           </div>
         </div>
 

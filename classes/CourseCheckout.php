@@ -11,6 +11,7 @@ require_once __DIR__ . '/LoyaltyDiscount.php';
 require_once __DIR__ . '/EmailCampaignDiscount.php';
 require_once __DIR__ . '/../includes/course-order-attribution.php';
 require_once __DIR__ . '/../includes/course-payment-link.php';
+require_once __DIR__ . '/../includes/installment-helper.php';
 
 /** Оформление одной заявки из личного кабинета и по ссылке Bitrix24. */
 final class CourseCheckout
@@ -314,9 +315,11 @@ final class CourseCheckout
         $discount = 0.0;
         $loyalty = 0.0;
 
-        $subscription = $this->useAccountDiscounts ? (new SubscriptionService($this->pdo))->getCourseDiscountPercent($userId) : 0;
+        $subscription = $this->useAccountDiscounts
+            ? (new SubscriptionService($this->pdo))->getCourseDiscountPercent($userId, true)
+            : 0;
         if ($subscription > 0) {
-            $discount = round($price * $subscription / 100, 2);
+            $discount = round($price - coursePriceWithSubscription($price, $subscription), 2);
         } elseif ($this->courses->isDiscountEligible($enrollment)) {
             $discount = round($price * 0.10, 2);
         }

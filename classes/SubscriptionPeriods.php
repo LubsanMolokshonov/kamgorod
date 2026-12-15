@@ -59,6 +59,7 @@ final class SubscriptionPeriods
                 }
             }
 
+            // Последний из оплаченных сроков, включая отложенные после запоздалого подтверждения.
             $current = $this->db->queryOne(
                 "SELECT * FROM user_subscriptions WHERE user_id=? AND status='active'
                   AND (expires_at IS NULL OR expires_at>?) ORDER BY expires_at IS NULL DESC, expires_at DESC, id DESC LIMIT 1" . $this->rowLock,
@@ -73,16 +74,38 @@ final class SubscriptionPeriods
                     [$orderId, $userId, $planId]
                 );
             }
-            $same = $current && (int)$current['plan_id'] === $planId;
-            $start = $same ? max($current['expires_at'] ?? $now, $now) : $now;
+            if ($current && $current['expires_at'] === null) {
+                // Между созданием платежа и подтверждением мог появиться бессрочный доступ.
+                // Не сокращаем его и не отправляем ложное уведомление об активации.
+                if ($orderId !== null) {
+                    $this->db->insert('subscription_periods', [
+                        'order_id' => $orderId, 'period' => $period, 'status' => 'legacy_review',
+                    ]);
+                    $this->markPaid($orderId, $now);
+                    error_log('Заказ подписки при бессрочном доступе требует ручной сверки #' . $orderId);
+                }
+                $this->pdo->commit();
+                return ['id' => (int)$current['id'], 'applied' => false];
+            }
+            $same = $current && (int)$current['plan_id'] === $planId && $current['started_at'] <= $now;
+            $start = max($current['expires_at'] ?? $now, $now);
             $end = self::endOfPeriod($start, $period);
-            $unlimited = $same && $current['expires_at'] === null;
             $fields = ['period' => $period, 'order_id' => $orderId, 'status' => 'active',
-                'expires_at' => $unlimited ? null : $end, 'renewal_attempt_count' => 0];
+                'expires_at' => $end, 'renewal_attempt_count' => 0];
             // Фоновое продление не меняет согласие на списания, в том числе при пришедшем позднее отзыве карты.
             if (!$renewal) {
+                // Между оформлением и подтверждением пользователь мог отвязать карту.
+                // Проверяем и истёкшие записи, поскольку текущий срок мог закончиться в банке.
+                $revoked = $orderId !== null ? $this->db->queryOne(
+                    "SELECT cancelled_at FROM user_subscriptions WHERE user_id=? AND cancelled_at>=?
+                     ORDER BY cancelled_at DESC LIMIT 1" . $this->rowLock,
+                    [$userId, $order['created_at']]
+                ) : null;
+                if ($revoked) {
+                    $card = ['id' => null, 'last4' => null, 'type' => null];
+                }
                 $fields += ['auto_renew' => $card['id'] !== null ? 1 : 0, 'yookassa_payment_method_id' => $card['id'],
-                    'card_last4' => $card['last4'], 'card_type' => $card['type'], 'cancelled_at' => null];
+                    'card_last4' => $card['last4'], 'card_type' => $card['type'], 'cancelled_at' => $revoked['cancelled_at'] ?? null];
             }
             $previous = null;
             if ($same) {
@@ -91,11 +114,21 @@ final class SubscriptionPeriods
                 $this->db->update('user_subscriptions', $fields, 'id=?', [$subId]);
             } else {
                 if ($current) {
+                    // Два платежа могли быть созданы ещё до запрета параллельной покупки.
+                    // У каждого отложенного периода собственная строка для независимого возврата.
                     $previous = (int)$current['id'];
-                    $this->db->update('user_subscriptions', ['status' => 'expired'], 'id=?', [$previous]);
+                    $this->db->execute("UPDATE user_subscriptions SET auto_renew=0, yookassa_payment_method_id=NULL,
+                        card_last4=NULL, card_type=NULL WHERE id=?", [$previous]);
+                    $fields['auto_renew'] = 0;
+                    $fields['yookassa_payment_method_id'] = $fields['card_last4'] = $fields['card_type'] = null;
+                } elseif (!$renewal) {
+                    // После ручной покупки не оставляем действующее согласие по истёкшему сроку.
+                    $this->db->execute("UPDATE user_subscriptions SET status='expired', auto_renew=0,
+                        yookassa_payment_method_id=NULL, card_last4=NULL, card_type=NULL
+                        WHERE user_id=? AND status='active' AND expires_at<=?", [$userId, $now]);
                 }
                 $subId = (int)$this->db->insert('user_subscriptions', $fields + [
-                    'user_id' => $userId, 'plan_id' => $planId, 'started_at' => $now,
+                    'user_id' => $userId, 'plan_id' => $planId, 'started_at' => $start,
                 ]);
             }
 
@@ -107,6 +140,7 @@ final class SubscriptionPeriods
                 $this->markPaid($orderId, $now);
             }
             $this->pdo->commit();
+            if (class_exists('SubscriptionService', false)) { SubscriptionService::clearCache(); }
             return ['id' => $subId, 'applied' => true];
         } catch (Throwable $e) {
             $this->pdo->rollBack();
@@ -130,33 +164,75 @@ final class SubscriptionPeriods
             if (!$order || !$order['subscription_plan_id']) {
                 throw new DomainException('Заказ подписки не найден');
             }
+            // Согласие и карта относятся к последнему заказу. При его возврате
+            // не переносим их ни на прежний срок, ни на неразобранный остаток.
+            $this->db->execute(
+                "UPDATE user_subscriptions SET auto_renew=0, yookassa_payment_method_id=NULL,
+                        card_last4=NULL, card_type=NULL, cancelled_at=COALESCE(cancelled_at,CURRENT_TIMESTAMP)
+                 WHERE user_id=? AND order_id=? AND (auto_renew=1 OR yookassa_payment_method_id IS NOT NULL
+                       OR card_last4 IS NOT NULL OR card_type IS NOT NULL)", [$userId, $orderId]
+            );
             $record = $this->db->queryOne('SELECT * FROM subscription_periods WHERE order_id=?', [$orderId]);
             if ($record && $record['status'] === 'active') {
                 $this->db->update('subscription_periods', ['status' => 'refunded'], 'order_id=?', [$orderId]);
                 $this->recalculate((int)$record['subscription_id']);
+                $this->rescheduleFollowingPeriods($userId);
             } elseif ($record && $record['status'] === 'legacy_review' && $order['payment_status'] !== 'refunded') {
                 error_log('Возврат исторического заказа подписки требует сверки периода #' . $orderId);
             }
             $this->db->update('orders', ['payment_status' => 'refunded'], 'id=?', [$orderId]);
             $this->db->execute('UPDATE subscription_payment_attempts SET scope_key=NULL, payload=NULL, next_check_at=NULL WHERE order_id=?', [$orderId]);
             $this->pdo->commit();
+            if (class_exists('SubscriptionService', false)) { SubscriptionService::clearCache(); }
         } catch (Throwable $e) {
             $this->pdo->rollBack();
             throw $e;
         }
     }
 
+    /** После возврата сокращённый срок не должен оставить разрыв до следующего тарифа. */
+    private function rescheduleFollowingPeriods(int $userId): void
+    {
+        $now = (string)$this->pdo->query('SELECT CURRENT_TIMESTAMP')->fetchColumn();
+        $next = $now;
+        $subscriptions = $this->db->query(
+            "SELECT s.id, s.started_at, s.expires_at, s.period, s.order_id, p.previous_subscription_id
+             FROM user_subscriptions s LEFT JOIN subscription_periods p ON p.order_id=s.order_id
+             WHERE s.user_id=? AND s.status='active' AND (s.expires_at IS NULL OR s.expires_at>?)
+             ORDER BY s.started_at, s.id", [$userId, $now]
+        );
+        foreach ($subscriptions as $sub) {
+            if ($sub['expires_at'] === null) { return; }
+            if ($sub['started_at'] <= $now || !$sub['previous_subscription_id']) {
+                $next = max($next, $sub['expires_at']);
+                continue;
+            }
+            $end = self::endOfPeriod($next, $sub['period']);
+            if ($next !== $sub['started_at']) {
+                $this->db->update('user_subscriptions', ['started_at' => $next, 'expires_at' => $end], 'id=?', [$sub['id']]);
+                $this->db->update('subscription_periods', ['starts_at' => $next, 'ends_at' => $end], 'order_id=?', [$sub['order_id']]);
+            }
+            $next = $end;
+        }
+    }
+
     private function recalculate(int $subscriptionId): void
     {
         $sub = $this->db->queryOne('SELECT * FROM user_subscriptions WHERE id=?' . $this->rowLock, [$subscriptionId]);
-        $balance = $this->db->queryOne('SELECT * FROM subscription_opening_balances WHERE subscription_id=? AND reconstructed=0', [$subscriptionId]);
+        $balance = $this->db->queryOne(
+            "SELECT b.*, o.subscription_period AS paid_period FROM subscription_opening_balances b
+             LEFT JOIN orders o ON o.id=b.last_order_id AND o.user_id=b.user_id
+               AND o.subscription_plan_id=b.plan_id AND o.payment_status='succeeded'
+             WHERE b.subscription_id=? AND b.reconstructed=0", [$subscriptionId]
+        );
         if ($balance && $balance['expires_at'] === null) {
             return; // Бессрочный доступ выдан независимо от этого заказа.
         }
         $now = (string)$this->pdo->query('SELECT CURRENT_TIMESTAMP')->fetchColumn();
         $until = $balance['expires_at'] ?? null;
         $last = $balance['last_order_id'] ?? null;
-        $period = $sub['period'];
+        // В снимке нет поля period. Не выводим годовую цену по длительности доступа.
+        $period = $balance ? ($balance['paid_period'] ?? 'monthly') : $sub['period'];
         $items = $this->db->query("SELECT * FROM subscription_periods WHERE subscription_id=? AND status='active' ORDER BY applied_at, order_id", [$subscriptionId]);
         foreach ($items as $item) {
             // Оставшуюся покупку нельзя израсходовать задним числом, если возвращён
@@ -169,6 +245,9 @@ final class SubscriptionPeriods
             $this->db->update('subscription_periods', ['starts_at' => $start, 'ends_at' => $until], 'order_id=?', [$last]);
         }
         $fields = ['expires_at' => $until ?? $now, 'order_id' => $last, 'period' => $period];
+        if ($period !== $sub['period'] || (int)$last !== (int)$sub['order_id'] || $until === null || $until <= $now) {
+            $fields += ['auto_renew' => 0, 'yookassa_payment_method_id' => null, 'card_last4' => null, 'card_type' => null];
+        }
         if ($until === null || $until <= $now) {
             $fields += ['status' => 'cancelled', 'auto_renew' => 0, 'cancelled_at' => $now];
         }

@@ -86,6 +86,7 @@ if ($discountToken !== '') {
 
 $reasonLabels = [
     'signup_bonus' => 'Стартовый бонус',
+    'subscription' => 'Ежемесячное начисление по подписке',
     'purchase'     => 'Покупка пакета',
     'generation'   => 'Генерация материала',
     'adaptation'   => 'Адаптация материала',
@@ -128,7 +129,11 @@ include __DIR__ . '/../includes/header-redesign.php';
     <?php if ($pendingMaterial): ?>
       <div class="mat-notice" style="background:#eef2ff;border-color:#c7d2fe;">
         <strong>Ваш материал «<?= htmlspecialchars($pendingMaterial['title'], ENT_QUOTES, 'UTF-8') ?>» ждёт.</strong>
-        Пополните баланс — и сразу вернётесь к нему, чтобы скачать.
+        <?php if ($pmHasUnlimited): ?>
+          <a href="/material/<?= rawurlencode($pendingMaterial['slug']) ?>/">Скачать по подписке</a>
+        <?php else: ?>
+          Пополните баланс — и сразу вернётесь к нему, чтобы скачать.
+        <?php endif; ?>
       </div>
     <?php endif; ?>
 
@@ -144,6 +149,7 @@ include __DIR__ . '/../includes/header-redesign.php';
       <a href="/material-generator/" class="rd-btn rd-btn-primary" style="background:#fff;color:var(--indigo-700,#1a2f8a);">К генератору →</a>
     </div>
 
+    <?php if (!$pmHasUnlimited): ?>
     <h2 class="rd-section-title" style="font-size:24px;margin-top:40px;">Пополнить баланс</h2>
     <?php if ($generatedCount > 0): ?>
       <p style="color:var(--ink-400,#64748b);margin-top:-4px;">На платформе уже сгенерировано <strong><?= number_format($generatedCount, 0, '', ' ') ?></strong> материалов. Токены не сгорают.</p>
@@ -154,7 +160,8 @@ include __DIR__ . '/../includes/header-redesign.php';
         Действует до <?= htmlspecialchars($discountDeadline, ENT_QUOTES, 'UTF-8') ?> — применяется автоматически при оплате.
       </div>
     <?php endif; ?>
-    <?php if ($pmSubscriptionOnly && $pmHasUnlimited): ?>
+    <?php endif; ?>
+    <?php if ($pmHasUnlimited): ?>
       <div class="mat-notice" style="background:#eafbf0;border-color:#b7ecc8;color:#13703a;margin-top:16px;">
         <strong>У вас тариф «Про» — безлимит генерации.</strong> Токены докупать не нужно.
       </div>

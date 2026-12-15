@@ -12,6 +12,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/SubscriptionService.php';
+require_once __DIR__ . '/../classes/SubscriptionStatus.php';
 require_once __DIR__ . '/../includes/session.php';
 
 $dbh = new Database($db);
@@ -19,6 +20,8 @@ $plans = $dbh->query("SELECT * FROM subscription_plans WHERE is_active = 1 ORDER
 
 $userId = $_SESSION['user_id'] ?? null;
 $activeSub = $userId ? (new SubscriptionService($db))->getActiveSubscription((int)$userId) : null;
+
+$upcomingSub = $userId ? SubscriptionStatus::upcoming($db, (int)$userId) : null;
 
 $pageTitle = 'Подписка для педагога — все документы и материалы | ' . SITE_NAME;
 $pageDescription = 'Подписка fgos.pro: безлимит дипломов и сертификатов для портфолио аттестации, генератор материалов ФОП и скидка на курсы.';
@@ -38,8 +41,7 @@ include __DIR__ . '/../includes/header-redesign.php';
     <h1 class="rd-hero-title rd-hero-title-sm" style="margin-top:10px;">Подписка для педагога</h1>
     <p style="color:#5b6178;max-width:640px;margin-top:10px;font-size:17px;">
       Все документы для портфолио аттестации без доплат и материалы ФОП в одной подписке.
-      Разовые покупки остаются доступны — подписка просто выгоднее, если вы оформляете
-      больше двух документов в год.
+      Можно выбрать месяц или год.
     </p>
   </div>
 </section>
@@ -50,9 +52,15 @@ include __DIR__ . '/../includes/header-redesign.php';
     <?php if ($activeSub): ?>
       <div class="sub-active-banner">
         У вас активна подписка <strong><?= htmlspecialchars($activeSub['plan_name'], ENT_QUOTES, 'UTF-8') ?></strong>
-        до <strong><?= htmlspecialchars(date('d.m.Y', strtotime($activeSub['expires_at'])), ENT_QUOTES, 'UTF-8') ?></strong>.
-        Управление — в <a href="/pages/cabinet.php">личном кабинете</a>.
+        <?= $activeSub['expires_at'] ? 'до ' . SubscriptionStatus::date($activeSub['expires_at']) : 'без ограничения срока' ?>.
+        <?php if ($activeSub['expires_at'] && !$upcomingSub): ?>
+          Продление добавит время к оплаченному сроку. Другой тариф можно выбрать после его окончания.
+        <?php endif; ?>
+        Управление — в <a href="/kabinet/">личном кабинете</a>.
       </div>
+    <?php endif; ?>
+    <?php if ($upcomingSub): ?>
+      <p class="sub-active-banner">Тариф «<?= htmlspecialchars($upcomingSub['plan_name'], ENT_QUOTES, 'UTF-8') ?>» уже оплачен и начнёт действовать <?= SubscriptionStatus::date($upcomingSub['started_at']) ?>.</p>
     <?php endif; ?>
 
     <?php include __DIR__ . '/../includes/subscription-plans.php'; ?>

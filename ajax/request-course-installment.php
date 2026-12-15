@@ -68,7 +68,11 @@ try {
                         'months' => (int)$enrollment['installment_months']];
             }
             (new CourseCheckout($db))->assertEnrollmentCanChange($enrollmentId, $userId);
-            $installment = courseInstallmentQuote($enrollment);
+            // Право гостя на собственную заявку не даёт ему персональную цену владельца почты.
+            $subscriptionDiscount = verifiedAccountId($db) === $userId
+                ? (new SubscriptionService($db))->getCourseDiscountPercent($userId, true)
+                : 0;
+            $installment = courseInstallmentQuote($enrollment, subscriptionDiscount: $subscriptionDiscount);
             if (!$installment['available']) {
                 throw new DomainException(
                     'Рассрочка недоступна для этого курса (минимальная цена '

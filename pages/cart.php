@@ -111,12 +111,12 @@ include __DIR__ . '/../includes/header.php';
                         <span class="item-count-badge"><?php echo count($allItems); ?> шт.</span>
                     <?php endif; ?>
                 </h1>
-                <p>Проверьте выбранные товары перед оплатой</p>
+                <p><?= $pmIsSubscriber ? 'Проверьте документы перед оформлением по подписке.' : 'Проверьте выбранные товары перед оплатой' ?></p>
             <?php endif; ?>
         </div>
 
         <?php if (isset($_GET['updated'])): ?>
-            <p role="status">Корзина обновилась. Проверьте документы и сумму перед оплатой.</p>
+            <p role="status">Корзина обновилась. Проверьте документы и итоговую сумму.</p>
         <?php endif; ?>
         <?php foreach ($openOrders as $openOrder): ?>
             <section class="price-summary">
@@ -130,8 +130,14 @@ include __DIR__ . '/../includes/header.php';
                 <form action="/ajax/create-payment.php" method="post" class="cart-checkout-form">
                     <input type="hidden" name="resume_order_id" value="<?= (int)$openOrder['id'] ?>">
                     <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
-                    <button class="btn btn-primary" type="submit"><?= (float)$openOrder['final_amount'] === 0.0
-                        ? 'Получить документы за 0 ₽' : ($openOrder['payment_status'] === 'processing' ? 'Проверить оплату · ' : 'Продолжить оплату · ') . groupFormatMoney((float)$openOrder['final_amount']) . ' ₽' ?></button>
+                    <?php if ($pmIsSubscriber && (float)$openOrder['final_amount'] > 0): ?>
+                        <p>Эти документы входят в подписку. Не оплачивайте прежний заказ. Когда ЮKassa подтвердит отмену платежа, вы сможете оформить документы за 0 ₽.</p>
+                        <input type="hidden" name="check_only" value="1">
+                        <button class="btn btn-primary" type="submit">Проверить статус заказа</button>
+                    <?php else: ?>
+                        <button class="btn btn-primary" type="submit"><?= (float)$openOrder['final_amount'] === 0.0
+                            ? 'Получить документы за 0 ₽' : ($openOrder['payment_status'] === 'processing' ? 'Проверить оплату · ' : 'Продолжить оплату · ') . groupFormatMoney((float)$openOrder['final_amount']) . ' ₽' ?></button>
+                    <?php endif; ?>
                     <p role="alert" hidden></p>
                 </form>
             </section>
@@ -243,7 +249,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php endforeach; ?>
             </div>
 
-            <?php if (!$pmSubscriptionOnly): // в варианте B рекомендации и апсейл «добавить ещё» скрыты — не отвлекают от подписки ?>
+            <?php if (!$pmSubscriptionOnly && !$pmIsSubscriber): // Подписчику не предлагаем платные документы. ?>
             <!-- Smart Recommendations (loaded via AJAX) -->
             <div id="recommendations-section" class="recommendations-section" style="display:none;">
                 <div class="recommendations-header">
@@ -254,7 +260,9 @@ include __DIR__ . '/../includes/header.php';
                     <!-- Filled dynamically via JS -->
                 </div>
             </div>
+            <?php endif; ?>
 
+            <?php if (!$pmSubscriptionOnly): ?>
             <!-- Add More Button -->
             <div class="add-more-section">
                 <a href="/?from=cart" class="add-more-btn add-more-btn-secondary">
@@ -336,12 +344,13 @@ include __DIR__ . '/../includes/header.php';
             <div style="margin-top: 40px; padding: 24px; background: var(--bg-light); border-radius: 16px;">
                 <h3 style="color: var(--primary-purple); margin-bottom: 16px;">Что дальше?</h3>
                 <ol style="padding-left: 20px; color: var(--text-medium);">
-                    <li style="margin-bottom: 8px;">Подписка активируется сразу — вы попадёте в личный кабинет</li>
-                    <li style="margin-bottom: 8px;">Все документы из этого списка можно скачать сразу</li>
-                    <li style="margin-bottom: 8px;">PDF высокого качества для портфолио аттестации — остаются у вас навсегда</li>
-                    <li>Письмо с подтверждением придёт на email</li>
+                    <li style="margin-bottom: 8px;">После оплаты дождитесь подтверждения подписки в личном кабинете.</li>
+                    <li style="margin-bottom: 8px;">Вернитесь в корзину и нажмите «Получить документы за 0 ₽».</li>
+                    <li>Готовые PDF можно скачать в личном кабинете, в том числе после окончания подписки.</li>
                 </ol>
             </div>
+            <?php elseif ($pmIsSubscriber): ?>
+            <p>После оформления откроется страница заказа. Готовые PDF останутся в личном кабинете и после окончания подписки.</p>
             <?php else: ?>
             <div style="margin-top: 40px; padding: 24px; background: var(--bg-light); border-radius: 16px;">
                 <h3 style="color: var(--primary-purple); margin-bottom: 16px;">Что дальше?</h3>

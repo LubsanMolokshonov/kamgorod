@@ -52,15 +52,13 @@ try {
     if (isset($_POST['resume_order_id'])) {
         $resumeId = filter_var($_POST['resume_order_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (!$resumeId) throw new DomainException('Некорректный заказ.');
-        echo json_encode(CartPaymentRetry::resume($db, $resumeId, $accountId, $client), JSON_UNESCAPED_UNICODE);
+        echo json_encode(CartPaymentRetry::resume($db, $resumeId, $accountId, $client, isset($_POST['check_only'])), JSON_UNESCAPED_UNICODE);
         return;
     }
 
     $db->beginTransaction();
     if ($accountId !== null) {
-        $lock = $db->prepare('SELECT id FROM cart_items WHERE user_id = ? ORDER BY id FOR UPDATE');
-        $lock->execute([$accountId]);
-        $lock->fetchAll(PDO::FETCH_COLUMN);
+        CartPaymentRetry::lockCheckoutAccount($db, $accountId);
     }
     refreshCheckoutCart($accountId);
     $documents = loadCartDocuments($db, $accountId);
@@ -345,7 +343,7 @@ try {
     CartPaymentRetry::rememberPayload($db, (int)$orderId, $payload, $retry !== null);
     if (!session_write_close()) throw new DomainException('Не удалось сохранить сессию оплаты.');
     $db->commit();
-    $response = CartPaymentRetry::dispatch($db, $client, $order, $payload, $retry !== null);
+    $response = CartPaymentRetry::dispatch($db, $client, $order, $payload, $retry !== null, $accountId === null);
     logPayment('CREATE', $orderNumber, $response['payment_id'] ?? null, 'Оформление заказа', $grandTotal);
     echo json_encode($response, JSON_UNESCAPED_UNICODE);
 
@@ -357,7 +355,7 @@ try {
     logPayment('ERROR', $orderNumber ?? 'unknown', null, 'Ошибка оформления: ' . get_class($e) . ' (' . $e->getCode() . ')', 0);
     echo json_encode([
         'success' => false,
-        'message' => 'Не удалось подтвердить статус оплаты. Через несколько минут откройте корзину в своём аккаунте и нажмите «Перейти к оплате».',
+        'message' => 'Не удалось подтвердить статус оплаты. Не оплачивайте заказ повторно. Проверьте его в корзине через несколько минут.',
     ], JSON_UNESCAPED_UNICODE);
 }
 

@@ -46,7 +46,19 @@ function retryDatabase(): PDO
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
+    $db->sqliteCreateFunction('NOW', static fn() => gmdate('Y-m-d H:i:s'));
     $db->exec(<<<'SQL'
+        CREATE TABLE users (id INTEGER PRIMARY KEY);
+        INSERT INTO users VALUES (1), (2);
+        CREATE TABLE subscription_plans (
+            id INTEGER PRIMARY KEY, slug TEXT, name TEXT, monthly_generation_tokens INTEGER,
+            course_discount_percent INTEGER, includes_ai_bot INTEGER
+        );
+        INSERT INTO subscription_plans VALUES (1,'basic','Базовый',450,0,0), (2,'pro','Про',NULL,25,0);
+        CREATE TABLE user_subscriptions (
+            id INTEGER PRIMARY KEY, user_id INTEGER, plan_id INTEGER, status TEXT,
+            started_at TEXT DEFAULT CURRENT_TIMESTAMP, expires_at TEXT
+        );
         CREATE TABLE orders (
             id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, order_number TEXT UNIQUE NOT NULL,
             payment_status TEXT NOT NULL, total_amount NUMERIC, discount_amount NUMERIC DEFAULT 0,
@@ -353,22 +365,28 @@ retryMustStop(fn() => retryResolve($db, $neverLookup, total: 0), 'Нулевой
 // Возврат к заказу со старой ценой, в том числе при потере ответа первого API-вызова.
 $db = retryDatabase();
 retrySaveOrder($db, 10, FIRST_PAYMENT);
-$client = new class ($db, $payload) {
+final class RetryTestShop {
     public int $created = 0;
+    public string $status = 'pending';
+    public bool $activateOnCreate = false;
     public function __construct(private PDO $db, private array $expected) {}
     public function getPaymentInfo(string $id): object {
         retryAssert(!$this->db->inTransaction(), 'Опрос банка выполняется после освобождения SQL-блокировок');
-        return new RetryTestPayment($id);
+        return new RetryTestPayment($id, $this->status);
     }
     public function createPayment(array $body, string $key): object {
         retryAssert(!$this->db->inTransaction() && $body === $this->expected && $key === 'TEST-10',
             'Потерянный ответ повторяется с исходным чеком и тем же ключом вне транзакции');
         $this->created++;
+        if ($this->activateOnCreate) {
+            $this->db->exec("INSERT INTO user_subscriptions(user_id,plan_id,status) VALUES(1,2,'active')");
+        }
         $payment = new RetryTestPayment();
         $payment->confirmationUrl = 'https://yoomoney.ru/checkout/' . FIRST_PAYMENT;
         return $payment;
     }
-};
+}
+$client = new RetryTestShop($db, $payload);
 retryAssert(CartPaymentRetry::resume($db, 10, 1, $client)['payment_id'] === FIRST_PAYMENT,
     'Старый заказ возобновляется по сохранённым строкам без расчёта по текущему прайсу');
 grantGuestOrder(10, 1);
@@ -397,6 +415,86 @@ retryAssert(CartPaymentRetry::resume($db, 10, 1, $client)['payment_id'] === FIRS
     'После восстановления следующий клик не создаёт новый платёж');
 
 require_once __DIR__ . '/../includes/cart-quote.php';
+// На другом устройстве появилась подписка. Ссылка, чек и резерв старого заказа ещё действуют.
+$db->exec("INSERT INTO user_subscriptions(user_id,plan_id,status,expires_at) VALUES(1,1,'active',datetime('now','+1 month'))");
+retryMustStop(fn () => CartPaymentRetry::resume($db, 10, 1, $client), 'Базовый тариф исключает ссылку на старую оплату');
+retryMustStop(fn () => CartPaymentRetry::resume($db, 10, null, $client), 'Старая гостевая сессия не обходит защиту заказа');
+$db->exec('UPDATE user_subscriptions SET plan_id=2');
+retryMustStop(fn () => retryResolve($db, static fn() => new RetryTestPayment()), 'Про исключает повтор по старой ревизии');
+$client->status = 'waiting_for_capture';
+retryAssert(str_starts_with(CartPaymentRetry::resume($db, 10, 1, $client, true)['redirect_url'], '/pages/payment-success.php'),
+    'Если банк уже обрабатывает платёж, открывается только статус');
+retryAssert(retryReservedOrder($db) === 10, 'До подтверждения отмены резерв сохраняется');
+$client->status = 'pending';
+$db->exec("UPDATE user_subscriptions SET expires_at=datetime('now','-1 day')");
+retryAssert(!empty(CartPaymentRetry::resume($db, 10, 1, $client, true)['refresh_cart']),
+    'Проверка статуса не ведёт в банк, даже если подписка закончилась');
+retryAssert(CartPaymentRetry::resume($db, 10, 1, $client)['payment_id'] === FIRST_PAYMENT,
+    'Истёкшая подписка не блокирует обычную оплату');
+$db->exec('UPDATE user_subscriptions SET expires_at=NULL');
+$db->exec('UPDATE orders SET yookassa_payment_id=NULL, yookassa_confirmation_url=NULL');
+retryMustStop(fn () => CartPaymentRetry::resume($db, 10, 1, $client), 'После активации не повторяем потерянный запрос в банк');
+$oldOrder = $db->query('SELECT * FROM orders WHERE id=10')->fetch();
+retryMustStop(fn () => CartPaymentRetry::dispatch($db, $client, $oldOrder, $payload, true), 'Перед повтором доступ проверяется ещё раз');
+retryAssert($client->created === 1 && retryReservedOrder($db) === 10, 'Нет нового платежа и преждевременного снятия резерва');
+$db->exec("UPDATE user_subscriptions SET status='cancelled'");
+$client->activateOnCreate = true;
+retryMustStop(fn () => CartPaymentRetry::resume($db, 10, 1, $client), 'Активация во время запроса исключает переход к оплате');
+retryAssert($client->created === 2 && retryReservedOrder($db) === 10 &&
+    $db->query('SELECT yookassa_payment_id FROM orders WHERE id=10')->fetchColumn() === FIRST_PAYMENT,
+    'Идентификатор полученного платежа сохранён для сверки');
+$client->status = 'canceled';
+retryAssert(!empty(CartPaymentRetry::resume($db, 10, 1, $client, true)['refresh_cart']) && retryReservedOrder($db) === null,
+    'Подтверждённая отмена платежа возвращает подписчика к оформлению за 0 ₽');
+retryMustStop(fn () => retryResolve($db, $neverLookup), 'Старая цена не создаёт новый платный заказ после отмены');
+$coveredQuote = quoteCart($db, retryItems(), 1);
+retryAssert($coveredQuote['subscriber'] && $coveredQuote['total'] == 0 && retryResolve($db, $neverLookup, total: 0) === null,
+    'Освобождённая позиция доступна по подписке без запроса в ЮKassa');
+
+// Подписка меняет сумму всей корзины, включая разные типы документов с совпадающими ID.
+$newDocuments = array_map(static fn(array $item) => ['is_free' => false] + $item, $mixedItems);
+foreach ([1, 2] as $planId) {
+    $db->prepare("UPDATE user_subscriptions SET plan_id=? WHERE status='active'")->execute([$planId]);
+    SubscriptionService::clearCache();
+    $docs = quoteCart($db, $newDocuments, 1);
+    retryAssert($docs['subscriber'] && count($docs['items']) === 4 && $docs['total'] == 0,
+        'В подписку входят оба диплома, сертификат вебинара и свидетельство о публикации');
+    retryAssert(quoteCart($db, $newDocuments, null)['total'] == 898, 'Гость получает только скидку 2+1 на третью позицию');
+}
+
+// Активация до начала оформления видна, даже если статус уже запрашивали в этом HTTP-запросе.
+$db = retryDatabase();
+$client = new RetryTestShop($db, $payload);
+retryAssert(!(new SubscriptionService($db))->getActiveSubscription(1, true), 'Сначала пользователь без подписки');
+$db->exec("INSERT INTO user_subscriptions(user_id,plan_id,status) VALUES(1,2,'active')");
+$db->beginTransaction();
+CartPaymentRetry::lockCheckoutAccount($db, 1);
+retryAssert(quoteCart($db, retryItems(), 1)['subscriber'], 'После блокировки корзина пересчитана по свежей подписке');
+retryMustStop(fn () => CartPaymentRetry::resolve($db, 1, 1, retryItems(), 499, $neverLookup),
+    'Платный заказ отклонён до сохранения резерва');
+$db->rollBack();
+retryAssert(retryReservedOrder($db) === null && !$client->created, 'Нет резерва и запроса в ЮKassa');
+
+// Подписка появилась после commit, но до самого первого обращения за ссылкой.
+$db->exec("UPDATE user_subscriptions SET status='cancelled'");
+$db->beginTransaction();
+CartPaymentRetry::lockCheckoutAccount($db, 1);
+retryAssert(CartPaymentRetry::resolve($db, 1, 1, retryItems(), 499, $neverLookup) === null, 'Разовый заказ разрешён');
+retrySaveOrder($db, 10, FIRST_PAYMENT);
+$db->exec('UPDATE orders SET yookassa_payment_id=NULL, yookassa_confirmation_url=NULL');
+CartPaymentRetry::rememberPayload($db, 10, $payload, false);
+$firstOrder = $db->query('SELECT * FROM orders WHERE id=10')->fetch();
+$db->commit();
+$db->exec("UPDATE user_subscriptions SET status='active'");
+retryMustStop(fn () => CartPaymentRetry::dispatch($db, $client, $firstOrder, $payload, false),
+    'Подписчику не возвращается ссылка, полученная после активации');
+retryAssert($client->created === 1 && retryReservedOrder($db) === 10 &&
+    $db->query('SELECT yookassa_payment_id FROM orders WHERE id=10')->fetchColumn() === FIRST_PAYMENT,
+    'Первый запрос получил ID, заказ можно сверить вместо вечного неопределённого резерва');
+$client->status = 'canceled';
+retryAssert(!empty(CartPaymentRetry::resume($db, 10, 1, $client, true)['refresh_cart']) && retryReservedOrder($db) === null,
+    'Сверка снимает резерв только после подтверждения отмены');
+
 $make = static fn(int $id, int $price, ?string $group = null): array =>
     ['type'=>'registration','id'=>$id,'price'=>$price,'is_free'=>false,'raw_data'=>['group_batch_id'=>$group]];
 $twoSingles = [$make(1, 400), $make(2, 200), $make(3, 100, 'batch')];

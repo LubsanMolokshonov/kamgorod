@@ -4,6 +4,7 @@ declare(strict_types=1);
 if (php_sapi_name() !== 'cli') { http_response_code(403); die('CLI only'); }
 
 define('SITE_URL', 'https://example.test');
+define('EMAIL_SENDING_ENABLED', false);
 define('SUBSCRIPTION_AUTORENEW_ENABLED', !in_array('--renew-off', $argv, true));
 require_once __DIR__ . '/../classes/SubscriptionPayments.php';
 require_once __DIR__ . '/../classes/SubscriptionPeriodBackfill.php';
@@ -11,11 +12,29 @@ require_once __DIR__ . '/../classes/SubscriptionPeriodBackfill.php';
 function same($expected, $actual, string $label): void {
     if ($expected !== $actual) { throw new RuntimeException($label . ': ' . json_encode([$expected, $actual], JSON_UNESCAPED_UNICODE)); }
 }
+function blockedPurchase(callable $purchase, string $reason): void {
+    try { $purchase(); }
+    catch (DomainException $e) {
+        same(true, str_contains($e->getMessage(), $reason), 'Причина запрета оплаты: ' . $e->getMessage());
+        return;
+    }
+    throw new RuntimeException('Ожидался запрет оплаты: ' . $reason);
+}
 final class SubscriptionTestPayment {
     public string $status = 'pending';
+    public bool $saved = false;
     public function __construct(public string $id, public array $payload) {}
     public function getId() { return $this->id; }
     public function getStatus() { return $this->status; }
+    public function getPaymentMethod() {
+        if (!$this->saved) { return null; }
+        return new class {
+            public function getSaved() { return true; }
+            public function getId() { return 'qa-saved-method'; }
+            public function getLast4() { return '1234'; }
+            public function getCardType() { return 'test'; }
+        };
+    }
     public function getAmount() {
         return new class($this->payload['amount']) {
             public function __construct(private array $amount) {}
@@ -38,9 +57,13 @@ final class SubscriptionTestPayment {
 final class SubscriptionTestShop {
     public array $payments = [];
     public bool $timeout = false;
+    public bool $refuseSaving = false;
     public bool $paginate = false;
     public array $queries = [];
     public function createPayment($payload, $key) {
+        if ($this->refuseSaving && !empty($payload['save_payment_method'])) {
+            throw new \YooKassa\Common\Exceptions\ForbiddenException([], '{}');
+        }
         $payment = $this->payments[$key] ??= new SubscriptionTestPayment('pay-' . $key, $payload);
         same($payment->payload, $payload, 'При повторе тело платежа стабильно');
         if ($this->timeout) { $this->timeout = false; throw new RuntimeException('Результат неизвестен'); }
@@ -59,12 +82,8 @@ final class SubscriptionTestShop {
 }
 if (!SUBSCRIPTION_AUTORENEW_ENABLED) {
     require_once __DIR__ . '/../classes/SubscriptionRenewal.php';
-    define('YOOKASSA_SHOP_ID', 'disabled-test');
-    define('YOOKASSA_SECRET_KEY', 'disabled-test');
-    $disabled = new SubscriptionRenewal(new PDO('sqlite::memory:'));
+    $disabled = new SubscriptionRenewal(new PDO('sqlite::memory:'),null,new SubscriptionTestShop());
     same(0, $disabled->run()['checked'], 'Глобальное отключение исключает фоновые списания до выборки карт');
-    echo "OK — автосписания отключены\n";
-    exit;
 }
 if (($argv[1] ?? null) === '--mysql-settle') {
     [$script, $mode, $schema, $orderId] = $argv;
@@ -78,7 +97,7 @@ if (($argv[1] ?? null) === '--mysql-settle') {
     echo $result['applied'] ? '1' : '0';
     exit;
 }
-$mysql = in_array('--mysql', $argv, true);
+$mysql = SUBSCRIPTION_AUTORENEW_ENABLED && in_array('--mysql', $argv, true);
 if ($mysql) {
     $socket = getenv('FGOS_SUBSCRIPTION_QA_SOCKET');
     if (!$socket || !str_starts_with($socket, '/private/tmp/') || !is_file(dirname($socket) . '/mysqld.pid')) {
@@ -94,7 +113,7 @@ if ($mysql) {
     register_shutdown_function(static function () use ($pdo, $schema) {
         $pdo->exec("DROP DATABASE `{$schema}`");
     });
-    foreach (['users','orders','subscription_plans','user_subscriptions','yookassa_refund_totals'] as $table) {
+    foreach (['users','orders','subscription_plans','user_subscriptions','yookassa_refund_totals','user_tokens','token_transactions'] as $table) {
         $pdo->exec("CREATE TABLE `{$table}` LIKE `catalog_qa`.`{$table}`");
     }
     $pdo->exec("INSERT INTO users(id,email,full_name,pricing_variant) VALUES
@@ -120,7 +139,7 @@ CREATE TABLE subscription_plans(id INTEGER PRIMARY KEY,name TEXT,slug TEXT,price
 CREATE TABLE orders(id INTEGER PRIMARY KEY,user_id INT,order_number TEXT,total_amount NUMERIC,final_amount NUMERIC,discount_amount NUMERIC,payment_status TEXT,subscription_plan_id INT,subscription_period TEXT,pricing_variant TEXT,yookassa_payment_id TEXT,yookassa_confirmation_url TEXT,paid_at TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE user_subscriptions(id INTEGER PRIMARY KEY, user_id INT, plan_id INT, order_id INT, status TEXT,period TEXT,started_at TEXT,expires_at TEXT,auto_renew INT DEFAULT 0,yookassa_payment_method_id TEXT,card_last4 TEXT,card_type TEXT,cancelled_at TEXT,last_renewed_at TEXT,last_renewal_attempt_at TEXT,renewal_attempt_count INT DEFAULT 0);
 CREATE TABLE subscription_periods(order_id INTEGER PRIMARY KEY,subscription_id INT,previous_subscription_id INT,period TEXT,status TEXT,applied_at TEXT,starts_at TEXT,ends_at TEXT);
-CREATE TABLE subscription_opening_balances(subscription_id INTEGER PRIMARY KEY,user_id INT,plan_id INT,started_at TEXT,expires_at TEXT,last_order_id INT,reconstructed INT DEFAULT 0);
+CREATE TABLE subscription_opening_balances(subscription_id INTEGER PRIMARY KEY,user_id INT,plan_id INT,started_at TEXT,expires_at TEXT,last_order_id INT,status TEXT,auto_renew INT DEFAULT 0,reconstructed INT DEFAULT 0);
 CREATE TABLE yookassa_refund_totals(payment_id TEXT PRIMARY KEY,payment_amount NUMERIC,refunded_amount NUMERIC,currency TEXT,checked_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE subscription_recheck_schedule(task TEXT,entity_id INT,next_check_at TEXT,PRIMARY KEY(task,entity_id));
 CREATE TABLE subscription_cutover(id INTEGER PRIMARY KEY,max_order_id INT);
@@ -134,41 +153,107 @@ INSERT INTO subscription_plans VALUES(1,'Про','pro',500,5000,NULL,0,1),(2,'П
 $db = new Database($pdo);
 $shop = new SubscriptionTestShop();
 $sent = 0;
-$payments = new SubscriptionPayments($pdo, $shop, function() use (&$sent) { $sent++; });
+$failedNotices = 0;
+$payments = new SubscriptionPayments($pdo, $shop, function() use (&$sent) { $sent++; },
+    function() use (&$failedNotices) { $failedNotices++; });
 $plan = $db->queryOne('SELECT * FROM subscription_plans WHERE id=1');
+$secondPlan = $db->queryOne('SELECT * FROM subscription_plans WHERE id=2');
+$service = new SubscriptionService($pdo);
 $ledger = new SubscriptionPeriods($pdo);
 $intent = str_repeat('a', 32);
+if (!SUBSCRIPTION_AUTORENEW_ENABLED) {
+    $payments->manual(1,$plan,'monthly',true,$intent);
+    $payment = end($shop->payments);
+    same(false,$payment->payload['save_payment_method'],'При выключенном флаге не запрашиваем сохранение карты');
+    // Подтверждение после выключения автоплатежей, запрос ушёл при включённом флаге.
+    $payment->payload['save_payment_method'] = true;
+    $payment->payload['metadata']['auto_renew'] = '1';
+    $db->update('subscription_payment_attempts',['payload'=>json_encode($payment->payload)],'order_id=?',[$payment->payload['metadata']['order_id']]);
+    $payment->saved = true;
+    $payment->status = 'succeeded';
+    $payments->accept($payment);
+    $result = $service->getActiveSubscription(1);
+    same(0,$result['auto_renew'],'Поздняя оплата не обходит общую настройку');
+    same(null,$result['yookassa_payment_method_id'],'При выключенном флаге карту не привязываем');
+    echo "OK — автосписания отключены\n";
+    exit;
+}
+blockedPurchase(fn() => $payments->manual(1,$plan,'yearly',false,$intent,'100.00'), 'Стоимость подписки изменилась');
+same(0,count($shop->payments),'Устаревшая цена на странице не создаёт платёж');
 $shop->timeout = true;
 try {
     $payments->manual(1, $plan, 'yearly', false, $intent);
     throw new RuntimeException('Должен быть таймаут');
 } catch (RuntimeException $e) { same('Результат неизвестен', $e->getMessage(), 'Неопределённый результат'); }
-$result = $payments->manual(1, $plan, 'yearly', false, $intent);
+blockedPurchase(fn() => $payments->manual(1,$plan,'yearly',true,$intent),'условия автопродления');
+blockedPurchase(fn() => $payments->manual(1,$secondPlan,'monthly',false,null),'другими условиями');
+$result = $payments->manual(1, $plan, 'yearly', false, $intent, '5000.00');
 same(1, count($shop->payments), 'Одна попытка после таймаута');
 same('pending', $result['status'], 'Продолжаем неоплаченный заказ');
 $year = reset($shop->payments);
+$returnUrl = '/kabinet/?subscription=success&subscription_order=' . $pdo->query('SELECT order_number FROM orders WHERE user_id=1')->fetchColumn();
+same(SITE_URL . $returnUrl, $year->payload['confirmation']['return_url'], 'В кабинете проверяется конкретный заказ');
+blockedPurchase(fn() => $payments->manual(1,$plan,'monthly',false,null),'другими условиями');
+blockedPurchase(fn() => $payments->manual(1,$secondPlan,'yearly',false,null),'другими условиями');
+blockedPurchase(fn() => $payments->manual(1,array_replace($plan,['price_yearly'=>100]),'yearly',false,null),'другая цена');
+blockedPurchase(fn() => $payments->manual(1,$plan,'yearly',true,null),'условия автопродления');
+same(1,count($shop->payments),'Нет второй попытки с другой ценой, сроком или автопродлением');
 $year->status = 'succeeded';
+$year->saved = true;
+unset($year->payload['metadata']['auto_renew']);
 $payments->accept($year);
 $sub = $db->queryOne('SELECT * FROM user_subscriptions WHERE user_id=1');
+same(0,$sub['auto_renew'],'Без явного согласия в метаданных сохранённый способ не включает автопродление');
+same(null,$sub['yookassa_payment_method_id'],'Карта без согласия не привязывается');
 $payments->accept($year);
 same(1, $sent, 'Дубль подтверждения не начисляет второй период и не повторяет письмо');
 same($sub['expires_at'], $db->queryOne('SELECT expires_at FROM user_subscriptions WHERE id=?', [$sub['id']])['expires_at'], 'Срок после повтора');
 same('succeeded', $payments->manual(1, $plan, 'yearly', false, $intent)['status'], 'Повтор покупки с тем же ключом после подтверждения');
-$payments->manual(1, $plan, 'monthly', false, str_repeat('b',32));
+same($returnUrl, $payments->manual(1, $plan, 'yearly', false, $intent)['confirmation_url'], 'Повтор возвращает на тот же заказ');
+blockedPurchase(fn() => $payments->manual(1,$secondPlan,'monthly',false,null),'Сменить тариф');
+same(1,count($shop->payments),'Действующий год не заменяется другим тарифом');
+$payments->manual(1, $plan, 'monthly', true, str_repeat('b',32));
 $month = end($shop->payments);
+$month->saved = true;
 $month->status = 'succeeded';
 $payments->accept($month);
+same(1,$service->getActiveSubscription(1)['auto_renew'],'Для месячного продления есть явное согласие');
+same('qa-saved-method',$service->getActiveSubscription(1)['yookassa_payment_method_id'],'Способ сохранён для месяца');
+same(SubscriptionPeriods::endOfPeriod($sub['expires_at'],'monthly'),$service->getActiveSubscription(1)['expires_at'],'Досрочный месяц идёт после оплаченного года');
 $ledger->refund((int)$month->payload['metadata']['order_id'], 1);
-same($sub['expires_at'], $db->queryOne('SELECT expires_at FROM user_subscriptions WHERE id=?', [$sub['id']])['expires_at'], 'Возврат месяца сохраняет оплаченный год');
+$restored = $service->getActiveSubscription(1);
+same($sub['expires_at'], $restored['expires_at'], 'Возврат месяца сохраняет оплаченный год');
+same('yearly',$restored['period'],'Восстановлен предыдущий годовой заказ');
+same($sub['order_id'],$restored['order_id'],'Восстановлена ссылка на исходный заказ');
+same(0,$restored['auto_renew'],'Согласие на месяц не переносится на год');
+foreach (['yookassa_payment_method_id','card_last4','card_type'] as $field) {
+    same(null,$restored[$field],'Реквизиты возвращённого периода удалены: ' . $field);
+}
+$before = count($shop->payments);
+same('skipped',$payments->renew($restored,3,400)['status'],'Повторная проверка не запрашивает годовой платёж по карте месяца');
+same($before,count($shop->payments),'По возвращённой карте нет новых обращений в магазин');
 $ledger->refund((int)$month->payload['metadata']['order_id'], 1);
 same('active', $db->queryOne('SELECT status FROM user_subscriptions WHERE id=?', [$sub['id']])['status'], 'Повтор возврата безопасен');
 same('refunded', $payments->accept($month)['status'], 'Запоздалое событие не возвращает отменённый период');
-$payments->manual(1, $db->queryOne('SELECT * FROM subscription_plans WHERE id=2'), 'monthly', false, str_repeat('c',32));
-$other = end($shop->payments);
-$other->status = 'succeeded';
-$payments->accept($other);
-$ledger->refund((int)$other->payload['metadata']['order_id'], 1);
-same('active', $db->queryOne('SELECT status FROM user_subscriptions WHERE id=?', [$sub['id']])['status'], 'Возврат смены тарифа восстанавливает действующий оплаченный срок');
+// Вторая оплата могла уже уйти в магазин до появления запрета параллельной покупки.
+$lateOrder = static function (int $userId, int $planId) use ($db, $ledger) {
+    $order = (int)$db->insert('orders',['user_id'=>$userId,'order_number'=>bin2hex(random_bytes(6)),
+        'total_amount'=>600,'final_amount'=>600,'subscription_plan_id'=>$planId,
+        'subscription_period'=>'monthly','payment_status'=>'pending']);
+    $card = ['id'=>'late-method','last4'=>'1234','type'=>'test'];
+    $ledger->grant($userId,$planId,'monthly',$order,$card);
+    same(false,$ledger->grant($userId,$planId,'monthly',$order,$card)['applied'],'Дубль не удлиняет будущий период');
+    return $order;
+};
+$otherId = $lateOrder(1,2);
+$future = $db->queryOne('SELECT * FROM user_subscriptions WHERE order_id=?',[$otherId]);
+same($sub['id'],$service->getActiveSubscription(1)['id'],'Запоздалый платёж не меняет текущий тариф');
+same($sub['expires_at'],$future['started_at'],'Поздняя оплата отложена без потери дней');
+same(SubscriptionPeriods::endOfPeriod($sub['expires_at'],'monthly'),$future['expires_at'],'Сохранён полный оплаченный месяц');
+same(0,$future['auto_renew'],'Позднее подтверждение второго тарифа не включает автоплатёж');
+blockedPurchase(fn()=> $payments->manual(1,$plan,'monthly',false,null),'Сменить тариф');
+$ledger->refund($otherId, 1);
+same($sub['expires_at'],$service->getActiveSubscription(1)['expires_at'],'Возврат будущего тарифа сохраняет предыдущий срок');
 
 $db->insert('user_subscriptions', ['user_id' => 2, 'plan_id' => 1, 'status' => 'active', 'period' => 'monthly',
     'started_at' => gmdate('Y-m-d H:i:s', time()-86400*28), 'expires_at' => gmdate('Y-m-d H:i:s', time()+43200),
@@ -185,6 +270,78 @@ $autoPayment->status = 'succeeded';
 (new SubscriptionService($pdo))->cancelAutoRenew(2);
 $payments->accept($autoPayment);
 same(0, $db->queryOne('SELECT auto_renew FROM user_subscriptions WHERE user_id=2')['auto_renew'], 'Запоздалое подтверждение учитывает отвязку карты');
+
+foreach ([4,5,6,7,8,10,11,12,13,14] as $userId) {
+    $values = ['id'=>$userId,'email'=>"qa{$userId}@example.test",'pricing_variant'=>'A'];
+    if ($mysql) { $values['full_name']='Синтетический слушатель'; }
+    $db->insert('users',$values);
+}
+$db->insert('user_subscriptions',['user_id'=>4,'plan_id'=>1,'period'=>'monthly','status'=>'active',
+    'started_at'=>'2024-01-01','expires_at'=>'2024-02-01','auto_renew'=>1,'yookassa_payment_method_id'=>'stale']);
+$expired = $db->queryOne('SELECT * FROM user_subscriptions WHERE user_id=4');
+$before = count($shop->payments);
+same('skipped',$payments->renew($expired,3,1)['status'],'Истёкшая карта не участвует в списании');
+same($before,count($shop->payments),'Для истёкшей подписки магазин не вызывается');
+$payments->manual(4,$secondPlan,'yearly',false,null);
+$newYear = end($shop->payments);
+$newYear->saved = true;
+$newYear->payload['metadata']['auto_renew'] = '1';
+$newYear->status='succeeded';
+$payments->accept($newYear);
+same(0,$service->getActiveSubscription(4)['auto_renew'],'Метаданные магазина не заменяют отсутствующее в заявке согласие');
+same('skipped',$payments->renew($expired,3,1)['status'],'Старое задание из очереди не списывает после ручной покупки');
+same(null,$db->queryOne('SELECT yookassa_payment_method_id FROM user_subscriptions WHERE id=?',[$expired['id']])['yookassa_payment_method_id'],'Старая карта отвязана');
+same(2,$service->getActiveSubscription(4)['plan_id'],'Оплачен новый тариф');
+
+$db->insert('user_subscriptions',['user_id'=>5,'plan_id'=>2,'period'=>'yearly','status'=>'active',
+    'started_at'=>'2024-01-01','expires_at'=>null]);
+blockedPurchase(fn()=> $payments->manual(5,$plan,'monthly',false,null),'бессрочная подписка');
+blockedPurchase(fn()=> $payments->manual(5,$secondPlan,'yearly',false,null),'бессрочная подписка');
+$unlimitedOrder = $lateOrder(5,1);
+same('legacy_review',$db->queryOne('SELECT status FROM subscription_periods WHERE order_id=?',[$unlimitedOrder])['status'],'Оплата при бессрочном доступе отмечена для сверки');
+same(null,$service->getActiveSubscription(5)['expires_at'],'Бессрочный срок сохранён');
+
+$payments->manual(6,$plan,'monthly',true,null);
+$canceled = end($shop->payments);
+blockedPurchase(fn()=> $payments->manual(6,$plan,'monthly',false,null),'условия автопродления');
+$canceled->status='canceled';
+same('pending',$payments->manual(6,$secondPlan,'yearly',false,null)['status'],'Подтверждённая отмена разрешает другой тариф');
+$first = end($shop->payments);
+$first->status='succeeded';
+$payments->accept($first);
+$later = $lateOrder(6,1);
+$ledger->refund((int)$first->payload['metadata']['order_id'],6);
+$remaining = $service->getActiveSubscription(6);
+same($later,$remaining['order_id'],'Возврат текущего срока открывает следующий тариф без ожидания');
+same(SubscriptionPeriods::endOfPeriod($remaining['started_at'],'monthly'),$remaining['expires_at'],'После переноса осталось ровно оплаченное время');
+same($remaining['started_at'],$db->queryOne('SELECT starts_at FROM subscription_periods WHERE order_id=?',[$later])['starts_at'],'Даты доступа и журнала совпадают');
+
+$db->insert('user_subscriptions',['user_id'=>7,'plan_id'=>1,'period'=>'monthly','status'=>'active','started_at'=>'2024-01-01',
+    'expires_at'=>gmdate('Y-m-d H:i:s',time()+43200),'auto_renew'=>1,'yookassa_payment_method_id'=>'stale']);
+$duplicate = $db->queryOne('SELECT * FROM user_subscriptions WHERE user_id=7');
+$db->insert('user_subscriptions',['user_id'=>7,'plan_id'=>2,'period'=>'yearly','status'=>'active','started_at'=>'2024-01-01',
+    'expires_at'=>gmdate('Y-m-d H:i:s',time()+86400*120)]);
+same('skipped',$payments->renew($duplicate,3,1)['status'],'Старый тариф не продлевается при действии нового');
+
+require_once __DIR__ . '/../vendor/autoload.php';
+$shop->refuseSaving = true;
+$before = count($shop->payments);
+blockedPurchase(fn()=> $payments->manual(8,$plan,'monthly',true,$intent),'Автопродление недоступно');
+same($before,count($shop->payments),'При отказе магазина снять галочку должен сам пользователь');
+same('pending',$payments->manual(8,$plan,'monthly',false,$intent)['status'],'Повторная попытка разовой оплаты после отказа');
+$shop->refuseSaving = false;
+
+$db->insert('user_subscriptions',['user_id'=>10,'plan_id'=>1,'period'=>'monthly','status'=>'active',
+    'started_at'=>'2024-01-01','expires_at'=>gmdate('Y-m-d H:i:s',time()+21600),
+    'auto_renew'=>1,'renewal_attempt_count'=>2,'yookassa_payment_method_id'=>'declined']);
+$lastTry = $db->queryOne('SELECT * FROM user_subscriptions WHERE user_id=10');
+same('pending',$payments->renew($lastTry,3,1)['status'],'Банк ещё не подтвердил последнее списание');
+$failedPayment = end($shop->payments);
+same(0,$failedNotices,'Ожидание не вызывает уведомления об отказе');
+$failedPayment->status='canceled';
+$payments->accept($failedPayment);
+$payments->accept($failedPayment);
+same(1,$failedNotices,'Запоздалый отказ отправляет уведомление один раз');
 
 $payments->manual(3, $plan, 'monthly', false, str_repeat('d',32));
 $missing = end($shop->payments);
@@ -267,8 +424,8 @@ if ($mysql) {
     $cron = new SubscriptionRenewal($pdo,null,$shop);
     for ($i=1; $i<=51; $i++) {
         $userId = 1000+$i;
-        $db->insert('users',['id'=>$userId,'email'=>"qa{$i}@example.test",'full_name'=>'Синтетический слушатель']);
-        $expiry = ($i===51) ? $pdo->query('SELECT NOW()+INTERVAL 30 MINUTE')->fetchColumn() : '2024-02-01';
+        $db->insert('users',['id'=>$userId,'email'=>"qa{$userId}@example.test",'full_name'=>'Синтетический слушатель']);
+        $expiry = $pdo->query($i===51 ? 'SELECT NOW()+INTERVAL 30 MINUTE' : 'SELECT NOW()+INTERVAL 15 MINUTE')->fetchColumn();
         $db->insert('user_subscriptions',['user_id'=>$userId,'plan_id'=>1,'period'=>'monthly','status'=>'active','auto_renew'=>1,
             'started_at'=>'2024-01-01','expires_at'=>$expiry,'yookassa_payment_method_id'=>'test-method']);
         if ($i<=50) {
@@ -289,5 +446,91 @@ if ($mysql) {
     $pdo->exec($migration);
     $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
     same(2,(int)$pdo->query('SELECT COUNT(*) FROM subscription_opening_balances')->fetchColumn(),'Миграционный снимок стабилен');
+
+    // Проверяем права и блокировки на таблицах с типами MySQL и настоящими индексами.
+    require_once __DIR__ . '/../classes/UserTokens.php';
+    require_once __DIR__ . '/../classes/SubscriptionReminders.php';
+    $db->insert('users',['id'=>2000,'email'=>'qa2000@example.test','full_name'=>'Тест начислений']);
+    $db->insert('subscription_plans',['id'=>3,'name'=>'Базовый','slug'=>'basic','price_monthly'=>390,
+        'price_yearly'=>2990,'monthly_generation_tokens'=>450]);
+    $payments->manual(2000,$db->queryOne('SELECT * FROM subscription_plans WHERE id=3'),'monthly',false,null,'390.00');
+    $basic = end($shop->payments);
+    $basic->status = 'succeeded';
+    $payments->accept($basic);
+    $payments->accept($basic);
+    $tokens = new UserTokens($pdo);
+    same(450,$tokens->getBalance(2000),'Подтверждённая покупка даёт один пакет');
+    $txn = $tokens->charge(2000,15,'generation');
+    same(435,$tokens->getBalance(2000),'Списание из пакета подписки');
+    $tokens->refund(2000,15,$txn);
+    same(0,$tokens->refund(2000,15,$txn),'Повтор возврата токенов');
+    same(450,$tokens->getBalance(2000),'Баланс восстановлен ровно один раз');
+    $db->execute("UPDATE user_subscriptions SET expires_at=NOW()+INTERVAL 2 DAY WHERE user_id=2000");
+    $reminders = new SubscriptionReminders($pdo,true,3,1);
+    $notified = [];
+    $fakeSend = static function (bool $automatic, int $userId) use (&$notified): bool {
+        $notified[] = [$automatic, $userId];
+        return true;
+    };
+    $reminders->run($fakeSend);
+    $reminders->run($fakeSend);
+    same([[false,2000]],array_values(array_filter($notified, static fn($r) => $r[1]===2000)),
+        'Два запуска обработчика напоминают о ручном продлении один раз');
 }
+// Снимок остатка без заказа и периода. После возврата года нельзя оставить его карту и годовую цену.
+$expiry = gmdate('Y-m-d H:i:s',time()+43200);
+$oldId = (int)$db->insert('user_subscriptions',['user_id'=>11,'plan_id'=>1,'period'=>'monthly','status'=>'active',
+    'started_at'=>'2024-01-01','expires_at'=>$expiry]);
+$db->insert('subscription_opening_balances',['subscription_id'=>$oldId,'user_id'=>11,'plan_id'=>1,'status'=>'active',
+    'started_at'=>'2024-01-01','expires_at'=>$expiry,'last_order_id'=>null,'auto_renew'=>0]);
+$payments->manual(11,$plan,'yearly',true,null);
+$annual = end($shop->payments);
+$annual->saved = true;
+$annual->status = 'succeeded';
+$payments->accept($annual);
+same(1,$service->getActiveSubscription(11)['auto_renew'],'Получено согласие на годовое продление');
+$ledger->refund((int)$annual->payload['metadata']['order_id'],11);
+$restored = $service->getActiveSubscription(11);
+same($expiry,$restored['expires_at'],'Возвращается исходная дата снимка');
+same('monthly',$restored['period'],'Остаток без срока не наследует годовой период');
+same(0,$restored['auto_renew'],'На прежний остаток согласие не переносится');
+same(null,$restored['yookassa_payment_method_id'],'Карта года удалена даже при наличии остатка');
+same('skipped',$payments->renew($restored,3,1)['status'],'Остаток без заказа не списывает с возвращённой карты');
+
+foreach ([12,13] as $userId) {
+    $db->insert('user_subscriptions',['user_id'=>$userId,'plan_id'=>1,'period'=>'monthly','status'=>'active',
+        'started_at'=>'2024-01-01','expires_at'=>$expiry,'auto_renew'=>1,'yookassa_payment_method_id'=>'previous']);
+    $payments->manual($userId,$plan,'monthly',true,null);
+    $delayed = end($shop->payments);
+    same(true,$service->cancelAutoRenew($userId),'Отказ от автопродления пока банк ещё не ответил');
+    $cancelledAt = $service->getActiveSubscription($userId)['cancelled_at'];
+    if ($userId===13) {
+        $db->update('user_subscriptions',['expires_at'=>'2024-02-01'],'user_id=?',[$userId]);
+    }
+    $delayed->saved = true;
+    $delayed->status = 'succeeded';
+    $payments->accept($delayed);
+    $renewed = $service->getActiveSubscription($userId);
+    same($delayed->payload['metadata']['order_id'],$renewed['order_id'],'Запоздавшая ручная оплата даёт доступ');
+    same(0,$renewed['auto_renew'],'Отказ не отменяется после запоздалой ручной оплаты');
+    same(null,$renewed['yookassa_payment_method_id'],'Карта остаётся отвязанной даже при смене периода');
+    same($cancelledAt,$renewed['cancelled_at'],'Сохранена дата отказа');
+}
+
+$db->insert('user_subscriptions',['user_id'=>14,'plan_id'=>1,'period'=>'monthly','status'=>'active',
+    'started_at'=>'2024-01-01','expires_at'=>$expiry,'auto_renew'=>1,'yookassa_payment_method_id'=>'qa-method']);
+$candidate = $service->getActiveSubscription(14);
+$legacyId = (int)$db->insert('orders',['user_id'=>14,'order_number'=>'qa-before-cutover','total_amount'=>500,'final_amount'=>500,
+    'subscription_plan_id'=>1,'subscription_period'=>'monthly','payment_status'=>'pending','yookassa_payment_id'=>'qa-legacy']);
+$db->update('subscription_cutover',['max_order_id'=>$legacyId],'id=1',[]);
+$before = count($shop->payments);
+same('skipped',$payments->renew($candidate,3,1)['status'],'Старый платёж без строки попытки исключает списание');
+$db->update('orders',['yookassa_payment_id'=>null],'id=?',[$legacyId]);
+$db->insert('subscription_payment_attempts',['order_id'=>$legacyId,'started_at'=>'2024-01-01','next_check_at'=>'2024-01-01']);
+same('skipped',$payments->renew($candidate,3,1)['status'],'У старого платежа нет идентификатора, сверка работает');
+blockedPurchase(fn()=> $payments->manual(14,$plan,'yearly',false,null),'другими условиями');
+$db->update('subscription_payment_attempts',['next_check_at'=>null],'order_id=?',[$legacyId]);
+same('skipped',$payments->renew($candidate,3,1)['status'],'Неизвестный результат не разрешает фоновое списание');
+same($before,count($shop->payments),'Автоплатежи не созданы');
+same('pending',$payments->manual(14,$plan,'yearly',false,null)['status'],'После сверки неизвестная старая оплата не блокирует другой срок вручную');
 echo "OK — оплата подписок, автопродление, возвраты и переход со старых периодов\n";

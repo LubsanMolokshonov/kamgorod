@@ -9,14 +9,19 @@ final class SubscriptionPayments
 {
     private Database $db;
 
-    public function __construct(private PDO $pdo, private object $client, private ?Closure $afterActivation = null)
-    {
+    public function __construct(
+        private PDO $pdo,
+        private object $client,
+        private ?Closure $afterActivation = null,
+        private ?Closure $afterRenewalFailure = null
+    ) {
         $this->db = new Database($pdo);
     }
 
-    public function manual(int $userId, array $plan, string $period, bool $save, ?string $requestKey): array
+    public function manual(int $userId, array $plan, string $period, bool $save, ?string $requestKey, ?string $expectedAmount = null): array
     {
-        return self::withUserLock($this->pdo, $userId, function () use ($userId, $plan, $period, $save, $requestKey) {
+        $save = $save && defined('SUBSCRIPTION_AUTORENEW_ENABLED') && SUBSCRIPTION_AUTORENEW_ENABLED;
+        return self::withUserLock($this->pdo, $userId, function () use ($userId, $plan, $period, $save, $requestKey, $expectedAmount) {
             $attempt = null;
             if ($requestKey !== null) {
                 $mapped = $this->db->queryOne('SELECT order_id FROM subscription_payment_requests WHERE user_id=? AND request_key=?', [$userId, $requestKey]);
@@ -31,12 +36,19 @@ final class SubscriptionPayments
                     }
                 }
             }
+            if ($attempt && $attempt['payment_status'] === 'succeeded') {
+                return ['status' => 'succeeded', 'confirmation_url' => self::returnUrl($attempt['order_number'])];
+            }
+            if ($attempt && $attempt['payment_status'] === 'refunded') {
+                throw new DomainException('Оплата была возвращена. Для новой покупки обновите страницу.');
+            }
+            $scope = "manual:{$userId}:{$plan['id']}:{$period}";
+            $this->checkManualAccess($userId, (int)$plan['id'], $period, $scope);
+            $price = number_format((float)$plan[$period === 'yearly' ? 'price_yearly' : 'price_monthly'], 2, '.', '');
+            if ($expectedAmount !== null && $expectedAmount !== $price) {
+                throw new DomainException('Стоимость подписки изменилась. Обновите страницу и проверьте новую цену.');
+            }
             if (!$attempt) {
-                if ($this->db->queryOne("SELECT 1 FROM subscription_payment_attempts a JOIN orders o ON o.id=a.order_id
-                     WHERE o.user_id=? AND a.scope_key LIKE 'renew:%' LIMIT 1", [$userId])) {
-                    throw new DomainException('Проверяем начатое автопродление. Дождитесь результата.');
-                }
-                $scope = "manual:{$userId}:{$plan['id']}:{$period}";
                 $attempt = $this->forScope($scope);
                 if (!$attempt) {
                     // У старого заказа нет сохранённого тела запроса. Известный платёж
@@ -61,27 +73,62 @@ final class SubscriptionPayments
                     $this->db->insert('subscription_payment_requests', ['user_id' => $userId, 'request_key' => $requestKey, 'order_id' => $attempt['id']]);
                 }
             }
-            if ($attempt['payment_status'] === 'succeeded') {
-                return ['status' => 'succeeded', 'confirmation_url' => '/kabinet/?subscription=success'];
-            }
-            if ($attempt['payment_status'] === 'refunded') {
-                throw new DomainException('Оплата была возвращена. Для новой покупки обновите страницу.');
-            }
-            if ($attempt['payload']) {
-                $payload = json_decode($attempt['payload'], true, 512, JSON_THROW_ON_ERROR);
-                if (($payload['save_payment_method'] ?? false) && !$save) {
-                    throw new DomainException('Предыдущая попытка оформлена с автопродлением. Для разовой оплаты дождитесь её отмены или обратитесь в поддержку.');
-                }
-            }
-            $result = $this->sendOrRead($attempt);
+            $result = $this->sendOrRead($attempt, $price, $save);
             if ($result['status'] === 'canceled') {
                 throw new DomainException('Платёж отменён. Нажмите «Оплатить» для новой попытки.');
+            }
+            if ($result['status'] === 'refunded') {
+                throw new DomainException('Оплата была возвращена. Для новой покупки обновите страницу.');
             }
             if (!$result['confirmation_url'] && $result['status'] !== 'succeeded') {
                 throw new DomainException('Платёж проверяется. Повторите проверку позже.');
             }
             return $result;
         });
+    }
+
+    private static function returnUrl(string $orderNumber): string
+    {
+        return '/kabinet/?subscription=success&subscription_order=' . rawurlencode($orderNumber);
+    }
+
+    /** Проверяем условия под блокировкой пользователя, в том числе при повторе из другой вкладки. */
+    private function checkManualAccess(int $userId, int $planId, string $period, string $scope): void
+    {
+        $others = $this->db->query(
+            "SELECT o.id, o.yookassa_payment_id, a.scope_key FROM orders o
+             LEFT JOIN subscription_payment_attempts a ON a.order_id=o.id
+             WHERE o.user_id=? AND o.subscription_plan_id IS NOT NULL AND o.payment_status IN ('pending','processing')
+               AND (a.scope_key<>? OR (a.scope_key IS NULL
+                   AND (COALESCE(o.yookassa_payment_id,'')<>'' OR a.next_check_at IS NOT NULL OR a.order_id IS NULL)
+                   AND (o.subscription_plan_id<>? OR o.subscription_period<>?)))",
+            [$userId, $scope, $planId, $period]
+        );
+        foreach ($others as $other) {
+            // За время выбора условий вторая вкладка могла получить отказ банка.
+            if ($other['yookassa_payment_id']) {
+                $payment = $this->client->getPaymentInfo($other['yookassa_payment_id']);
+                $state = $this->accept($payment, (int)$other['id']);
+                if (in_array($state['status'], ['canceled', 'refunded'], true)) { continue; }
+                if ($state['status'] === 'succeeded') {
+                    throw new DomainException('Предыдущая оплата подтверждена. Проверьте подписку в личном кабинете.');
+                }
+            }
+            throw new DomainException(str_starts_with((string)$other['scope_key'], 'renew:')
+                ? 'Проверяем начатое автопродление. Дождитесь результата.'
+                : 'Уже начата оплата с другими условиями. Завершите её или дождитесь отмены платежа.');
+        }
+        $conflict = $this->db->queryOne(
+            "SELECT expires_at FROM user_subscriptions
+             WHERE user_id=? AND status='active' AND (expires_at IS NULL OR expires_at>NOW())
+               AND (expires_at IS NULL OR plan_id<>? OR started_at>NOW())
+             ORDER BY expires_at IS NULL DESC, started_at DESC LIMIT 1", [$userId, $planId]
+        );
+        if ($conflict) {
+            throw new DomainException($conflict['expires_at'] === null
+                ? 'У вас уже есть бессрочная подписка. Повторная оплата не требуется.'
+                : 'У вас уже оплачен другой период подписки. Сменить тариф можно после его окончания.');
+        }
     }
 
     public function renew(array $candidate, int $maxAttempts, int $leadDays): array
@@ -93,20 +140,28 @@ final class SubscriptionPayments
             $sub = $this->db->queryOne(
                 "SELECT s.*, p.name, p.slug, p.price_monthly, p.price_yearly, u.email, u.pricing_variant
                  FROM user_subscriptions s JOIN subscription_plans p ON p.id=s.plan_id JOIN users u ON u.id=s.user_id
-                 WHERE s.id=? AND s.status='active' AND s.auto_renew=1 AND s.yookassa_payment_method_id IS NOT NULL
-                   AND s.expires_at<=?",
-                [$candidate['id'], $deadline]
+                 WHERE s.id=? AND s.user_id=? AND s.status='active' AND s.auto_renew=1 AND s.yookassa_payment_method_id IS NOT NULL
+                   AND (s.started_at IS NULL OR s.started_at<=NOW()) AND s.expires_at>NOW() AND s.expires_at<=?
+                   AND NOT EXISTS (SELECT 1 FROM user_subscriptions other
+                       WHERE other.user_id=s.user_id AND other.id<>s.id AND other.status='active'
+                         AND (other.expires_at IS NULL OR other.expires_at>NOW()))",
+                [$candidate['id'], $userId, $deadline]
             );
             if (!$sub || !SUBSCRIPTION_AUTORENEW_ENABLED || !$sub['yookassa_payment_method_id']) {
                 return ['status' => 'skipped'];
             }
             $scope = 'renew:' . $sub['id'] . ':' . $sub['expires_at'];
             $attempt = $this->forScope($scope);
+            // Старая ручная оплата может не иметь ни ключа, ни идентификатора магазина.
+            // Не запрашиваем списание до подтверждения её исхода. Сверка уже начатого
+            // продления по полученному идентификатору остаётся доступной.
+            if (empty($attempt['yookassa_payment_id']) && $this->db->queryOne(
+                "SELECT 1 FROM orders WHERE user_id=? AND subscription_plan_id IS NOT NULL
+                 AND payment_status IN ('pending','processing') AND id<>? LIMIT 1", [$userId, $attempt['id'] ?? 0]
+            )) {
+                return ['status' => 'skipped'];
+            }
             if (!$attempt) {
-                if ($this->db->queryOne("SELECT 1 FROM subscription_payment_attempts a JOIN orders o ON o.id=a.order_id
-                     WHERE o.user_id=? AND a.scope_key LIKE 'manual:%' LIMIT 1", [$userId])) {
-                    return ['status' => 'skipped'];
-                }
                 if ((int)$sub['renewal_attempt_count'] >= $maxAttempts || ($sub['last_renewal_attempt_at']
                     && $sub['last_renewal_attempt_at'] > $clock->modify('-12 hours')->format('Y-m-d H:i:s'))) {
                     return ['status' => 'skipped'];
@@ -153,7 +208,7 @@ final class SubscriptionPayments
     private function attempt(int $orderId): array
     {
         $order = $this->db->queryOne(
-            'SELECT o.*, a.scope_key, a.attempt_key, a.payload, a.started_at, a.subscription_id
+            'SELECT o.*, a.scope_key, a.attempt_key, a.payload, a.started_at, a.subscription_id, a.cycle_ends_at
              FROM orders o LEFT JOIN subscription_payment_attempts a ON a.order_id=o.id WHERE o.id=? AND o.subscription_plan_id IS NOT NULL', [$orderId]
         );
         if (!$order) { throw new DomainException('Заказ подписки не найден'); }
@@ -176,8 +231,9 @@ final class SubscriptionPayments
         $key = bin2hex(random_bytes(16));
         $this->pdo->beginTransaction();
         try {
+            $orderNumber = Order::generateOrderNumber();
             $orderId = (int)$this->db->insert('orders', [
-                'user_id' => $userId, 'order_number' => Order::generateOrderNumber(), 'total_amount' => $value,
+                'user_id' => $userId, 'order_number' => $orderNumber, 'total_amount' => $value,
                 'final_amount' => $value, 'discount_amount' => 0, 'payment_status' => 'pending',
                 'subscription_plan_id' => $plan['id'], 'subscription_period' => $period,
             ]);
@@ -200,7 +256,7 @@ final class SubscriptionPayments
             } else {
                 $payload['metadata']['auto_renew'] = $save ? '1' : '0';
                 $payload['save_payment_method'] = $save;
-                $payload['confirmation'] = ['type' => 'redirect', 'return_url' => SITE_URL . '/pages/cabinet.php?subscription=success'];
+                $payload['confirmation'] = ['type' => 'redirect', 'return_url' => SITE_URL . self::returnUrl($orderNumber)];
             }
             $this->db->insert('subscription_payment_attempts', [
                 'order_id' => $orderId, 'scope_key' => $scope, 'attempt_key' => $key,
@@ -213,7 +269,14 @@ final class SubscriptionPayments
         return $this->attempt($orderId);
     }
 
-    private function sendOrRead(array $attempt): array
+    private function checkTerms(array $attempt, string $price, bool $save, ?bool $savedConsent): void
+    {
+        if (number_format((float)$attempt['final_amount'], 2, '.', '') !== $price || $savedConsent !== $save) {
+            throw new DomainException('У предыдущего платежа другая цена или условия автопродления. Дождитесь отмены платежа или обратитесь в поддержку.');
+        }
+    }
+
+    private function sendOrRead(array $attempt, ?string $price = null, bool $save = false): array
     {
         if (!empty($attempt['yookassa_payment_id'])) {
             $payment = $this->client->getPaymentInfo($attempt['yookassa_payment_id']);
@@ -223,24 +286,29 @@ final class SubscriptionPayments
                 throw new DomainException('Предыдущий платёж проверяется. Обратитесь в поддержку с номером ' . $attempt['order_number']);
             }
             $payload = json_decode($attempt['payload'], true, 512, JSON_THROW_ON_ERROR);
+            if ($price !== null) {
+                $this->checkTerms($attempt, $price, $save, $payload['save_payment_method'] ?? null);
+            }
             try {
                 $payment = $this->client->createPayment($payload, $attempt['attempt_key']);
             } catch (\YooKassa\Common\Exceptions\ForbiddenException $e) {
                 if (empty($payload['save_payment_method'])) { throw $e; }
-                // От магазина получен определённый отказ. Сохраняем новую разовую попытку прежде чем её отправить.
-                $payload['save_payment_method'] = false;
-                $payload['metadata']['auto_renew'] = '0';
-                $key = $payload['metadata']['subscription_attempt'] = bin2hex(random_bytes(16));
-                $this->db->update('subscription_payment_attempts', ['attempt_key' => $key, 'started_at' => gmdate('Y-m-d H:i:s'),
-                    'payload' => json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)],
-                    'order_id=? AND attempt_key=?', [$attempt['id'], $attempt['attempt_key']]);
-                $payment = $this->client->createPayment($payload, $key);
+                // После явного отказа магазина разовая оплата требует нового выбора пользователя.
+                $this->markFailed((int)$attempt['id'], '');
+                throw new DomainException('Автопродление недоступно. Для разовой оплаты снимите галочку и повторите попытку.');
             }
         }
         $result = $this->accept($payment, (int)$attempt['id']);
+        if ($price !== null && !in_array($result['status'], ['succeeded','canceled','refunded'], true)) {
+            // У старых заказов нет сохранённого тела запроса. Для них также проверяем
+            // подтверждённые магазином условия, прежде чем вернуть платёжную ссылку.
+            $meta = $payment->getMetadata()?->toArray() ?? [];
+            $consent = match ($meta['auto_renew'] ?? null) { '1' => true, '0' => false, default => null };
+            $this->checkTerms($attempt, $price, $save, $consent);
+        }
         $confirmation = $payment->getConfirmation();
         $url = $confirmation && method_exists($confirmation, 'getConfirmationUrl') ? $confirmation->getConfirmationUrl() : null;
-        return $result + ['confirmation_url' => $result['status'] === 'succeeded' ? '/kabinet/?subscription=success' : $url,
+        return $result + ['confirmation_url' => $result['status'] === 'succeeded' ? self::returnUrl($attempt['order_number']) : $url,
             'payment_id' => $payment->getId()];
     }
 
@@ -368,10 +436,17 @@ final class SubscriptionPayments
             return array_merge($result, ['status' => 'refunded']);
         }
         if ($status === 'succeeded') {
-            $renewal = ($meta['renewal'] ?? '') === '1';
-            $card = SubscriptionService::extractSavedPaymentMethod($payment);
-            if (!$renewal && ($meta['auto_renew'] ?? '') === '0') {
-                $card = ['id' => null, 'last4' => null, 'type' => null];
+            $renewal = $attempt['attempt_key'] !== null
+                ? $attempt['subscription_id'] !== null : ($meta['renewal'] ?? '') === '1';
+            $card = ['id' => null, 'last4' => null, 'type' => null];
+            if (!$renewal && defined('SUBSCRIPTION_AUTORENEW_ENABLED') && SUBSCRIPTION_AUTORENEW_ENABLED
+                && ($meta['auto_renew'] ?? null) === '1') {
+                // Один только сохранённый способ оплаты не подтверждает согласия.
+                // У новых заказов сверяем метаданные с выбором в исходном запросе.
+                $payload = json_decode((string)$attempt['payload'], true);
+                if ($attempt['attempt_key'] === null || ($payload['save_payment_method'] ?? false) === true) {
+                    $card = SubscriptionService::extractSavedPaymentMethod($payment);
+                }
             }
             $grant = (new SubscriptionService($this->pdo))->applyPeriod((int)$attempt['user_id'], (int)$attempt['subscription_plan_id'],
                 $attempt['subscription_period'], $orderId, $card, $renewal);
@@ -385,15 +460,65 @@ final class SubscriptionPayments
                 }
             }
         } elseif ($status === 'canceled') {
-            $this->pdo->beginTransaction();
-            try {
-                $this->db->execute("UPDATE orders SET payment_status='failed' WHERE id=? AND yookassa_payment_id=? AND payment_status IN ('pending','processing')", [$orderId, $paymentId]);
-                $this->db->execute('UPDATE subscription_payment_attempts SET scope_key=NULL,payload=NULL,next_check_at=NULL WHERE order_id=?', [$orderId]);
-                $this->pdo->commit();
-            } catch (Throwable $e) { $this->pdo->rollBack(); throw $e; }
+            if ($this->markFailed($orderId, $paymentId) && $attempt['subscription_id']) {
+                $this->notifyFinalFailure($attempt);
+            }
         }
         return $result;
     }
+
+    private function markFailed(int $orderId, string $paymentId): bool
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $changed = $this->db->execute("UPDATE orders SET payment_status='failed' WHERE id=? AND COALESCE(yookassa_payment_id,'')=? AND payment_status IN ('pending','processing')", [$orderId, $paymentId]);
+            if ($changed || $paymentId !== '') {
+                $this->db->execute('UPDATE subscription_payment_attempts SET scope_key=NULL,payload=NULL,next_check_at=NULL WHERE order_id=?', [$orderId]);
+            }
+            $this->pdo->commit();
+            return $changed > 0;
+        } catch (Throwable $e) { $this->pdo->rollBack(); throw $e; }
+    }
+
+    /** Мгновенный ответ, вебхук и сверка уведомляют только при первом переходе заказа в failed. */
+    private function notifyFinalFailure(array $attempt): void
+    {
+        $userId = (int)$attempt['user_id'];
+        $subId = (int)$attempt['subscription_id'];
+        $max = defined('SUBSCRIPTION_RENEW_MAX_ATTEMPTS') ? (int)SUBSCRIPTION_RENEW_MAX_ATTEMPTS : 3;
+        $sub = $this->db->queryOne(
+            "SELECT s.renewal_attempt_count, s.last_renewal_attempt_at, s.expires_at, p.name, NOW() AS current_time_db
+             FROM user_subscriptions s JOIN subscription_plans p ON p.id=s.plan_id
+             WHERE s.id=? AND s.user_id=? AND s.expires_at=? AND s.status='active' AND s.auto_renew=1",
+            [$subId, $userId, $attempt['cycle_ends_at']]
+        );
+        if (!$sub) { return; }
+        // Следующее списание возможно только через 12 часов и до конца доступа.
+        if ((int)$sub['renewal_attempt_count'] < $max && $sub['current_time_db'] < $sub['expires_at']
+            && strtotime($sub['last_renewal_attempt_at'] . ' UTC') + 43200 < strtotime($sub['expires_at'] . ' UTC')) {
+            return;
+        }
+        if ($this->afterRenewalFailure) {
+            ($this->afterRenewalFailure)($userId, $subId);
+            return;
+        }
+        try {
+            require_once __DIR__ . '/../includes/email-helper.php';
+            sendSubscriptionRenewFailedEmail($userId, $subId);
+        } catch (Throwable $e) {
+            error_log('Ошибка письма о неудачном автопродлении, подписка #' . $subId);
+        }
+        try {
+            require_once __DIR__ . '/TelegramNotifier.php';
+            TelegramNotifier::instance($this->pdo)->alert(
+                'sub_renew_failed_' . $subId, '[Подписка] Автопродление не удалось',
+                ['sub_id'=>(string)$subId,'user_id'=>(string)$userId,'plan'=>$sub['name'],'reason'=>'canceled'], 'warning'
+            );
+        } catch (Throwable $e) {
+            error_log('Ошибка уведомления о неудачном автопродлении, подписка #' . $subId);
+        }
+    }
+
     private function notifyActivation(int $userId, int $subscriptionId, int $orderId): void
     {
         try {

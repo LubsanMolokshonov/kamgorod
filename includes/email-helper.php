@@ -8,6 +8,7 @@
  */
 
 require_once __DIR__ . '/magic-link-helper.php';
+require_once __DIR__ . '/../classes/SubscriptionStatus.php';
 require_once __DIR__ . '/../classes/TelegramNotifier.php';
 require_once __DIR__ . '/../classes/EmailDispatcher.php';
 
@@ -310,7 +311,8 @@ function sendSubscriptionActivatedEmail($userId, $subscriptionId) {
             throw new \Exception('User not found');
         }
         $sub = (new Database($db))->queryOne(
-            "SELECT us.*, p.name AS plan_name, p.monthly_generation_tokens, p.course_discount_percent
+            "SELECT us.*, p.name AS plan_name, p.monthly_generation_tokens, p.course_discount_percent,
+                    us.started_at > CURRENT_TIMESTAMP AS scheduled
              FROM user_subscriptions us JOIN subscription_plans p ON p.id = us.plan_id
              WHERE us.id = ?",
             [$subscriptionId]
@@ -325,7 +327,7 @@ function sendSubscriptionActivatedEmail($userId, $subscriptionId) {
         EmailDispatcher::send([
             'to_email' => $user['email'],
             'to_name'  => $user['full_name'],
-            'subject'  => 'Подписка «' . $sub['plan_name'] . '» активирована',
+            'subject'  => 'Подписка «' . $sub['plan_name'] . '» ' . ($sub['scheduled'] ? 'оплачена' : 'активирована'),
             'html'     => $htmlBody,
             'meta'     => [
                 'email_type'      => 'payment',
@@ -390,7 +392,11 @@ function buildSubscriptionActivatedEmailBody(array $user, array $sub, string $ca
     $fullName = htmlspecialchars(trim((string)($user['full_name'] ?? '')), ENT_QUOTES, 'UTF-8');
     $greet    = $fullName !== '' ? "Здравствуйте, <strong>{$fullName}</strong>!" : 'Здравствуйте!';
     $planName = htmlspecialchars((string)$sub['plan_name'], ENT_QUOTES, 'UTF-8');
-    $expires  = htmlspecialchars(date('d.m.Y', strtotime((string)$sub['expires_at'])), ENT_QUOTES, 'UTF-8');
+    $expires = !empty($sub['expires_at']) ? SubscriptionStatus::date($sub['expires_at']) : '';
+    $term = $expires ? 'до ' . $expires : 'бессрочно';
+    $scheduled = !empty($sub['scheduled']);
+    $access = $scheduled ? 'начнёт действовать ' . SubscriptionStatus::date($sub['started_at']) . ' и будет доступна ' . $term
+                         : 'активна ' . $term;
     $cabEsc   = htmlspecialchars($cabinetUrl, ENT_QUOTES, 'UTF-8');
     $unlimited = $sub['monthly_generation_tokens'] === null;
     $courseDisc = (int)($sub['course_discount_percent'] ?? 0);
@@ -407,20 +413,20 @@ function buildSubscriptionActivatedEmailBody(array $user, array $sub, string $ca
 
     $content = <<<HTML
         <p style="margin:0 0 18px 0;font-size:16px;">{$greet}</p>
-        <p style="margin:0 0 18px 0;">Подписка <strong>«{$planName}»</strong> активна до <strong>{$expires}</strong>. Что входит:</p>
+        <p style="margin:0 0 18px 0;">Подписка <strong>«{$planName}»</strong> {$access}.</p>
         <ul style="margin:0 0 22px 0;padding-left:22px;color:#333;">{$perks}</ul>
         <div style="text-align:center;margin:28px 0;">{$btn}</div>
         <p style="margin:18px 0 0 0;color:#5a5f6b;font-size:14px;">Документы, оформленные в период подписки, остаются у вас навсегда. Вопросы — на <a href="mailto:info@fgos.pro" style="color:#6c5ce7;">info@fgos.pro</a>.</p>
 HTML;
 
-    return renderTransactionalEmailLayout('Подписка активирована', '«' . $planName . '» · до ' . $expires, $content);
+    return renderTransactionalEmailLayout($scheduled ? 'Подписка оплачена' : 'Подписка активирована', '«' . $planName . '» · ' . $term, $content);
 }
 
 function buildSubscriptionExpiringEmailBody(array $user, array $sub, string $renewUrl): string {
     $fullName = htmlspecialchars(trim((string)($user['full_name'] ?? '')), ENT_QUOTES, 'UTF-8');
     $greet    = $fullName !== '' ? "Здравствуйте, <strong>{$fullName}</strong>!" : 'Здравствуйте!';
     $planName = htmlspecialchars((string)$sub['plan_name'], ENT_QUOTES, 'UTF-8');
-    $expires  = htmlspecialchars(date('d.m.Y', strtotime((string)$sub['expires_at'])), ENT_QUOTES, 'UTF-8');
+    $expires = !empty($sub['expires_at']) ? SubscriptionStatus::date($sub['expires_at']) : '';
     $renewEsc = htmlspecialchars($renewUrl, ENT_QUOTES, 'UTF-8');
 
     $btn = "<a href=\"{$renewEsc}\" style=\"display:inline-block;background:linear-gradient(135deg,#6c5ce7 0%,#5b54c9 100%);color:#fff;text-decoration:none;padding:14px 36px;border-radius:50px;font-size:15px;font-weight:600;\">Продлить подписку</a>";
@@ -529,10 +535,11 @@ function buildSubscriptionAutoRenewNoticeEmailBody(array $user, array $sub, stri
     $fullName = htmlspecialchars(trim((string)($user['full_name'] ?? '')), ENT_QUOTES, 'UTF-8');
     $greet    = $fullName !== '' ? "Здравствуйте, <strong>{$fullName}</strong>!" : 'Здравствуйте!';
     $planName = htmlspecialchars((string)$sub['plan_name'], ENT_QUOTES, 'UTF-8');
-    $expires  = htmlspecialchars(date('d.m.Y', strtotime((string)$sub['expires_at'])), ENT_QUOTES, 'UTF-8');
+    $expires = !empty($sub['expires_at']) ? SubscriptionStatus::date($sub['expires_at']) : '';
+    $chargeFrom = SubscriptionStatus::chargeFrom($sub['expires_at']);
     $isYear   = ($sub['period'] ?? 'monthly') === 'yearly';
     $price    = (float)($isYear ? $sub['price_yearly'] : $sub['price_monthly']);
-    $priceStr = htmlspecialchars(number_format($price, 0, '', ' '), ENT_QUOTES, 'UTF-8');
+    $priceStr = htmlspecialchars(number_format($price, fmod($price, 1.0) == 0.0 ? 0 : 2, ',', ' '), ENT_QUOTES, 'UTF-8');
     $periodLabel = $isYear ? 'год' : 'месяц';
     $last4    = htmlspecialchars((string)($sub['card_last4'] ?? ''), ENT_QUOTES, 'UTF-8');
     $cardType = htmlspecialchars((string)($sub['card_type'] ?? ''), ENT_QUOTES, 'UTF-8');
@@ -543,20 +550,20 @@ function buildSubscriptionAutoRenewNoticeEmailBody(array $user, array $sub, stri
 
     $content = <<<HTML
         <p style="margin:0 0 18px 0;font-size:16px;">{$greet}</p>
-        <p style="margin:0 0 18px 0;">Подписка <strong>«{$planName}»</strong> продлится автоматически <strong>{$expires}</strong>. Мы спишем <strong>{$priceStr} ₽</strong> за {$periodLabel} с {$cardStr} — делать ничего не нужно.</p>
-        <p style="margin:0 0 18px 0;color:#5a5f6b;">Если продлевать не хотите — отключите автопродление в личном кабинете до этой даты. Доступ сохранится до конца оплаченного периода.</p>
+        <p style="margin:0 0 18px 0;">Подписка <strong>«{$planName}»</strong> оплачена до {$expires}. Начиная с <strong>{$chargeFrom}</strong> мы попробуем списать <strong>{$priceStr} ₽</strong> за следующий {$periodLabel} с {$cardStr}.</p>
+        <p style="margin:0 0 18px 0;color:#5a5f6b;">Чтобы избежать списания, отключите автопродление в личном кабинете до {$chargeFrom}. Доступ сохранится до конца оплаченного периода.</p>
         <div style="text-align:center;margin:28px 0;">{$btn}</div>
         <p style="margin:18px 0 0 0;color:#5a5f6b;font-size:14px;">Вопросы — на <a href="mailto:info@fgos.pro" style="color:#6c5ce7;">info@fgos.pro</a>.</p>
 HTML;
 
-    return renderTransactionalEmailLayout('Подписка скоро продлится', '«' . $planName . '» · ' . $priceStr . ' ₽ · ' . $expires, $content);
+    return renderTransactionalEmailLayout('Подписка скоро продлится', '«' . $planName . '» · ' . $priceStr . ' ₽ · ' . $chargeFrom, $content);
 }
 
 function buildSubscriptionRenewFailedEmailBody(array $user, array $sub, string $renewUrl): string {
     $fullName = htmlspecialchars(trim((string)($user['full_name'] ?? '')), ENT_QUOTES, 'UTF-8');
     $greet    = $fullName !== '' ? "Здравствуйте, <strong>{$fullName}</strong>!" : 'Здравствуйте!';
     $planName = htmlspecialchars((string)$sub['plan_name'], ENT_QUOTES, 'UTF-8');
-    $expires  = htmlspecialchars(date('d.m.Y', strtotime((string)$sub['expires_at'])), ENT_QUOTES, 'UTF-8');
+    $expires = !empty($sub['expires_at']) ? SubscriptionStatus::date($sub['expires_at']) : '';
     $renewEsc = htmlspecialchars($renewUrl, ENT_QUOTES, 'UTF-8');
 
     $btn = "<a href=\"{$renewEsc}\" style=\"display:inline-block;background:linear-gradient(135deg,#6c5ce7 0%,#5b54c9 100%);color:#fff;text-decoration:none;padding:14px 36px;border-radius:50px;font-size:15px;font-weight:600;\">Продлить подписку</a>";

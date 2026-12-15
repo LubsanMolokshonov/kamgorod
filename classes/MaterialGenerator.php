@@ -76,7 +76,7 @@ class MaterialGenerator
         //    бесплатна, оплата переносится на разблокировку скачивания.
         $chargeTxnId = null;
         if (!$isPreview) {
-            $chargeTxnId = $this->tokens->charge(
+            [$chargeTxnId, $tokenCost] = $this->tokens->chargeWithAmount(
                 $userId,
                 $tokenCost,
                 'generation',
@@ -125,7 +125,7 @@ class MaterialGenerator
 
         $chargeTxnId = null;
         if (!$isPreview) {
-            $chargeTxnId = $this->tokens->charge(
+            [$chargeTxnId, $tokenCost] = $this->tokens->chargeWithAmount(
                 $userId,
                 $tokenCost,
                 'generation',
@@ -134,6 +134,7 @@ class MaterialGenerator
         }
 
         $stored = $params;
+        unset($stored['_charge_txn_id']);
         if ($chargeTxnId !== null) {
             $stored['_charge_txn_id'] = $chargeTxnId;
         }
@@ -194,7 +195,8 @@ class MaterialGenerator
         $mode      = (string)($row['mode'] ?? 'preview');
         $funnelSid = $row['funnel_session_id'] ?? null;
         $tokenCost = (int)($row['tokens_charged'] ?? 0);
-        if ($tokenCost === 0) {
+        if ($mode === 'preview') {
+            $chargeTxnId = null;
             $tokenCost = (int)($type['token_cost_default'] ?? 10);
         }
 

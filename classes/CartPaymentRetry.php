@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/Order.php';
+require_once __DIR__ . '/SubscriptionService.php';
 
 final class CartPaymentRetry
 {
@@ -22,6 +23,33 @@ final class CartPaymentRetry
             $keys[] = ['type' => self::TYPES[$item['type']][1], 'id' => (int)$item['id']];
         }
         return $keys;
+    }
+
+    /** Первые запросы транзакции. Активация и возврат подписки берут ту же блокировку пользователя. */
+    public static function lockCheckoutAccount(PDO $db, int $accountId): void
+    {
+        if (!$db->inTransaction()) throw new LogicException('Проверка корзины требует транзакции');
+        $lock = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+        $user = $db->prepare('SELECT id FROM users WHERE id=?' . $lock);
+        $user->execute([$accountId]);
+        if (!$user->fetchColumn()) throw new DomainException('Войдите в аккаунт владельца документов.');
+        $cart = $db->prepare('SELECT id FROM cart_items WHERE user_id = ? ORDER BY id' . $lock);
+        $cart->execute([$accountId]);
+        $cart->fetchAll(PDO::FETCH_COLUMN);
+        // Расчёт должен учитывать и подписку, активированную во время ожидания блокировки.
+        SubscriptionService::clearCache();
+    }
+
+    /** Между открытием корзины и ответом банка подписка могла активироваться в другой вкладке. */
+    private static function checkPaidAttempt(PDO $db, int $owner, bool $guest, bool $unknown = false): void
+    {
+        if (!(new SubscriptionService($db))->getActiveSubscription($owner, true)) return;
+        if ($guest) {
+            throw new DomainException('Войдите в личный кабинет, чтобы проверить условия оформления документов.');
+        }
+        throw new DomainException($unknown
+            ? 'Документы входят в подписку. Статус прежней оплаты пока неизвестен. Не оплачивайте заказ повторно. Проверьте его позже или сообщите номер заказа поддержке.'
+            : 'Документы входят в подписку. Не оплачивайте прежний заказ. Дождитесь отмены платежа в ЮKassa, затем проверьте статус заказа ещё раз.');
     }
 
     /**
@@ -99,6 +127,7 @@ final class CartPaymentRetry
                 continue;
             }
             if ($paymentId === '' && $status === 'pending') {
+                self::checkPaidAttempt($db, $userId, !$sessionUserId, true);
                 // Заказ сохранён перед запросом createPayment. При потере ответа
                 // повторим тот же заказ с прежним ключом в пределах окна ЮKassa.
                 $age = strtotime($order['checkout_now'] . ' UTC') - strtotime($order['created_at'] . ' UTC');
@@ -137,6 +166,7 @@ final class CartPaymentRetry
             if ($gatewayStatus !== 'pending' || $status !== 'pending') {
                 throw new DomainException('Предыдущий заказ обрабатывается. Проверьте его статус в личном кабинете.');
             }
+            self::checkPaidAttempt($db, $userId, !$sessionUserId);
             if ($redirect || self::minor($total) !== self::minor($order['final_amount']) || !self::sameItems($db, $id, $requested)) {
                 throw new DomainException('Состав или стоимость корзины отличаются от открытого заказа. Для продолжения верните исходные позиции или дождитесь окончания первой оплаты.');
             }
@@ -151,6 +181,10 @@ final class CartPaymentRetry
                 throw new DomainException('Не удалось открыть ссылку на оплату. Обратитесь в поддержку.');
             }
             $redirect = ['success' => true, 'redirect_url' => $url, 'order_number' => $order['order_number'], 'payment_id' => $paymentId];
+        }
+        if (!$redirect && $resumeId === null && $sessionUserId && $total > 0
+            && (new SubscriptionService($db))->getActiveSubscription($userId, true)) {
+            throw new DomainException('Подписка уже действует. Обновите корзину, чтобы получить документы за 0 ₽.');
         }
         return $redirect;
     }
@@ -236,7 +270,7 @@ final class CartPaymentRetry
     }
 
     /** Продолжить именно заказ, показанный пользователю, включая его исходную сумму и строки. */
-    public static function resume(PDO $db, int $id, ?int $accountId, object $client): array
+    public static function resume(PDO $db, int $id, ?int $accountId, object $client, bool $checkOnly = false): array
     {
         $stmt = $db->prepare('SELECT * FROM orders WHERE id = ?');
         $stmt->execute([$id]);
@@ -260,10 +294,17 @@ final class CartPaymentRetry
             }
         }
         if (!$items || count($items) !== count($lines)) throw new DomainException('Не удалось сверить состав заказа.');
-        if (!in_array($order['payment_status'], ['pending','processing'], true)) return self::statusPage($order);
+        if (!in_array($order['payment_status'], ['pending','processing'], true)) {
+            return self::closedOrder($db, $order, $accountId, $order['payment_status']);
+        }
         if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $paymentId = $order['yookassa_payment_id'] ?? '';
-        $payment = $paymentId !== '' ? $client->getPaymentInfo($paymentId) : null;
+        try {
+            $payment = $paymentId !== '' ? $client->getPaymentInfo($paymentId) : null;
+        } catch (Throwable $e) {
+            error_log('Не удалось проверить платёж корзины, заказ ' . $id . ' (' . get_class($e) . ')');
+            throw new DomainException('Не удалось проверить статус заказа. Не оплачивайте его повторно. Проверьте статус через несколько минут или сообщите номер заказа поддержке.');
+        }
         $db->beginTransaction();
         try {
             $result = self::resolve($db, $owner, (int)$accountId, $items, (float)$order['final_amount'],
@@ -278,13 +319,19 @@ final class CartPaymentRetry
             if ($e instanceof DomainException) {
                 $current = $db->prepare('SELECT payment_status FROM orders WHERE id = ? AND user_id = ?');
                 $current->execute([$id, $owner]);
-                if (in_array($current->fetchColumn(), ['succeeded', 'refunded', 'failed'], true)) {
-                    return self::statusPage($order);
+                $status = $current->fetchColumn();
+                if (in_array($status, ['succeeded', 'refunded', 'failed'], true)) {
+                    return self::closedOrder($db, $order, $accountId, $status);
                 }
             }
             throw $e;
         }
-        if (!$result || isset($result['redirect_url'])) return $result ?? self::statusPage($order);
+        if (!$result) return self::closedOrder($db, $order, $accountId, 'failed');
+        // «Проверить статус» не переходит к оплате, даже если за это время подписка закончилась.
+        if ($checkOnly && (isset($result['retry_order_id']) || isset($result['payment_id']))) {
+            return ['success' => false, 'refresh_cart' => true];
+        }
+        if (isset($result['redirect_url'])) return $result;
         if (isset($result['covered_order_id'])) {
             require_once __DIR__ . '/../includes/order-fulfillment.php';
             fulfillOrderItems($db, $id, 'subscription');
@@ -292,11 +339,20 @@ final class CartPaymentRetry
         }
         $payload = self::savedPayload($db, $id);
         if (!$payload) throw new DomainException('Для старого заказа не сохранился исходный чек. Статус оплаты требует сверки.');
-        return self::dispatch($db, $client, $order, $payload, true);
+        return self::dispatch($db, $client, $order, $payload, true, $accountId === null);
+    }
+
+    /** После подтверждённой отмены документы снова доступны в корзине по подписке. */
+    private static function closedOrder(PDO $db, array $order, ?int $accountId, string $status): array
+    {
+        if ($status === 'failed' && $accountId && (new SubscriptionService($db))->getActiveSubscription($accountId, true)) {
+            return ['success' => false, 'refresh_cart' => true];
+        }
+        return self::statusPage($order);
     }
 
     /** После фиксации заказа вызываем провайдера с одним ключом, без сетевого I/O под блокировкой заказа. */
-    public static function dispatch(PDO $db, object $client, array $order, array $payload, bool $retry): array
+    public static function dispatch(PDO $db, object $client, array $order, array $payload, bool $retry, bool $guest = false): array
     {
         $orderId = (int)$order['id'];
         $userId = (int)$order['user_id'];
@@ -309,6 +365,10 @@ final class CartPaymentRetry
         if (!empty($saved['yookassa_payment_id'])) {
             $payment = $client->getPaymentInfo($saved['yookassa_payment_id']);
         } else {
+            // Первичную попытку проверили до резерва в resolve() под блокировкой пользователя.
+            // После commit нужно получить ID для сверки. Если за это время появилась подписка,
+            // сохраняем ID, но ниже не отдаём ссылку. Старый запрос повторять в этом случае нельзя.
+            if ($retry) self::checkPaidAttempt($db, $userId, $guest, true);
             try {
                 $payment = $client->createPayment($payload, $orderNumber);
             } catch (\YooKassa\Common\Exceptions\BadApiRequestException $e) {
@@ -341,8 +401,11 @@ final class CartPaymentRetry
         $read->execute([$orderId, $userId]);
         $current = $read->fetch(PDO::FETCH_ASSOC);
         if (!$current || $current['yookassa_payment_id'] !== $paymentId) throw new DomainException('Не удалось связать платёж с заказом.');
-        if ($payment->getStatus() === 'canceled') (new Order($db))->cancelYookassaPayment($orderId, $paymentId);
+        if ($payment->getStatus() === 'canceled' && (new Order($db))->cancelYookassaPayment($orderId, $paymentId)) {
+            return self::closedOrder($db, $order, $guest ? null : $userId, 'failed');
+        }
         if ($payment->getStatus() !== 'pending' || $current['payment_status'] !== 'pending') return self::statusPage($order);
+        if ($retry || !$guest) self::checkPaidAttempt($db, $userId, $guest);
         if (!$confirmation) throw new DomainException('ЮKassa уточняет статус оплаты. Вернитесь в корзину через несколько минут.');
         return ['success' => true, 'order_number' => $orderNumber, 'payment_id' => $paymentId, 'redirect_url' => $confirmation];
     }

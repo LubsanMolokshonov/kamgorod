@@ -33,9 +33,13 @@ $spCsrf   = generateCSRFToken();
 $spCartMode      = $spCartMode ?? false;
 $spDefaultPeriod = (isset($spDefaultPeriod) && $spDefaultPeriod === 'yearly') ? 'yearly' : 'monthly';
 
+$spCurrent = $activeSub ?? null;
+$spPrepaid = !empty($upcomingSub);
+$spPrice = static fn(float $price): string => number_format($price, fmod($price, 1.0) == 0.0 ? 0 : 2, ',', ' ');
+
 // Что входит в тарифы (для карточек).
 $spFeatureRows = [
-    'certs'      => 'Дипломы конкурсов, сертификаты вебинаров, свидетельства о публикациях — без доплат',
+    'certs'      => 'Дипломы конкурсов и олимпиад, сертификаты вебинаров и свидетельства о публикациях без доплат',
     'portfolio'  => 'Документы для портфолио аттестации — сколько нужно',
     'generator'  => 'Генератор материалов ФОП',
     'courses'    => 'Курсы повышения квалификации и переподготовки',
@@ -46,7 +50,6 @@ $spFeatureRows = [
 .sub-toggle{display:inline-flex;background:#eef0f7;border-radius:999px;padding:4px;margin:18px 0 28px;}
 .sub-toggle button{border:0;background:transparent;padding:9px 22px;border-radius:999px;font-weight:600;cursor:pointer;color:#5b6178;font-size:15px;}
 .sub-toggle button.active{background:#fff;color:#1c2033;box-shadow:0 1px 4px rgba(0,0,0,.08);}
-.sub-toggle .save{color:#16a34a;font-size:12px;margin-left:6px;}
 .sub-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;align-items:start;}
 @media(max-width:720px){.sub-grid{grid-template-columns:1fr;}}
 .sub-card{border:1px solid #e4e7f0;border-radius:18px;padding:28px 26px;background:#fff;position:relative;}
@@ -66,6 +69,7 @@ $spFeatureRows = [
 .sub-cta{display:block;width:100%;text-align:center;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;cursor:pointer;}
 .sub-cta.primary{background:#6c5ce7;color:#fff;}
 .sub-cta.ghost{background:#f0f1f8;color:#2b2f44;}
+.sub-cta:disabled{background:#eef0f7;color:#535970;cursor:default;}
 .sub-note{color:#8b90a8;font-size:13px;margin-top:18px;line-height:1.5;}
 .sub-block-head{margin-bottom:6px;}
 .sub-block-head h2{font-size:24px;font-weight:800;color:#1c2033;margin:0 0 8px;}
@@ -75,7 +79,6 @@ $spFeatureRows = [
     .sub-block-head p{font-size:14px;}
     .sub-toggle{display:flex;width:100%;margin:14px 0 18px;}
     .sub-toggle button{flex:1;padding:10px 8px;font-size:14px;}
-    .sub-toggle .save{font-size:11px;margin-left:4px;}
     .sub-grid{gap:16px;}
     .sub-card{padding:20px 18px;border-radius:16px;}
     .sub-card.pro{order:-1;}
@@ -102,7 +105,7 @@ $spFeatureRows = [
 <div style="text-align:center;">
     <div class="sub-toggle" role="tablist">
         <button type="button" id="t-monthly" class="<?= $spDefaultPeriod === 'monthly' ? 'active' : '' ?>" onclick="setPeriod('monthly')">Помесячно</button>
-        <button type="button" id="t-yearly" class="<?= $spDefaultPeriod === 'yearly' ? 'active' : '' ?>" onclick="setPeriod('yearly')">На год <span class="save">−2 месяца</span></button>
+        <button type="button" id="t-yearly" class="<?= $spDefaultPeriod === 'yearly' ? 'active' : '' ?>" onclick="setPeriod('yearly')">На год</button>
     </div>
 </div>
 
@@ -112,19 +115,22 @@ $spFeatureRows = [
         $unlimited = $plan['monthly_generation_tokens'] === null;
         $tokens = (int)$plan['monthly_generation_tokens'];
         $courseDisc = (int)$plan['course_discount_percent'];
+        $samePlan = $spCurrent && (int)$spCurrent['plan_id'] === (int)$plan['id'];
+        $disabled = $spPrepaid || ($spCurrent && (!$samePlan || !$spCurrent['expires_at']));
+        $saving = round((float)$plan['price_monthly'] * 12 - (float)$plan['price_yearly'], 2);
     ?>
         <div class="sub-card <?= $isPro ? 'pro' : '' ?>">
             <?php if ($isPro): ?><div class="sub-tag">Выгоднее всего</div><?php endif; ?>
             <div class="sub-name"><?= htmlspecialchars($plan['name'], ENT_QUOTES, 'UTF-8') ?></div>
 
             <div class="sub-price"
-                 data-monthly="<?= number_format((float)$plan['price_monthly'], 0, '', ' ') ?>"
-                 data-yearly="<?= number_format((float)$plan['price_yearly'], 0, '', ' ') ?>">
-                <?= number_format((float)$plan['price_monthly'], 0, '', ' ') ?> <span>₽/мес</span>
+                 data-monthly="<?= $spPrice((float)$plan['price_monthly']) ?>"
+                 data-yearly="<?= $spPrice((float)$plan['price_yearly']) ?>">
+                <?= $spPrice((float)$plan['price_monthly']) ?> <span>₽/мес</span>
             </div>
             <div class="sub-price-year"
-                 data-yearprice="<?= number_format((float)$plan['price_yearly'], 0, '', ' ') ?>"
-                 data-yearsave="<?= number_format(max(0, (float)$plan['price_monthly'] * 12 - (float)$plan['price_yearly']), 0, '', ' ') ?>"></div>
+                 data-yearprice="<?= $spPrice((float)$plan['price_yearly']) ?>"
+                 data-yearsave="<?= $saving > 0 ? $spPrice($saving) : '' ?>"></div>
 
             <ul class="sub-feats">
                 <li><span class="ic yes">✓</span><span><?= htmlspecialchars($spFeatureRows['certs'], ENT_QUOTES, 'UTF-8') ?></span></li>
@@ -149,20 +155,27 @@ $spFeatureRows = [
             </ul>
 
             <button type="button"
-                    class="sub-cta <?= $isPro ? 'primary' : 'ghost' ?> sub-buy"
+                    class="sub-cta <?= $isPro ? 'primary' : 'ghost' ?> <?= $disabled ? '' : 'sub-buy' ?>"
+                    <?= $disabled ? 'disabled' : '' ?>
+                    data-monthly="<?= number_format((float)$plan['price_monthly'], 2, '.', '') ?>"
+                    data-yearly="<?= number_format((float)$plan['price_yearly'], 2, '.', '') ?>"
                     data-plan="<?= htmlspecialchars($plan['slug'], ENT_QUOTES, 'UTF-8') ?>">
-                Оформить «<?= htmlspecialchars($plan['name'], ENT_QUOTES, 'UTF-8') ?>»
+                <?php if ($disabled): ?>
+                    <?= $spPrepaid ? 'Следующий период уже оплачен' : (!$spCurrent['expires_at'] ? 'У вас бессрочный доступ' : 'Доступно по окончании подписки') ?>
+                <?php else: ?>
+                    <?= $samePlan ? 'Продлить' : 'Оформить' ?> «<?= htmlspecialchars($plan['name'], ENT_QUOTES, 'UTF-8') ?>»
+                <?php endif; ?>
             </button>
         </div>
     <?php endforeach; ?>
 </div>
 
-<?php if (SUBSCRIPTION_AUTORENEW_ENABLED): ?>
+<?php if (SUBSCRIPTION_AUTORENEW_ENABLED && !$spPrepaid && (!$spCurrent || $spCurrent['expires_at'])): ?>
 <div style="text-align:center;margin-top:22px;">
     <label style="display:inline-flex;align-items:flex-start;gap:10px;max-width:520px;text-align:left;cursor:pointer;color:#3a3f54;font-size:14px;line-height:1.5;">
-        <input type="checkbox" id="sub-autorenew" <?= $spCartMode ? '' : 'checked' ?>
+        <input type="checkbox" id="sub-autorenew"
                style="margin-top:3px;width:18px;height:18px;flex:0 0 18px;accent-color:#6c5ce7;cursor:pointer;">
-        <span><?php if ($spCartMode): ?>Продлевать автоматически по окончании периода. По умолчанию выключено — это разовый платёж, карту не привязываем. Включить или отключить можно в любой момент в личном кабинете.<?php else: ?>Автоматически продлевать подписку. Спишем стоимость выбранного периода с привязанной карты, когда срок закончится. Отменить автопродление можно в любой момент в личном кабинете.<?php endif; ?></span>
+        <span>Сохранить карту и продлевать подписку автоматически. Первая попытка списания за следующий период возможна за <?= (int)SUBSCRIPTION_RENEW_LEAD_DAYS ?> дн. до окончания оплаченного срока. Отключить автопродление можно в личном кабинете.</span>
     </label>
 </div>
 <?php endif; ?>
@@ -171,7 +184,9 @@ $spFeatureRows = [
     <?php if ($spCartMode): ?>
     Все документы, оформленные по подписке, остаются у вас навсегда — даже после её окончания.<span class="sub-note-more"> <?= SUBSCRIPTION_AUTORENEW_ENABLED ? 'Автопродление по умолчанию выключено — это разовый платёж.' : 'Это разовый платёж без автосписаний.' ?> Подписка не отменяет возможность покупать отдельные мероприятия.</span>
     <?php elseif (SUBSCRIPTION_AUTORENEW_ENABLED): ?>
-    Подписка продлевается автоматически на выбранный период (месяц или год).<span class="sub-note-more">
+    Без отметки об автопродлении платёж будет разовым.
+    <?php if (!empty($spCurrent['auto_renew'])): ?>При разовой оплате автопродление отключится.<?php endif; ?>
+    <span class="sub-note-more">
     Документы, оформленные в период действия подписки, остаются у вас навсегда. Подписка не
     отменяет возможность покупать отдельные мероприятия и пакеты токенов.</span>
     <?php else: ?>
@@ -192,7 +207,6 @@ $spFeatureRows = [
 
 <script>
 var subscriptionRequestKeys = {};
-var spCartMode = <?= $spCartMode ? 'true' : 'false' ?>;
 var subPeriod = '<?= $spDefaultPeriod ?>';
 function setPeriod(p) {
     subPeriod = p;
@@ -206,15 +220,22 @@ function setPeriod(p) {
         }
     });
     document.querySelectorAll('.sub-price-year').forEach(function (el) {
-        if (p === 'yearly') { el.textContent = ''; return; }
-        el.textContent = spCartMode
-            ? ('или ' + el.dataset.yearprice + ' ₽/год — выгоднее на ' + el.dataset.yearsave + ' ₽')
-            : ('или ' + el.dataset.yearprice + ' ₽ при оплате за год');
+        var saving = el.dataset.yearsave ? 'Экономия за год ' + el.dataset.yearsave + ' ₽' : '';
+        el.textContent = p === 'yearly' ? saving : 'или ' + el.dataset.yearprice + ' ₽ при оплате за год';
     });
 }
 setPeriod('<?= $spDefaultPeriod ?>');
 
 document.querySelectorAll('.sub-buy').forEach(function (btn) {
+    var orig = btn.textContent;
+    function restoreButton() {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.textContent = orig;
+    }
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) restoreButton();
+    });
     btn.addEventListener('click', function () {
         if (document.getElementById('sub-logged').value !== '1') {
             // Гость: сохраняем выбор тарифа/периода, чтобы после входа продолжить в один клик.
@@ -222,13 +243,13 @@ document.querySelectorAll('.sub-buy').forEach(function (btn) {
             window.location.href = '/vhod/?return=' + encodeURIComponent(window.location.pathname + window.location.search);
             return;
         }
-        var orig = btn.textContent;
         btn.disabled = true; btn.style.opacity = '0.6'; btn.textContent = 'Создаём платёж…';
         var arEl = document.getElementById('sub-autorenew');
         var fd = new FormData();
         fd.append('csrf', document.getElementById('sub-csrf').value);
         fd.append('plan_slug', btn.dataset.plan);
         fd.append('period', subPeriod);
+        fd.append('expected_amount', btn.dataset[subPeriod]);
         var choice = btn.dataset.plan + ':' + subPeriod;
         if (!subscriptionRequestKeys[choice]) {
             var bytes = window.crypto.getRandomValues(new Uint8Array(16));
@@ -243,11 +264,11 @@ document.querySelectorAll('.sub-buy').forEach(function (btn) {
                 if (res.success && res.confirmation_url) { window.location.href = res.confirmation_url; return; }
                 if (res.code === 'unauthorized') { window.location.href = '/vhod/?return=' + encodeURIComponent(window.location.pathname + window.location.search); return; }
                 alert(res.error || 'Не удалось создать платёж');
-                btn.disabled = false; btn.style.opacity = '1'; btn.textContent = orig;
+                restoreButton();
             })
             .catch(function () {
                 alert('Сеть прервалась, попробуйте ещё раз');
-                btn.disabled = false; btn.style.opacity = '1'; btn.textContent = orig;
+                restoreButton();
             });
     });
 });

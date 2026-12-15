@@ -20,6 +20,7 @@
 require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/EmailDispatcher.php';
 require_once __DIR__ . '/../includes/magic-link-helper.php';
+require_once __DIR__ . '/../includes/material-tracking.php';
 
 class MaterialTokenEmailChain
 {
@@ -349,6 +350,13 @@ class MaterialTokenEmailChain
     {
         $userId = (int)$email['user_id'];
         $code = $email['touchpoint_code'];
+
+        // Между планированием и отправкой мог появиться безлимит. Таким пользователям
+        // не предлагаем пополнение баланса или оплату уже доступного материала.
+        if (in_array($code, ['mat_ob_2h', 'mat_bal_low', 'mat_bal_zero', 'mat_re_14d', 'mat_re_30d',
+            'mat_pa_1h', 'mat_pa_24h'], true) && isUnlimitedMaterialUser($this->pdo, $userId)) {
+            return false;
+        }
 
         switch ($code) {
             case 'mat_ob_2h':

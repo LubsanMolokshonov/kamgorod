@@ -10,7 +10,7 @@
  * или reconcile-кроном дубля не создаёт.
  *
  * Dunning: на каждую попытку растёт renewal_attempt_count (бэк-офф 12 ч между попытками),
- * после MAX_ATTEMPTS неудач — письмо «не удалось списать» и подписка тихо истекает
+ * после последнего допустимого отказа SubscriptionPayments отправляет письмо «не удалось списать»
  * (getActiveSubscription фильтрует expires_at > NOW(), доступ прекращается сам).
  *
  * Списываем за LEAD_DAYS ДО конца: activate стыкует период через GREATEST(expires_at, NOW()),
@@ -22,8 +22,6 @@
 require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/Order.php';
 require_once __DIR__ . '/SubscriptionPayments.php';
-require_once __DIR__ . '/TelegramNotifier.php';
-require_once __DIR__ . '/../includes/email-helper.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 class SubscriptionRenewal
@@ -64,10 +62,7 @@ class SubscriptionRenewal
         }
         $payments = new SubscriptionPayments($this->pdo, $this->client);
         $rows = $this->db->query(
-            "SELECT us.id, us.user_id, us.plan_id, us.period, us.yookassa_payment_method_id,
-                    us.expires_at, us.renewal_attempt_count,
-                    p.name AS plan_name, p.slug AS plan_slug, p.price_monthly, p.price_yearly,
-                    u.email AS user_email, u.pricing_variant AS user_variant
+            "SELECT us.id, us.user_id
                FROM user_subscriptions us
                JOIN subscription_plans p ON p.id = us.plan_id
                JOIN users u ON u.id = us.user_id
@@ -75,8 +70,12 @@ class SubscriptionRenewal
               WHERE us.status = 'active'
                 AND us.auto_renew = 1
                 AND us.yookassa_payment_method_id IS NOT NULL AND us.yookassa_payment_method_id <> ''
-                AND us.expires_at IS NOT NULL
+                AND (us.started_at IS NULL OR us.started_at<=NOW())
+                AND us.expires_at > NOW()
                 AND us.expires_at <= DATE_ADD(NOW(), INTERVAL ? DAY)
+                AND NOT EXISTS (SELECT 1 FROM user_subscriptions other
+                    WHERE other.user_id=us.user_id AND other.id<>us.id AND other.status='active'
+                      AND (other.expires_at IS NULL OR other.expires_at>NOW()))
                 AND us.renewal_attempt_count < ?
                 AND (us.last_renewal_attempt_at IS NULL
                      OR us.last_renewal_attempt_at < DATE_SUB(NOW(), INTERVAL 12 HOUR))
@@ -99,7 +98,7 @@ class SubscriptionRenewal
                     $stats['charged']++;
                 } elseif ($result['status'] === 'canceled') {
                     $stats['failed']++;
-                    $this->onFailed($sub, (int)$sub['renewal_attempt_count'] + 1, $maxAttempts, 'canceled');
+                    $this->emit('FAIL', "sub #{$sub['id']}: canceled");
                 }
             } catch (\Throwable $e) {
                 $stats['errors']++;
@@ -108,38 +107,6 @@ class SubscriptionRenewal
         }
 
         return $stats;
-    }
-
-    /**
-     * Неудачная попытка. На последней (исчерпали MAX_ATTEMPTS) — письмо клиенту + алерт.
-     */
-    private function onFailed(array $sub, int $attemptNo, int $maxAttempts, string $reason): void
-    {
-        $subId  = (int)$sub['id'];
-        $userId = (int)$sub['user_id'];
-        $this->emit('FAIL', "sub #{$subId} попытка {$attemptNo}/{$maxAttempts}: {$reason}");
-
-        if ($attemptNo >= $maxAttempts) {
-            $this->bestEffort(fn() => sendSubscriptionRenewFailedEmail($userId, $subId));
-            $this->bestEffort(function () use ($sub, $subId, $userId, $reason) {
-                TelegramNotifier::instance($this->pdo)->alert(
-                    'sub_renew_failed_' . $subId,
-                    '[Подписка] Автопродление не удалось',
-                    [
-                        'sub_id'  => (string)$subId,
-                        'user_id' => (string)$userId,
-                        'plan'    => (string)$sub['plan_name'],
-                        'reason'  => $reason,
-                    ],
-                    'warning'
-                );
-            });
-        }
-    }
-
-    private function bestEffort(callable $fn): void
-    {
-        try { $fn(); } catch (\Throwable $e) { $this->emit('WARN', 'best-effort: ' . $e->getMessage()); }
     }
 
     private function emit(string $level, string $msg): void

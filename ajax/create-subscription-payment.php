@@ -6,11 +6,13 @@
  *   - csrf
  *   - plan_slug (basic|pro)
  *   - period (monthly|yearly)
+ *   - expected_amount (показанная цена в рублях с двумя знаками после точки)
+ *   - auto_renew (1 только при явном согласии) и request_key (ключ повтора)
  *
  * Ответ: { success:true, confirmation_url } | { success:false, error, code }
  *
  * Webhook (api/webhook/yookassa.php) распознаёт metadata.payment_type='subscription'
- * и активирует подписку через SubscriptionService::activate().
+ * и подтверждает заказ через SubscriptionPayments::accept().
  * Заказ создаётся в orders с subscription_plan_id (без order_items).
  */
 
@@ -50,13 +52,11 @@ if (!validateCSRFToken($_POST['csrf'] ?? '')) {
 
 $planSlug = strtolower(trim((string)($_POST['plan_slug'] ?? '')));
 $period   = strtolower(trim((string)($_POST['period'] ?? 'monthly')));
-// Автопродление включено по умолчанию (opt-out галочкой). save_payment_method=true сохранит
-// карту → последующие списания пойдут рекуррентом (cron/renew-subscriptions.php).
-$autoRenew = !isset($_POST['auto_renew']) || (string)$_POST['auto_renew'] === '1';
-// Пока магазин YooKassa не подключён к рекуррентам — автопродление выключено глобально
-// (см. SUBSCRIPTION_AUTORENEW_ENABLED). Не просим сохранять карту, подписка разовая.
-if (!SUBSCRIPTION_AUTORENEW_ENABLED) {
-    $autoRenew = false;
+// Сохранение карты требует явного выбора на форме.
+$autoRenew = SUBSCRIPTION_AUTORENEW_ENABLED && ($_POST['auto_renew'] ?? '') === '1';
+$expectedAmount = $_POST['expected_amount'] ?? null;
+if (!is_string($expectedAmount) || !preg_match('/^[0-9]{1,10}\.\d{2}$/D', $expectedAmount)) {
+    respond(['success' => false, 'error' => 'Обновите страницу и проверьте стоимость подписки.', 'code' => 'price'], 400);
 }
 if (!in_array($planSlug, ['basic', 'pro'], true)) {
     respond(['success' => false, 'error' => 'Неизвестный тариф', 'code' => 'invalid_plan'], 400);
@@ -88,7 +88,7 @@ try {
     require_once __DIR__ . '/../classes/SubscriptionPayments.php';
     $client = new Client();
     $client->setAuth(YOOKASSA_SHOP_ID, YOOKASSA_SECRET_KEY);
-    $result = (new SubscriptionPayments($db, $client))->manual((int)$userId, $plan, $period, $autoRenew, $requestKey);
+    $result = (new SubscriptionPayments($db, $client))->manual((int)$userId, $plan, $period, $autoRenew, $requestKey, $expectedAmount);
     respond(['success' => true, 'confirmation_url' => $result['confirmation_url'], 'payment_id' => $result['payment_id'] ?? null]);
 } catch (DomainException $e) {
     respond(['success' => false, 'error' => $e->getMessage(), 'code' => 'payment_state'], 409);

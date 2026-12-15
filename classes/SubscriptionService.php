@@ -34,16 +34,21 @@ class SubscriptionService
         $this->db = new Database($pdo);
     }
 
+    public static function clearCache(): void
+    {
+        self::$activeCache = [];
+    }
+
     /**
      * Активная подписка пользователя (строка user_subscriptions + поля плана) или null.
      * Берёт самую «дальнюю» по сроку среди active с expires_at в будущем.
      */
-    public function getActiveSubscription(?int $userId): ?array
+    public function getActiveSubscription(?int $userId, bool $fresh = false): ?array
     {
         if (!$userId) {
             return null;
         }
-        if (array_key_exists($userId, self::$activeCache)) {
+        if (!$fresh && array_key_exists($userId, self::$activeCache)) {
             return self::$activeCache[$userId];
         }
         try {
@@ -54,6 +59,7 @@ class SubscriptionService
                    JOIN subscription_plans p ON p.id = us.plan_id
                   WHERE us.user_id = ?
                     AND us.status = 'active'
+                    AND (us.started_at IS NULL OR us.started_at <= NOW())
                     AND (us.expires_at IS NULL OR us.expires_at > NOW())
                   ORDER BY us.expires_at IS NULL DESC, us.expires_at DESC, us.id DESC
                   LIMIT 1",
@@ -61,6 +67,10 @@ class SubscriptionService
             );
             return self::$activeCache[$userId] = ($row ?: null);
         } catch (\Throwable $e) {
+            if ($fresh) {
+                unset(self::$activeCache[$userId]);
+                throw $e;
+            }
             error_log('SubscriptionService::getActiveSubscription: ' . $e->getMessage());
             return self::$activeCache[$userId] = null;
         }
@@ -91,9 +101,9 @@ class SubscriptionService
     }
 
     /** Процент скидки на курсы КПК/ПП у активного тарифа (0, если нет подписки). */
-    public function getCourseDiscountPercent(?int $userId): int
+    public function getCourseDiscountPercent(?int $userId, bool $fresh = false): int
     {
-        $sub = $this->getActiveSubscription($userId);
+        $sub = $this->getActiveSubscription($userId, $fresh);
         return $sub ? (int)$sub['course_discount_percent'] : 0;
     }
 
@@ -111,7 +121,7 @@ class SubscriptionService
      *
      * Логика срока:
      *   - есть активная подписка того же плана → продлеваем expires_at от её конца;
-     *   - есть активная другого плана → экспайрим её, создаём новую (апгрейд/даунгрейд);
+     *   - при запоздалой оплате другого тарифа сохраняем уже оплаченный срок;
      *   - нет активной → новая от NOW().
      * Для Базового сразу начисляем первую порцию токенов.
      */
@@ -126,7 +136,7 @@ class SubscriptionService
     public function applyPeriod(int $userId, int $planId, string $period, ?int $orderId, array $card, bool $renewal = false): array
     {
         $result = (new SubscriptionPeriods($this->pdo))->grant($userId, $planId, $period, $orderId, $card, $renewal);
-        self::$activeCache = [];
+        self::clearCache();
         if ($result['applied']) {
             try {
                 $this->grantMonthlyTokensIfDue($userId);
@@ -137,52 +147,67 @@ class SubscriptionService
         return $result;
     }
 
-    /**
-     * Ленивое идемпотентное начисление месячного гранта токенов Базового тарифа.
-     * Вызывается при заходе в генератор. Возвращает true, если начислил.
-     *
-     * Слот периода = месяц от started_at. Если за окно текущего слота транзакции
-     * reason='subscription' ещё нет — начисляем ровно один раз.
-     */
+    /** Месяц с даты покупки. Если такого числа нет, начисление приходится на последний день. */
+    private static function monthStart(string $start, string $now): string
+    {
+        $utc = new DateTimeZone('UTC');
+        $anchor = new DateTimeImmutable($start, $utc);
+        $month = (new DateTimeImmutable($now, $utc))->modify('first day of this month');
+        do {
+            $day = min((int)$anchor->format('j'), (int)$month->format('t'));
+            $slot = $month->format('Y-m-') . sprintf('%02d', $day) . $anchor->format(' H:i:s');
+            $month = $month->modify('-1 month');
+        } while ($slot > $now);
+        return $slot;
+    }
+
+    /** Начисление при активации, входе в генератор или прямом скачивании. */
     public function grantMonthlyTokensIfDue(?int $userId): bool
     {
         $sub = $this->getActiveSubscription($userId);
-        if (!$sub) {
-            return false;
-        }
-        $tokens = $sub['monthly_generation_tokens'];
-        if ($tokens === null || (int)$tokens <= 0) {
-            return false; // Про (безлимит) — гранты не нужны
-        }
-
-        // Начало текущего месячного слота относительно started_at.
-        // PERIOD_DIFF/число прошедших месяцев → started_at + N месяцев.
-        $slot = $this->db->queryOne(
-            "SELECT DATE_ADD(?, INTERVAL TIMESTAMPDIFF(MONTH, ?, NOW()) MONTH) AS slot_start",
-            [$sub['started_at'], $sub['started_at']]
-        );
-        $slotStart = $slot['slot_start'] ?? null;
-        if (!$slotStart) {
-            return false;
-        }
-
-        // Уже начисляли в текущем слоте?
-        $already = $this->db->queryOne(
-            "SELECT id FROM token_transactions
-              WHERE user_id = ? AND reason = 'subscription' AND created_at >= ?
-              LIMIT 1",
-            [$userId, $slotStart]
-        );
-        if ($already) {
+        if ((int)($sub['monthly_generation_tokens'] ?? 0) <= 0) {
             return false;
         }
 
         require_once __DIR__ . '/UserTokens.php';
-        $userTokens = new UserTokens($this->pdo);
-        $userTokens->credit((int)$userId, (int)$tokens, 'subscription', [
-            'notes' => 'Месячный грант подписки «' . ($sub['plan_name'] ?? '') . '» (слот с ' . $slotStart . ')',
-        ]);
-        return true;
+        $this->pdo->beginTransaction();
+        try {
+            // Та же блокировка, что у активации и возврата. Повторный запрос после
+            // ожидания видит актуальный тариф и начисление предыдущего запроса.
+            $lock = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $this->db->queryOne('SELECT id FROM users WHERE id=?' . $lock, [$userId]);
+            $sub = $this->getActiveSubscription($userId, true);
+            $tokens = (int)($sub['monthly_generation_tokens'] ?? 0);
+            if ($tokens <= 0) {
+                $this->pdo->commit();
+                return false;
+            }
+
+            // При продлении после 29–31 января новый оплаченный месяц может начаться 28 февраля.
+            $period = $this->db->queryOne(
+                "SELECT starts_at FROM subscription_periods
+                  WHERE subscription_id=? AND status='active' AND starts_at<=NOW() AND ends_at>NOW()
+                  ORDER BY starts_at DESC LIMIT 1", [$sub['id']]
+            );
+            $start = $period['starts_at'] ?? $sub['started_at'];
+            $slot = $start ? self::monthStart($start, (string)$this->pdo->query('SELECT NOW()')->fetchColumn()) : null;
+            if (!$slot || $this->db->queryOne(
+                "SELECT id FROM token_transactions
+                  WHERE user_id=? AND reason='subscription' AND created_at>=? LIMIT 1",
+                [$userId, $slot]
+            )) {
+                $this->pdo->commit();
+                return false;
+            }
+            (new UserTokens($this->pdo))->credit($userId, $tokens, 'subscription', [
+                'notes' => 'Подписка «' . $sub['plan_name'] . '» за месяц с ' . $slot,
+            ]);
+            $this->pdo->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
+        }
     }
 
     /** Любая последняя подписка пользователя (для кабинета), независимо от статуса. */
@@ -216,7 +241,7 @@ class SubscriptionService
               WHERE user_id = ? AND status = 'active' AND auto_renew = 1",
             [$userId]
         ));
-        self::$activeCache = [];
+        self::clearCache();
         return $affected > 0;
     }
 
@@ -249,6 +274,6 @@ class SubscriptionService
             "UPDATE user_subscriptions SET status = 'expired' WHERE id = ? AND status = 'active'",
             [$subscriptionId]
         );
-        self::$activeCache = [];
+        self::clearCache();
     }
 }
