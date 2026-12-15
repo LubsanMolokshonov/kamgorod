@@ -14,8 +14,50 @@ body .seo-breadcrumbs li [aria-current="page"] { min-width: 0; white-space: norm
 .seo-landing h2 { font-size: 26px; margin: 28px 0 12px; }
 .seo-landing ul, .seo-landing ol { padding-left: 24px; }
 .seo-landing .rd-grid { margin: 24px 0; }
-.seo-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
-.seo-actions a { display: inline-flex; min-height: 44px; align-items: center; padding: 10px 18px; border: 1px solid currentColor; border-radius: 8px; }
+.seo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+.seo-actions a { display: inline-flex; min-height: 44px; align-items: center; }
+div.seo-actions { gap: 12px; }
+div.seo-actions a { padding: 10px 18px; border: 1px solid currentColor; border-radius: 8px; }
+
+/* Навигация по категориям и подборкам. */
+nav.seo-actions a {
+  max-width: 100%;
+  justify-content: center;
+  padding: 8px 14px;
+  border: 1px solid var(--indigo-100);
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--indigo-700);
+  font: 500 14px/1.35 var(--font-text);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transition: background-color .2s, border-color .2s;
+}
+nav.seo-actions a:hover,
+nav.seo-actions a:focus-visible {
+  opacity: 1;
+  background: var(--indigo-50);
+  border-color: var(--indigo-300);
+}
+nav.seo-actions a:focus-visible { outline: 2px solid var(--indigo-500); outline-offset: 2px; }
+.rd-catalog-main > .seo-actions:first-child { margin-top: 0; }
+.rd-competition-intro { min-width: 0; }
+.rd-competition-intro h1 { text-wrap: balance; }
+.rd-competition-intro .rd-competition-terms { margin-top: 20px; color: var(--ink-700); }
+.rd-competition-terms + .rd-hero-bullets { margin-top: 12px; }
+
+@media (max-width: 600px) {
+  nav.seo-actions { margin: 16px 0; }
+  nav.seo-actions a { flex-grow: 1; padding: 7px 10px; border-radius: var(--r-md); font-size: 13px; }
+  .rd-competition-intro .seo-actions:has(> a:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rd-competition-intro .seo-actions a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .rd-competition-intro .rd-competition-terms { margin-top: 16px; font-size: 15px; }
+}
+
 @media (max-width: 767px) {
   .rd-page .rd-nav { gap: 12px; }
   .rd-page .rd-nav-right { gap: 8px; }

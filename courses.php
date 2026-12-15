@@ -392,17 +392,17 @@ include __DIR__ . '/includes/header-redesign.php';
       </div>
       <?= renderSeoEditorial($seoPage ?? []) ?>
       <?php if (!empty($catalogChoice['intro'])): ?><p class="rd-hero-sub"><?= htmlspecialchars($catalogChoice['intro'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
-      <p><a href="/kursy/povyshenie-kvalifikatsii/dlya-uchiteley/">Повышение квалификации для учителей</a></p>
+      <nav class="seo-actions" aria-label="Подборки курсов">
+        <a href="/kursy/povyshenie-kvalifikatsii/dlya-uchiteley/">Повышение квалификации для учителей</a>
       <?php if ($catalogRequest['base']==='/kursy/' && $catalogRequest['page']===1): ?>
-      <nav class="seo-actions" aria-label="Курсы по ступени образования">
       <?php foreach ((new Database($db))->query("SELECT id,name,slug,category_id FROM audience_types WHERE is_active=1 AND slug IN ('dou','nachalnaya-shkola','srednyaya-starshaya-shkola','spo','dopolnitelnoe-obrazovanie')") as $level):
           foreach (['', 'pedagogi'] as $audience):
               $linkOptions=['at'=>$level['slug'],'ac'=>$audience];
               if (!catalogOptionsExist($db,$linkOptions) || !catalogPolicy($db,'kursy',$linkOptions)['sitemap']) continue; ?>
           <a href="<?= htmlspecialchars(buildSeoUrl('kursy',$linkOptions),ENT_QUOTES,'UTF-8') ?>"><?= htmlspecialchars($level['name'].($audience ? ' — педагогам' : ''),ENT_QUOTES,'UTF-8') ?></a>
           <?php endforeach; endforeach; ?>
-      </nav>
       <?php endif; ?>
+      </nav>
 
       <p class="rd-hero-sub"><?php if ($archiveCatalogCopy): ?>
           <?= htmlspecialchars($archiveCatalogCopy['hero'], ENT_QUOTES, 'UTF-8') ?>

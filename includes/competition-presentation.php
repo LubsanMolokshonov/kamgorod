@@ -95,13 +95,17 @@ function competitionFaq(array $competition, array $nominations, array $roles = [
     return array_map(static fn($item) => array_map(static fn($v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8'), $item), $items);
 }
 
-function competitionRelatedLinks(string $path): string {
+/** @param array<string, string> $extraLinks Дополнительные ссылки по адресу. Подписи из реестра имеют приоритет. */
+function competitionRelatedLinks(string $path, array $extraLinks = []): string {
     require_once __DIR__ . '/competition-index.php';
-    $registry = competitionRegistry();
-    $html = '';
-    foreach ($registry['links'] as $link) {
-        if ($link['from'] !== $path) continue;
-        $html .= '<li><a href="' . htmlspecialchars($link['to'], ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($link['anchor'], ENT_QUOTES, 'UTF-8') . '</a></li>';
+    $links = [];
+    foreach (competitionRegistry()['links'] as $link) {
+        if ($link['from'] === $path) $links[$link['to']] = $link['anchor'];
     }
-    return $html ? '<nav aria-label="Связанные направления"><ul>' . $html . '</ul></nav>' : '';
+
+    $html = '';
+    foreach ($links + $extraLinks as $url => $label) {
+        $html .= '<a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a>';
+    }
+    return $html ? '<nav class="seo-actions" aria-label="Связанные направления">' . $html . '</nav>' : '';
 }

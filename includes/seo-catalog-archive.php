@@ -33,13 +33,15 @@ function renderArchiveCatalogInfo(array $copy): void
 
 function renderArchiveCatalogLinks(array $copy): void
 {
-    if (!$copy) return;
+    if (empty($copy['links'])) return;
     ?>
-    <nav class="rd-wrap" aria-label="Ссылки по теме"><ul>
-      <?php foreach ($copy['links'] as $link): ?>
-        <li><a href="<?= htmlspecialchars($link['href'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($link['text'], ENT_QUOTES, 'UTF-8') ?></a></li>
-      <?php endforeach; ?>
-    </ul></nav>
+    <div class="rd-wrap">
+      <nav class="seo-actions" aria-label="Ссылки по теме">
+        <?php foreach ($copy['links'] as $link): ?>
+          <a href="<?= htmlspecialchars($link['href'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($link['text'], ENT_QUOTES, 'UTF-8') ?></a>
+        <?php endforeach; ?>
+      </nav>
+    </div>
     <?php
 }
 

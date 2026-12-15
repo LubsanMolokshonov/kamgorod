@@ -75,7 +75,7 @@ $e = static fn($v) => htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
 <?php
 require_once __DIR__.'/../classes/AudienceSpecialization.php';
 $subjects=(new AudienceSpecialization($db))->getActiveByCoursesProgramType('kpk');
-?><div class="seo-actions"><?php foreach($subjects as $subject): ?><a href="<?= $e(buildSeoUrl('kursy',['program_type'=>'kpk','as'=>$subject['slug']])) ?>"><?= $e($subject['name']) ?></a><?php endforeach; ?></div>
+?><nav class="seo-actions" aria-label="Курсы по предметам"><?php foreach($subjects as $subject): ?><a href="<?= $e(buildSeoUrl('kursy',['program_type'=>'kpk','as'=>$subject['slug']])) ?>"><?= $e($subject['name']) ?></a><?php endforeach; ?></nav>
 <h2>Формат, зачисление и итоговый документ</h2><p>Обучение проходит дистанционно. В карточке программы указаны часы, стоимость, преподаватели, содержание и итоговый документ. Условия начала обучения, ближайший старт и необходимые документы уточните при зачислении.</p><p>Выберите программу, ознакомьтесь с условиями, отправьте заявку и следуйте порядку оформления и оплаты. <a href="/svedeniya/dokumenty/">Основания образовательной деятельности</a> и <a href="/team/">сведения о преподавателях</a> доступны отдельно.</p>
 <h2>Программы повышения квалификации</h2>
 <?php endif; ?>
@@ -83,6 +83,6 @@ $subjects=(new AudienceSpecialization($db))->getActiveByCoursesProgramType('kpk'
 <?= renderCatalogPagination(['base'=>$base,'page'=>$page,'q'=>''],$total) ?>
 <section><h2>Вопросы и ответы</h2><details><summary>Где узнать точные условия?</summary><p>Откройте карточку выбранного предложения. Условия и стоимость оформления показываются до оплаты.</p></details><details><summary>Можно ли гарантировать зачёт документа при аттестации?</summary><p>Нет. Проверьте действующие требования вашей организации и аттестационной комиссии.</p></details></section>
 <?php endif; ?>
-</div>
 <?php if ($section === 'konkursy') { require_once __DIR__.'/../includes/competition-presentation.php'; echo competitionRelatedLinks($base); } ?>
+</div>
 <?php include __DIR__.'/../includes/footer-redesign.php'; ?>

@@ -248,23 +248,20 @@ include __DIR__ . '/includes/header-redesign.php';
 </section>
 <?php else: ?>
 <section class="rd-hero-catalog">
-  <div class="rd-wrap">
-
-  </div>
-  <div class="rd-wrap rd-hero-grid" style="margin-top:24px;">
-    <div>
+  <div class="rd-wrap rd-hero-grid">
+    <div class="rd-competition-intro">
       <div class="rd-pill-row reveal-stagger">
         <?php if ($portalCount > 0): ?><span class="rd-pill"><span class="dot"></span><?= $portalCount ?> конкурсов «ФГОС-практикума»</span><?php endif; ?>
       </div>
       <h1 class="rd-hero-title rd-hero-title-sm reveal"><?php echo !empty($seoPage['seo_h1']) ? htmlspecialchars(seoHeading(''), ENT_QUOTES, 'UTF-8') : $h1Html; ?></h1>
       <?= renderSeoEditorial($seoPage ?? []) ?>
-      <?= competitionRelatedLinks($catalogRequest['base']) ?>
-      <p><a href="/konkursy/dlya-attestacii/">Конкурсы для портфолио и аттестации</a></p>
+      <?php
+      $extraLinks = ['/konkursy/dlya-attestacii/' => 'Конкурсы для портфолио и аттестации'];
+      if ($competitionGuide) $extraLinks['#competition-guide'] = $competitionGuide['heading'];
+      echo competitionRelatedLinks($competitionPath, $extraLinks);
+      ?>
       <p class="rd-hero-sub reveal"><?= $escape($h1Subtext) ?></p>
-      <?php if ($competitionGuide): ?>
-        <p><a href="#competition-guide"><?= htmlspecialchars($competitionGuide['heading'], ENT_QUOTES, 'UTF-8') ?></a></p>
-      <?php endif; ?>
-      <p><strong>Условия конкурсов «ФГОС-практикума»</strong></p>
+      <p class="rd-competition-terms"><strong>Условия конкурсов «ФГОС-практикума»</strong></p>
       <div class="rd-hero-bullets reveal-stagger">
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Готовый диплом в личном кабинете</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Условия учета уточните в вашей комиссии</div>
