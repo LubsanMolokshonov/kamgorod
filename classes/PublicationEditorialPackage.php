@@ -523,7 +523,7 @@ final class PublicationEditorialPackage
         }
     }
 
-    /** Вызывать после проверки согласия и блокировки публикации. До этого этапа файлов на сайте нет. */
+    /** Вызывать после проверки качества и блокировки публикации. До этого этапа файлов на сайте нет. */
     public static function publish(array $package): void
     {
         if (!preg_match('~^' . preg_quote(self::PREFIX, '~') . '([1-9]\d*)/[a-f0-9]{64}\.webp$~D', $package['cover'] ?? '', $m)) {

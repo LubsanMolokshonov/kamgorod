@@ -409,11 +409,11 @@ include __DIR__ . '/../includes/header-redesign.php';
             </div>
           </div>
 
+          <?php require __DIR__ . '/../includes/publication-editorial-notice.php'; ?>
           <label class="rd-form-agreement" style="margin-top:18px;cursor:pointer;">
-            <input type="checkbox" id="agreePublish">
+            <input type="checkbox" id="agreePublish" aria-describedby="editionNotice" autocomplete="off">
             <span>Я&nbsp;подтверждаю публикацию и&nbsp;согласен с&nbsp;<a href="/polzovatelskoe-soglashenie/" target="_blank">условиями</a></span>
           </label>
-          <?php require_once __DIR__ . '/../includes/publication-editorial-consent.php'; renderPublicationEditorialConsent($db); ?>
 
           <div class="wizard-actions">
             <button type="button" class="rd-btn rd-btn-ghost wizard-back-btn" data-target="4">Вернуться к&nbsp;редактированию</button>

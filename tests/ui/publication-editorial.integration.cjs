@@ -20,25 +20,30 @@ function localAddress(server) {
   });
 }
 
-async function checkForms(page, version, owner, changedEmail = false) {
+async function checkForms(page, owner) {
   await page.goto('/pages/submit-publication.php');
-  const consent = page.locator('#editorialConsent');
-  const note = page.locator('#editorialCabinetNote');
+  const notice = page.locator('.publication-editorial-notice');
   await page.selectOption('#publication_type', '1');
-  if (owner) {
-    await expect(consent).toBeVisible();
-    await expect(consent).not.toBeChecked();
-    await consent.check();
-    assert.equal(await page.locator('#publicationForm').evaluate(f => new FormData(f).get('editorial_consent')), version);
-  } else {
-    await expect(consent).toHaveCount(0);
-    await expect(note).toBeVisible();
-  }
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('ИИ');
+  await expect(notice).toContainText('автоматически');
+  await expect(page.locator('#agreement')).toHaveJSProperty('required', true);
+  await expect(page.locator('#agreement')).not.toBeChecked();
+  await expect(page.locator('[name=editorial_consent]')).toHaveCount(0);
+  const terms = await notice.getAttribute('data-version');
+  assert(terms && terms !== 'on');
+  await expect(page.locator('#agreement')).toHaveValue(terms);
+  await page.check('#agreement');
   await page.selectOption('#publication_type', '2');
-  await expect(page.locator('#articleConsentBlock')).toBeHidden();
-  assert.equal(await page.locator('#publicationForm').evaluate(f => new FormData(f).get('editorial_consent')), null);
+  await expect(notice).toBeHidden();
+  await expect(page.locator('#agreement')).toHaveValue('on');
+  await expect(page.locator('#agreement')).not.toBeChecked();
+  await page.check('#agreement');
   await page.selectOption('#publication_type', '1');
-  if (owner) await expect(consent).not.toBeChecked();
+  await expect(notice).toBeVisible();
+  await expect(page.locator('#agreement')).not.toBeChecked();
+  await expect(page.locator('#agreement')).toHaveValue(terms);
+  const uploadNotice = await notice.innerText();
 
   // Настоящие страницы и скрипты. Подменяем только операции сохранения и генерации.
   await page.route('**/ajax/save-generator-step.php', route => route.fulfill({ json: { success: true, session_token: 'fixture' } }));
@@ -46,7 +51,6 @@ async function checkForms(page, version, owner, changedEmail = false) {
   await page.route('**/ajax/publish-generated-article.php', route => route.fulfill({ json: { success: true } }));
   await page.goto('/pages/article-generator.php');
   await page.click('#startGeneratorBtn');
-  if (changedEmail) await page.fill('#gen_email', 'other@example.test');
   if (!owner) {
     await page.fill('#gen_email', 'u@example.test');
     await page.fill('#gen_author_name', 'Автор');
@@ -57,23 +61,22 @@ async function checkForms(page, version, owner, changedEmail = false) {
   await page.fill('#gen_description', 'План урока');
   await page.click('#step2Form button[type=submit]');
   await page.click('#confirmArticleBtn');
-  if (owner && !changedEmail) {
-    await expect(consent).toBeVisible();
-    await expect(consent).not.toBeChecked();
-    await consent.check();
-    await expect(page.locator('#publishBtn')).toBeDisabled();
-    await page.click('[data-step="5"] .wizard-back-btn');
-    await page.click('#confirmArticleBtn');
-    await expect(consent).not.toBeChecked();
-    await consent.check();
-  } else {
-    await expect(consent).toBeHidden();
-    await expect(note).toBeVisible();
-  }
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveText(uploadNotice);
+  await expect(page.locator('[name=editorial_consent]')).toHaveCount(0);
+  await expect(page.locator('#publishBtn')).toBeDisabled();
+  await page.check('#agreePublish');
+  await expect(page.locator('#publishBtn')).toBeEnabled();
+  await page.click('[data-step="5"] .wizard-back-btn');
+  await page.click('#confirmArticleBtn');
+  await expect(page.locator('#agreePublish')).not.toBeChecked();
+  await expect(page.locator('#publishBtn')).toBeDisabled();
   await page.check('#agreePublish');
   const submitted = page.waitForRequest('**/ajax/publish-generated-article.php');
   await page.click('#publishBtn');
-  assert.equal(new URLSearchParams((await submitted).postData()).get('editorial_consent'), owner && !changedEmail ? version : '');
+  const data = new URLSearchParams((await submitted).postData());
+  assert.equal(data.get('editorial_consent'), null);
+  assert.equal(data.get('agreement'), terms);
 }
 
 async function checkPreview(page) {
@@ -95,7 +98,7 @@ async function checkPreview(page) {
   const fixture = action => JSON.parse(execFileSync('php', [join(__dirname, 'publication-editorial-fixture.php'), action], { cwd, encoding:'utf8' }));
   let server, browser;
   try {
-    const { id, hash, version, sessions, cover, inline } = fixture('setup');
+    const { id, hash, sessions, cover, inline } = fixture('setup');
     server = spawn('php', ['-d', 'session.save_path=' + cwd, '-S', '127.0.0.1:0', '-t', 'web'], {
       cwd, env: { PATH: process.env.PATH }, stdio: ['ignore', 'ignore', 'pipe'],
     });
@@ -112,73 +115,86 @@ async function checkPreview(page) {
       return page;
     }
     const guest = await as(), owner = await as('owner'), other = await as('other'), admin = await as('admin');
-    await checkForms(guest, version, false);
-    await checkForms(owner, version, true);
-    await checkForms(owner, version, true, true);
-    console.log('OK: обе формы, гость, подтверждённый автор, смена почты');
+    await checkForms(guest, false);
+    await checkForms(owner, true);
+    console.log('OK: уведомление в обеих формах, тип материала, общее согласие с условиями');
 
     const dashboard = '/admin/publication-editorial/';
-    const preview = '/pages/publication-editorial.php?id=' + id;
+    const preview = dashboard + '?id=' + id;
+    const formerPreview = '/pages/publication-editorial.php?id=' + id;
     const get = async (page, path) => page.request.get(path, { maxRedirects:0 });
     const post = async (page, path, form) => page.request.post(path, { form, maxRedirects:0 });
-    assert.equal((await get(owner, dashboard)).status(), 302);
-    assert.equal((await get(owner, preview)).status(), 404);
+    for (const page of [guest, owner, other]) {
+      for (const path of [dashboard, preview]) {
+        const response = await get(page, path);
+        assert.equal(response.status(), 302);
+        assert.equal(response.headers().location, '/admin/login.php');
+      }
+    }
     await admin.goto(dashboard);
     await expect(admin.locator('body')).toContainText('91%');
+    await expect(admin.locator('th')).toHaveCount(3);
+    await expect(admin.locator('body')).not.toContainText('согласия автора');
     await expect(admin.locator('button[value=start]')).toHaveCount(0);
     assert.equal((await post(admin, dashboard, { action:'pause', csrf_token:'bad' })).status(), 403);
-    await admin.locator('a[href="?id=' + id + '"]').click();
+    const [response] = await Promise.all([
+      admin.waitForResponse(baseURL + preview),
+      admin.locator('a[href="?id=' + id + '"]').click(),
+    ]);
+    assert.match(response.headers()['cache-control'], /no-store/);
     await expect(admin.locator('body')).toContainText('Служебное заключение');
+    await admin.getByText('Сравнить с исходным текстом', {exact:true}).click();
+    await expect(admin.locator('.edition-original').first()).toHaveText('Исходник');
     await checkPreview(admin);
+    const form = {
+      action:'approve', confirm:'publish', package_hash:hash,
+      csrf_token:await admin.locator('form:has(button[value=approve]) [name=csrf_token]').inputValue(),
+    };
+    assert.equal((await post(admin, preview, {...form, csrf_token:'bad'})).status(), 403);
+    assert.equal((await post(admin, preview, {...form, confirm:''})).status(), 400);
+    assert.equal((await post(admin, preview, {...form, confirm:'yes'})).status(), 400);
+    assert.equal((await post(admin, preview, {...form, package_hash:'a'.repeat(64)})).status(), 303);
+    for (const page of [guest, owner, other]) assert.equal((await post(page, preview, form)).status(), 302);
+    assert.equal(fixture('state').status, 'review');
+    await admin.reload();
+    await expect(admin.locator('[role=alert]')).toContainText('Не удалось выполнить действие');
     await admin.locator('form:has(button[value=approve]) [name=confirm]').check();
     await admin.click('button[value=approve]');
     await expect(admin.locator('[role=status]')).toContainText('Пилот одобрен');
     await admin.goto(dashboard);
     await admin.click('button[value=start]');
     await expect(admin.locator('[role=status]')).toContainText('Очередь включена');
-    assert.equal(fixture('state').status, 'waiting_consent');
-    console.log('OK: пилот, админка, запуск очереди');
+    assert.deepEqual(fixture('state'), {status:'ready', content:'<p>Исходник</p>'});
+    console.log('OK: пилот, админка, запуск очереди, версия, CSRF, сохранность оригинала');
 
-    for (const page of [guest,other]) assert.equal((await get(page, preview)).status(), 404);
-    const response = await owner.goto(preview);
-    assert.match(response.headers()['cache-control'], /no-store/);
-    await expect(owner.locator('body')).not.toContainText('Служебное заключение');
-    await owner.locator('summary').click();
-    await expect(owner.locator('.edition-original')).toHaveText('Исходник');
-    await checkPreview(owner);
+    for (const page of [guest, owner, other, admin]) {
+      const closed = await get(page, formerPreview);
+      assert.equal(closed.status(), 404);
+      assert.match(closed.headers()['cache-control'], /no-store/);
+      assert.equal((await post(page, formerPreview, form)).status(), 404);
+    }
     for (const role of ['cover','inline']) {
-      const url = preview + '&image=' + role + '&v=' + hash;
-      const image = await get(owner, url);
+      const params = '&image=' + role + '&v=' + hash;
+      const image = await get(admin, preview + params);
       assert.equal(image.headers()['content-type'], 'image/webp');
       assert.match(image.headers()['cache-control'], /no-store/);
-      assert.equal((await get(guest, url)).status(), 404);
-      assert.equal((await get(other, url)).status(), 404);
-      assert.equal((await get(owner, url + 'x')).status(), 404);
+      assert.equal((await get(admin, preview + params + 'x')).status(), 404);
+      for (const page of [guest, owner, other]) {
+        assert.equal((await get(page, formerPreview + params)).status(), 404);
+        assert.equal((await get(page, preview + params)).status(), 302);
+      }
     }
     for (const path of [cover,inline]) assert.equal((await get(guest, path)).status(), 404);
-    const form = { csrf_token:await owner.locator('[name=csrf_token]').inputValue(), consent:version, package_hash:hash };
-    await other.goto('/pages/submit-publication.php');
-    const otherToken = await other.locator('[name=csrf_token]').inputValue();
-    assert.equal((await post(other, preview, {...form, csrf_token:otherToken})).status(), 409);
-    assert.equal((await post(owner, preview, {...form, csrf_token:'bad'})).status(), 403);
-    assert.equal((await post(owner, preview, {...form, consent:''})).status(), 400);
-    assert.equal((await post(owner, preview, {...form, package_hash:'a'.repeat(64)})).status(), 409);
-    await owner.check('[name=consent]');
-    await owner.click('button[type=submit]');
-    await owner.waitForURL('**/kabinet/?tab=events');
-    assert.equal((await post(owner, preview, form)).status(), 409);
-    assert.equal((await get(owner, preview + '&image=inline&v=' + hash)).status(), 404);
-    assert.deepEqual(fixture('state'), {status:'ready', content:'<p>Исходник</p>', consents:1});
-    console.log('OK: изображения, права, CSRF, привязка согласия к версии, сохранность оригинала');
+    console.log('OK: до выпуска текст и изображения видит только администратор');
 
     assert.equal(fixture('apply').status, 'applied');
     for (const path of [cover,inline]) assert.equal((await get(guest, path)).status(), 200);
-    await admin.goto(dashboard + '?id=' + id);
+    await admin.goto(preview);
     await admin.getByText('Восстановить прежнюю версию', {exact:true}).click();
     await admin.locator('form:has(button[value=rollback]) [name=confirm]').check();
     await admin.click('button[value=rollback]');
     await expect(admin.locator('[role=status]')).toContainText('Восстановлена');
-    assert.deepEqual(fixture('state'), {status:'rolled_back', content:'<p>Исходник</p>', consents:1});
+    assert.deepEqual(fixture('state'), {status:'rolled_back', content:'<p>Исходник</p>'});
     assert.deepEqual(errors, []);
     console.log('OK: выпуск и откат только во временной SQLite');
   } finally {

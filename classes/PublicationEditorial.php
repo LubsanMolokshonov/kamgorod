@@ -7,7 +7,8 @@ require_once __DIR__ . '/../includes/seo-publication-registry.php';
 /** Один согласованный комплект на публикацию и поколение. Все даты очереди в UTC. */
 final class PublicationEditorial
 {
-    public const CONSENT_VERSION = '2026-12-15-v1';
+    public const SUBMISSION_TERMS = '2026-12-15-submit-v2';
+    private const PREVIOUS_TERMS = '2026-12-15-v1';
     public const STATUSES = [
         'queued', 'processing', 'review', 'waiting_consent', 'ready',
         'applied', 'failed', 'rolled_back', 'stale',
@@ -181,30 +182,34 @@ final class PublicationEditorial
         return $row ?: null;
     }
 
-    /** Первичное согласие пишется внутри транзакции создания, в том числе перед модерацией. */
-    public function recordConsent(int $publicationId, int $userId): void
+    /** Только при создании статьи с отмеченными условиями новой формы.
+     * Гостевая подача относится к этому исходнику, без подписи от имени аккаунта по его email. */
+    public function recordSubmission(int $publicationId, ?int $accountId): void
     {
+        if (!$this->pdo->inTransaction()) throw new LogicException('Нужна транзакция подачи статьи');
         if (!$this->enabled()) return;
         $p = $this->query("SELECT p.* FROM publications p JOIN publication_types t ON t.id=p.publication_type_id
-            WHERE p.id=? AND p.user_id=? AND p.status IN ('pending','published') AND " . self::SOURCE,
-            [$publicationId, $userId])->fetch(PDO::FETCH_ASSOC);
-        if ($p) $this->saveConsent($p, 0, '');
+            WHERE p.id=? AND p.status IN ('pending','published') AND " . self::SOURCE . "
+            AND NOT EXISTS (SELECT 1 FROM publication_editorial_jobs j WHERE j.publication_id=p.id)",
+            [$publicationId])->fetch(PDO::FETCH_ASSOC);
+        if (!$p || ($accountId !== null && $accountId !== (int)$p['user_id'])) return;
+        $this->query("INSERT INTO publication_editorial_consents
+            (publication_id,user_id,terms_version,generation,input_hash,package_hash,accepted_at)
+            VALUES (?,?,?,0,?,'',?)", [$publicationId, $accountId ?? 0, self::SUBMISSION_TERMS, self::fingerprint($p), self::now()]);
     }
 
-    private function saveConsent(array $p, int $generation, string $hash): void
+    private function submittedForEditing(array $job): bool
     {
-        $this->query('INSERT INTO publication_editorial_consents
-            (publication_id,user_id,terms_version,generation,input_hash,package_hash,accepted_at)
-            VALUES (?,?,?,?,?,?,?)', [$p['id'], $p['user_id'], self::CONSENT_VERSION,
-            $generation, self::fingerprint($p), $hash, self::now()]);
+        return (bool)$this->query("SELECT 1 FROM publication_editorial_consents
+            WHERE publication_id=? AND generation=0 AND input_hash=? AND
+                ((terms_version=? AND user_id IN (0,?)) OR (terms_version=? AND user_id=?)) LIMIT 1",
+            [$job['publication_id'], $job['input_hash'], self::SUBMISSION_TERMS, $job['user_id'],
+             self::PREVIOUS_TERMS, $job['user_id']])->fetchColumn();
     }
 
     private const JOBS = "SELECT j.id, j.publication_id, j.status, j.error, j.package_hash, j.updated_at,
         j.is_pilot, j.filtered_input, j.generation, j.input_hash, j.attempts, j.next_attempt, p.title,
-        CASE WHEN j.user_id=p.user_id AND p.status='published' THEN j.user_id ELSE 0 END AS user_id,
-        EXISTS(SELECT 1 FROM publication_editorial_consents c WHERE c.publication_id=j.publication_id
-           AND c.user_id=p.user_id AND c.terms_version=? AND c.input_hash=j.input_hash AND
-           (c.generation=0 OR (c.generation=j.generation AND c.package_hash=j.package_hash))) AS has_consent
+        CASE WHEN j.user_id=p.user_id AND p.status='published' THEN j.user_id ELSE 0 END AS user_id
         FROM publication_editorial_jobs j JOIN publications p ON p.id=j.publication_id";
 
     public function listJobs(int $limit, int $offset, string $status = ''): array
@@ -213,30 +218,21 @@ final class PublicationEditorial
         $offset = max(0, $offset);
         $filter = $status !== '' ? ' WHERE j.status=?' : '';
         return $this->query(self::JOBS . $filter . " ORDER BY j.updated_at DESC, j.id DESC LIMIT $limit OFFSET $offset",
-            $filter ? [self::CONSENT_VERSION, $status] : [self::CONSENT_VERSION])->fetchAll(PDO::FETCH_ASSOC);
+            $filter ? [$status] : [])->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function getJob(int $id): array
     {
-        $row = $this->query(self::JOBS . ' WHERE j.id=?', [self::CONSENT_VERSION, $id])->fetch(PDO::FETCH_ASSOC);
+        $row = $this->query(self::JOBS . ' WHERE j.id=?', [$id])->fetch(PDO::FETCH_ASSOC);
         if (!$row) throw new OutOfBoundsException('Задание не найдено');
         return $row;
     }
 
     public function byPublication(int $publicationId): ?array
     {
-        $row = $this->query(self::JOBS . ' WHERE j.publication_id=?', [self::CONSENT_VERSION, $publicationId])
+        $row = $this->query(self::JOBS . ' WHERE j.publication_id=?', [$publicationId])
             ->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
-    }
-
-    public function pendingForAuthor(int $userId): array
-    {
-        return $this->query("SELECT j.publication_id, j.id FROM publication_editorial_jobs j
-            JOIN publications p ON p.id=j.publication_id AND p.user_id=j.user_id
-            JOIN publication_types t ON t.id=p.publication_type_id
-            WHERE j.user_id=? AND j.status='waiting_consent' AND " . self::eligible(),
-            [$userId])->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
     public function claim(?int $pilotPublicationId = null): ?array
@@ -369,14 +365,16 @@ final class PublicationEditorial
                 return;
             }
             PublicationEditorialPackage::verify($package, (int)$p['id']);
-            $manual = $job['is_pilot'] || $job['filtered_input'] || !$package['passed'];
+            $terms = $this->submittedForEditing($job);
+            $manual = !$terms || $job['is_pilot'] || $job['filtered_input'] || !$package['passed'];
             $this->query('INSERT INTO publication_editorial_revisions
                 (job_id,generation,input_hash,package_hash,original,package,created_at,approved_at)
                 VALUES (?,?,?,?,?,?,?,?)',
                 [$jobId, $job['generation'], $job['input_hash'], $package['hash'], (string)$p['content'],
                 self::json($package), self::now(), $manual ? null : self::now()]);
             $this->query('UPDATE publication_editorial_jobs SET package_hash=? WHERE id=?', [$package['hash'], $jobId]);
-            $this->transition($jobId, $manual ? 'review' : ($job['has_consent'] ? 'ready' : 'waiting_consent'));
+            $this->transition($jobId, $manual ? 'review' : 'ready',
+                $terms ? '' : 'Проверьте право редакции изменить текст и добавить иллюстрации для этой статьи.');
         });
     }
 
@@ -416,7 +414,7 @@ final class PublicationEditorial
     }
 
     /** Пилот, согласованный до запуска, может не входить в выбранные 50 загрузок.
-     * Проверяем его на сайте, не создавая задания, согласия или публичной версии. */
+     * Проверяем его на сайте, не создавая задания или публичной версии. */
     public function referencePilot(int $id, string $slug, string $originalHash, array $result,
                                    string $approvedHash, bool $apply = false): void
     {
@@ -446,7 +444,7 @@ final class PublicationEditorial
     {
         $this->atomic(function () use ($jobId, $packageHash) {
             $job = $this->getJob($jobId);
-            if ($job['status'] !== 'review') throw new LogicException('Редакция не ожидает проверки');
+            if (!in_array($job['status'], ['review','waiting_consent'], true)) throw new LogicException('Редакция не ожидает проверки');
             $this->revision($job, $packageHash);
             if (!$this->matches($job, $this->publication((int)$job['publication_id'], true))) {
                 $this->transition($jobId, 'stale', 'Исходная статья изменилась');
@@ -457,31 +455,11 @@ final class PublicationEditorial
             if ($job['is_pilot']) {
                 $this->query('UPDATE publication_editorial_settings SET approved_pilot_hash=? WHERE id=1', [$packageHash]);
             }
-            $this->transition($jobId, $job['has_consent'] ? 'ready' : 'waiting_consent');
-        });
-    }
-
-    public function consent(int $jobId, int $userId, string $packageHash): void
-    {
-        $accepted = $this->atomic(function () use ($jobId, $userId, $packageHash) {
-            $job = $this->getJob($jobId);
-            if ($job['status'] !== 'waiting_consent' || $userId <= 0 || (int)$job['user_id'] !== $userId) {
-                throw new LogicException('Редакция недоступна для согласования');
-            }
-            $this->revision($job, $packageHash);
-            $p = $this->publication((int)$job['publication_id'], true);
-            if (!$this->matches($job, $p)) {
-                $this->transition($jobId, 'stale', 'Публикация изменилась до получения согласия');
-                return false;
-            }
-            $this->saveConsent($p, (int)$job['generation'], $packageHash);
             $this->transition($jobId, 'ready');
-            return true;
         });
-        if (!$accepted) throw new LogicException('Исходная статья изменилась');
     }
 
-    /** По одному коммиту на версию. Ошибка одной статьи не откатывает соседние. */
+    /** Каждая версия в своей транзакции. Старые waiting_consent разбирает редактор. */
     public function applyReady(int $limit = 5, bool $dryRun = false): int
     {
         $limit = max(1, min(50, $limit));
@@ -511,10 +489,6 @@ final class PublicationEditorial
             $p = $this->publication((int)$job['publication_id'], true);
             if (!$this->matches($job, $p)) {
                 if (!$dryRun) $this->transition($id, 'stale', 'Публикация изменилась перед записью');
-                return false;
-            }
-            if (!$job['has_consent']) {
-                if (!$dryRun) $this->transition($id, 'waiting_consent');
                 return false;
             }
             $r = $this->revision($job);

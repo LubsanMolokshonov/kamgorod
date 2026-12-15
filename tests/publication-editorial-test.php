@@ -90,10 +90,6 @@ try {
     $db = editorialSandbox();
     $q = new PublicationEditorial($db);
     checkEditorial($q->enabled() && $q->state()['mode'] === 'pilot', 'Нужен закрытый режим пилота');
-    $db->beginTransaction();
-    $q->recordConsent(12, 1);
-    $q->recordConsent(15, 1);
-    $db->commit();
     // Две более свежие статьи из фикстуры и 60 с одинаковой датой и большими ID.
     $archive = $db->prepare("INSERT INTO publications (id,source,slug,published_at)
         VALUES (?, 'upload', ?, '2025-01-01 10:00:00')");
@@ -133,6 +129,15 @@ try {
     checkEditorial($q->discover() === 1 && $q->byPublication(17) && !$q->byPublication(18) && !$q->discover(),
         'Допуск генератора после запуска должен распространяться только на новые публикации');
     $db->exec("DELETE FROM publications WHERE id IN (9000061,17)");
+    expectEditorialFailure(fn() => $q->recordSubmission(12, 1), 'Отметка без транзакции подачи');
+    $db->beginTransaction();
+    $q->recordSubmission(11, 1); // Архив уже в очереди.
+    $q->recordSubmission(12, 2); // Чужой аккаунт.
+    $q->recordSubmission(15, 1); // Не статья.
+    checkEditorial(!(int)$db->query('SELECT COUNT(*) FROM publication_editorial_consents')->fetchColumn(),
+        'Отметка для чужой статьи, архива или материала другого типа');
+    $q->recordSubmission(12, 1);
+    $db->commit();
     $db->exec("UPDATE publications SET status='published' WHERE id=12");
     checkEditorial($q->discover() === 1 && count($q->listJobs(10, 0, 'queued')) === 3, 'Пропущено одобрение после модерации');
     expectEditorialFailure(fn() => $q->setMode('running'), 'Нельзя обходить приёмку');
@@ -157,9 +162,10 @@ try {
     expectEditorialFailure(fn() => $q->approve($id, 'ошибка'), 'Подмена хеша');
     $q->approve($id, $pkg['hash']);
     checkEditorial($q->state()['pilot_approved'] && $q->state()['mode'] === 'pilot', 'Проверка ещё не включает поток');
-    checkEditorial((int)$q->pendingForAuthor(1)[11] === $id && !$q->pendingForAuthor(2), 'Изоляция владельцев');
+    checkEditorial($q->getJob($id)['status'] === 'ready' && !$q->applyReady(),
+        'Одобрение пилота готовит версию, но не запускает выпуск');
     $q->setMode('paused');
-    $q->retry($id, 1, 'waiting_consent');
+    $q->retry($id, 1, 'ready');
     checkEditorial(!$q->state()['pilot_approved'], 'Одобрение относится только к проверенному пилоту');
     expectEditorialFailure(fn() => $q->setMode('running'), 'Одобрение старой версии пилота');
     $q->setMode('pilot');
@@ -167,9 +173,7 @@ try {
     $q->complete($id, $job['lease'], $pkg);
     $q->approve($id, $pkg['hash']);
     $q->setMode('running');
-    checkEditorial(!$q->applyReady(), 'Нет согласия');
-    expectEditorialFailure(fn() => $q->consent($id, 2, $pkg['hash']), 'Чужое согласие');
-    $q->consent($id, 1, $pkg['hash']);
+    checkEditorial($q->getJob($id)['status'] === 'ready', 'Проверенная версия не готова к обновлению');
     $q->setMode('paused');
     checkEditorial(!$q->claim() && !$q->applyReady(), 'Пауза выдачи и записи');
     $q->setMode('running');
@@ -189,8 +193,9 @@ try {
         && $db->query('SELECT content FROM publications WHERE id=11')->fetchColumn() === '<p>Исходник</p>', 'Откат');
 
     $job = $q->claim();
-    checkEditorial((int)$job['publication_id'] === 12 && $job['has_consent'], 'Приоритет новых статей и первичное согласие');
+    checkEditorial((int)$job['publication_id'] === 12, 'Приоритет новых статей');
     $q->complete((int)$job['id'], $job['lease'], sampleEditorialPackage(12));
+    checkEditorial($q->byPublication(12)['status'] === 'ready', 'Успешная проверка не привела к готовности');
     $q->updateQuota(null, null);
     checkEditorial($q->applyReady() === 1 && $db->query('SELECT content_original FROM publications WHERE id=12')
         ->fetchColumn() === 'Первый текст', 'Квота не влияет на применение готовых версий');
@@ -219,22 +224,79 @@ try {
     $q->setMode('running');
     $job = $q->claim();
     $q->complete($id, $job['lease'], $pkg);
-    checkEditorial($q->getJob($id)['status'] === 'waiting_consent', 'Повтор использовал согласие для предыдущего поколения');
-    $q->consent($id, 1, $pkg['hash']);
+    checkEditorial($q->getJob($id)['status'] === 'review' && !$q->applyReady(),
+        'Архив не должен наследовать решение редактора по старому комплекту');
+    $q->approve($id, $pkg['hash']);
     $db->exec("UPDATE publications SET user_id=2 WHERE id=11");
     checkEditorial(!$q->applyReady() && $q->getJob($id)['status'] === 'stale', 'Обновление после смены автора');
     expectEditorialFailure(fn() => $q->preview($id), 'Выдача старой редакции после смены автора');
+    $db->beginTransaction();
     $archive->execute([9000062, 'filtered-upload']);
-    $q->recordConsent(9000062, 1);
+    $q->recordSubmission(9000062, 1);
+    $db->commit();
     checkEditorial($q->discover() === 1, 'Нужна новая загрузка');
     $job = $q->claim();
     $filtered = (int)$job['id'];
-    checkEditorial($job['has_consent'] && (int)$job['publication_id'] === 9000062, 'Отсутствует начальное согласие');
+    checkEditorial((int)$job['publication_id'] === 9000062, 'Получена другая загрузка');
     $q->markFiltered($filtered, $job['lease']);
-    $q->complete($filtered, $job['lease'], sampleEditorialPackage(9000062, true));
+    $filteredPkg = sampleEditorialPackage(9000062, true);
+    $q->complete($filtered, $job['lease'], $filteredPkg);
     checkEditorial($q->getJob($filtered)['status'] === 'review' && !$q->applyReady(),
         'Сокращённый при обработке материал всегда требует сверки редактором');
-    echo "OK: очередь, согласия, пилот, квота, версии, закрытые изображения, откат\n";
+    expectEditorialFailure(fn() => $q->approve($filtered, $pkg['hash']), 'Редактор одобрил чужую версию');
+    $q->approve($filtered, $filteredPkg['hash']);
+    checkEditorial($q->getJob($filtered)['status'] === 'ready' && $q->applyReady() === 1,
+        'Проверенный редактором материал не выпущен');
+
+    // Эмулируем подготовленную старой версией очереди статью, прошедшую проверку качества.
+    $archive->execute([9000063, 'legacy-upload']);
+    checkEditorial($q->discover() === 1, 'Не обнаружена статья для проверки совместимости');
+    $job = $q->claim();
+    $legacy = (int)$job['id'];
+    $legacyPkg = sampleEditorialPackage(9000063);
+    $q->complete($legacy, $job['lease'], $legacyPkg);
+    checkEditorial($q->getJob($legacy)['status'] === 'review' && !$q->applyReady()
+        && str_contains($q->getJob($legacy)['error'], 'право редакции'), 'У старых заявок нет условий новой формы');
+    $db->exec("UPDATE publication_editorial_jobs SET status='waiting_consent' WHERE publication_id=9000063");
+    checkEditorial(!$q->applyReady(1, true) && !$q->applyReady(), 'Старый статус не должен приводить к замене');
+    $q->approve($legacy, $legacyPkg['hash']);
+    checkEditorial($q->applyReady() === 1 && !$q->applyReady() && $q->getJob($legacy)['status'] === 'applied'
+        && $db->query('SELECT content FROM publications WHERE id=9000063')->fetchColumn() === $legacyPkg['html'],
+        'Старую готовую редакцию нужно выпустить ровно один раз');
+
+    $db->beginTransaction();
+    $archive->execute([9000064, 'quality-review']);
+    $q->recordSubmission(9000064, 1);
+    $db->commit();
+    checkEditorial($q->discover() === 1, 'Не обнаружена работа с замечаниями');
+    $job = $q->claim();
+    $q->complete((int)$job['id'], $job['lease'], sampleEditorialPackage(9000064, false));
+    checkEditorial($q->byPublication(9000064)['status'] === 'review' && !$q->applyReady(),
+        'Автоматический выпуск при замечаниях к качеству');
+    $db->beginTransaction();
+    $archive->execute([9000065, 'guest-article']);
+    $db->exec("UPDATE publications SET source='generator' WHERE id=9000065");
+    $q->recordSubmission(9000065, null);
+    $db->commit();
+    checkEditorial($q->discover() === 1, 'Нужна новая статья генератора');
+    $job = $q->claim();
+    $q->complete((int)$job['id'], $job['lease'], sampleEditorialPackage(9000065));
+    checkEditorial($q->applyReady() === 1 && !$q->applyReady() && $q->byPublication(9000065)['status'] === 'applied',
+        'Проверенную статью из новой формы нужно выпустить без повторного подтверждения');
+    checkEditorial((int)$db->query('SELECT COUNT(*) FROM publication_editorial_consents')->fetchColumn() === 4
+        && (string)$db->query('SELECT user_id FROM publication_editorial_consents WHERE publication_id=9000065')->fetchColumn() === '0',
+        'Нельзя записывать согласие от имени владельца аккаунта или дописывать отметки задним числом');
+    $db->beginTransaction();
+    $archive->execute([9000066, 'changed-after-submission']);
+    $q->recordSubmission(9000066, 1);
+    $db->commit();
+    $db->exec("UPDATE publications SET annotation='Другая версия' WHERE id=9000066");
+    $q->discover();
+    $job = $q->claim();
+    $q->complete((int)$job['id'], $job['lease'], sampleEditorialPackage(9000066));
+    checkEditorial($q->byPublication(9000066)['status'] === 'review' && !$q->applyReady(),
+        'Отметка при подаче не относится к другому исходнику');
+    echo "OK: очередь, контроль качества, пилот, квота, версии, закрытые изображения, откат\n";
 } finally {
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(PUBLICATION_EDITORIAL_TEST_ROOT,
         FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

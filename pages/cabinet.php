@@ -74,14 +74,6 @@ $publicationObj = new Publication($db);
 $certObj = new PublicationCertificate($db);
 $userPublications = $publicationObj->getByUser($_SESSION['user_id']);
 $userCertificates = $certObj->getByUser($_SESSION['user_id']);
-$editorialPreviews = [];
-if ($userPublications) {
-    require_once __DIR__ . '/../classes/PublicationEditorial.php';
-    $editorial = new PublicationEditorial($db);
-    if ($editorial->enabled()) {
-        $editorialPreviews = $editorial->pendingForAuthor((int)$_SESSION['user_id']);
-    }
-}
 
 // Get user's webinar registrations.
 // Тянем по user_id ИЛИ email — закрывает кейс, когда запись попала в БД с другим user_id
@@ -751,12 +743,6 @@ include __DIR__ . '/../includes/header.php';
 
         <?php elseif ($activeTab === 'events'): ?>
             <!-- Events Tab -->
-            <?php if (!empty($_SESSION['editorial_consent_saved'])): ?>
-                <?php unset($_SESSION['editorial_consent_saved']); ?>
-                <div class="success-message" role="status">
-                    <p>Ваше согласие сохранено. Редакция обновит статью после проверки.</p>
-                </div>
-            <?php endif; ?>
             <?php if (isset($_GET['payment']) && $_GET['payment'] === 'success'): ?>
                 <div class="success-message">
                     <div class="success-icon">✅</div>
@@ -1228,11 +1214,6 @@ include __DIR__ . '/../includes/header.php';
                                             <a href="/pages/publication.php?slug=<?php echo urlencode($pub['slug']); ?>"
                                                class="btn btn-primary" target="_blank">
                                                 Просмотреть
-                                            </a>
-                                        <?php endif; ?>
-                                        <?php if ($pub['status'] === 'published' && isset($editorialPreviews[$pub['id']])): ?>
-                                            <a class="btn btn-outline" href="/pages/publication-editorial.php?id=<?= (int)$editorialPreviews[$pub['id']] ?>">
-                                                Посмотреть новую редакцию
                                             </a>
                                         <?php endif; ?>
                                         <?php if ($pub['status'] === 'rejected' && isset($pub['moderation_type']) && $pub['moderation_type'] === 'auto_rejected'): ?>

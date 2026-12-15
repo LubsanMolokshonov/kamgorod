@@ -12,7 +12,7 @@ if (!$dir || dirname($dir) !== realpath(sys_get_temp_dir())
 $root = dirname(__DIR__, 2);
 $action = $argv[1] ?? '';
 if ($action === 'setup') {
-    if (!mkdir('web', 0700) || !mkdir('web/config', 0700) || !mkdir('web/kabinet', 0700)) {
+    if (!mkdir('web', 0700) || !mkdir('web/config', 0700)) {
         throw new RuntimeException('Не создан изолированный сайт');
     }
     $files = [
@@ -22,7 +22,7 @@ if ($action === 'setup') {
         'classes/Admin.php', 'classes/Database.php', 'classes/Publication.php',
         'classes/PublicationTag.php', 'classes/PublicationType.php',
         'classes/PublicationEditorial.php', 'classes/PublicationEditorialPackage.php',
-        'includes/publication-editorial-consent.php', 'includes/publication-editorial-preview.php',
+        'includes/publication-editorial-notice.php', 'includes/publication-editorial-preview.php',
         'includes/session.php', 'includes/account-auth.php', 'includes/seo-publication-registry.php',
         'includes/seo-publication-registry.json', 'assets/css/fonts.css', 'assets/css/main.css',
         'assets/css/admin.css', 'assets/css/publication-editorial.css', 'assets/css/competition-detail.css',
@@ -56,7 +56,6 @@ PHP);
 <script src="/assets/js/vendor/jquery-3.6.0.min.js"></script>
 <?php foreach ($additionalJS as $src): ?><script src="<?= htmlspecialchars($src) ?>"></script><?php endforeach; ?>
 PHP);
-    file_put_contents('web/kabinet/index.html', '<p>OK</p>');
 }
 require $dir . '/web/config/database.php';
 require $dir . '/web/classes/PublicationEditorial.php';
@@ -66,7 +65,6 @@ if ($action === 'apply' || $action === 'state') {
     echo json_encode([
         'status' => $queue->byPublication(11)['status'],
         'content' => $db->query('SELECT content FROM publications WHERE id=11')->fetchColumn(),
-        'consents' => $db->query('SELECT COUNT(*) FROM publication_editorial_consents')->fetchColumn(),
     ], JSON_THROW_ON_ERROR);
     exit;
 }
@@ -113,5 +111,5 @@ foreach (['owner' => 1, 'other' => 2, 'admin' => 0] as $role => $id) {
         : ['admin_id' => 1, 'admin_username' => 'admin', 'admin_role' => 'admin'];
     session_write_close();
 }
-echo json_encode(['sessions' => $sessions, 'id' => $job['id'], 'version' => PublicationEditorial::CONSENT_VERSION,
+echo json_encode(['sessions' => $sessions, 'id' => $job['id'],
     'hash' => $package['hash'], 'cover' => $package['cover'], 'inline' => $package['inline']], JSON_THROW_ON_ERROR);

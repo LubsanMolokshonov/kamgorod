@@ -30,8 +30,8 @@ if (!is_string($sessionToken) || $sessionToken === '') {
 
 try {
     $generator = new ArticleGenerator($db);
-    $consentVersion = $_POST['editorial_consent'] ?? '';
-    $result = $generator->publish($sessionToken, is_string($consentVersion) ? $consentVersion : '');
+    $agreement = $_POST['agreement'] ?? '';
+    $result = $generator->publish($sessionToken, is_string($agreement) ? $agreement : '');
 
     echo json_encode([
         'success' => true,

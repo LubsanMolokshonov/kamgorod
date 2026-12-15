@@ -303,19 +303,19 @@ include __DIR__ . '/../includes/header-redesign.php';
               </div>
             </div>
 
+            <div id="articleNoticeBlock" hidden>
+              <?php require __DIR__ . '/../includes/publication-editorial-notice.php'; ?>
+            </div>
+
             <!-- Agreement -->
             <div class="rd-form-agreement">
-              <input type="checkbox" name="agreement" id="agreement" required>
+              <input type="checkbox" name="agreement" id="agreement" required autocomplete="off">
               <label for="agreement">
                 Я подтверждаю, что являюсь автором материала, принимаю условия
                 <a href="/polzovatelskoe-soglashenie/" target="_blank">Пользовательского соглашения</a>,
                 <a href="/oferta-meropriyatiya/" target="_blank">Договора‑оферты</a>
                 и&nbsp;даю согласие на&nbsp;<a href="/politika-konfidencialnosti/" target="_blank">обработку персональных данных</a>
               </label>
-            </div>
-
-            <div id="articleConsentBlock" hidden>
-              <?php require_once __DIR__ . '/../includes/publication-editorial-consent.php'; renderPublicationEditorialConsent($db); ?>
             </div>
 
             <!-- Submit -->

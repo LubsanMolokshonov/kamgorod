@@ -11,7 +11,7 @@ if (!$queue->enabled()) {
 }
 $labels = [
     'queued' => 'В очереди', 'processing' => 'В работе', 'review' => 'Проверка редактора',
-    'waiting_consent' => 'Ждут согласия автора', 'ready' => 'Готовы к обновлению',
+    'waiting_consent' => 'Архив на проверке', 'ready' => 'Готовы к обновлению',
     'applied' => 'Обновлены', 'failed' => 'Ошибки', 'stale' => 'Изменён исходник',
     'rolled_back' => 'Восстановлены',
 ];
@@ -31,7 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $action = $_POST['action'] ?? '';
     $hash = $_POST['package_hash'] ?? '';
-    $confirmed = ($_POST['confirm'] ?? '') === 'yes';
+    // Старое окно проверки только качества не должно разрешать автоматическую публикацию.
+    $confirmed = ($_POST['confirm'] ?? '') === ($action === 'approve' ? 'publish' : 'yes');
     try {
         if (!$id && $action === 'pause') {
             $queue->setMode('paused');
@@ -54,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($approvedJob['status'] === 'stale') throw new LogicException('Исходная статья изменилась');
                 $notice = !empty($approvedJob['is_pilot'])
                     ? 'Пилот одобрен. На странице очереди можно запустить обработку остальных статей.'
-                    : 'Проверка редакции завершена. Для обновления статьи требуется согласие автора.';
+                    : 'Проверка завершена. Статья готова к автоматическому обновлению.';
             } else {
                 $queue->rollback($id, $hash);
                 $notice = 'Восстановлена предыдущая версия статьи.';
@@ -73,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($id) {
-    [$job, $preview] = editorialLoadPreview($db, $queue, $id, null, true);
+    [$job, $preview] = editorialLoadPreview($db, $queue, $id);
 } else {
     $state = $queue->state();
     $counts = $state['counts'];
@@ -149,7 +150,7 @@ require __DIR__ . '/../includes/header.php';
     <?php else: ?>
         <div class="edition-table">
             <table class="admin-table">
-                <thead><tr><th>Статья</th><th>Статус</th><th>Согласие автора</th><th>Обновлено, Томск</th></tr></thead>
+                <thead><tr><th>Статья</th><th>Статус</th><th>Обновлено, Томск</th></tr></thead>
                 <tbody>
                 <?php foreach ($rows as $item): ?>
                     <tr>
@@ -157,7 +158,6 @@ require __DIR__ . '/../includes/header.php';
                             <?= $item['is_pilot'] ? 'Пилот · ' : '' ?>№ <?= (int)$item['publication_id'] ?> · <?= editorialEscape($item['title']) ?>
                         </a></td>
                         <td><?= $labels[$item['status']] ?></td>
-                        <td><?= $item['has_consent'] ? 'Есть' : 'Нет' ?></td>
                         <td><?= $stamp(strtotime($item['updated_at'] . ' UTC')) ?></td>
                     </tr>
                 <?php endforeach; ?>
@@ -174,14 +174,14 @@ require __DIR__ . '/../includes/header.php';
 <?php else: ?>
 <div class="content-card card-body">
     <p><?= $job['is_pilot'] ? 'Пилот · ' : '' ?>Статья № <?= (int)$job['publication_id'] ?>
-        · <?= $labels[$job['status']] ?> · <?= $job['has_consent'] ? 'Есть согласие автора' : 'В ожидании согласия автора' ?></p>
+        · <?= $labels[$job['status']] ?></p>
     <?php if ($job['error']): ?><p class="alert alert-warning"><?= editorialEscape($job['error']) ?></p><?php endif; ?>
     <?php if ($job['filtered_input']): ?>
         <p class="alert alert-warning">Часть исходного материала осталась на сайте при обезличивании.
         Перед одобрением сравните версии, проверьте факты, авторские примеры и список литературы.</p>
     <?php endif; ?>
     <?php if ($preview): ?>
-        <?php editorialRenderPreview($job, $preview, true); ?>
+        <?php editorialRenderPreview($job, $preview); ?>
         <p class="edition-hash">SHA256 · <?= editorialEscape($job['package_hash']) ?></p>
     <?php else: ?>
         <h2><?= editorialEscape($job['title']) ?></h2>
@@ -191,15 +191,16 @@ require __DIR__ . '/../includes/header.php';
             <p>Готовой версии пока нет.</p>
         <?php endif; ?>
     <?php endif; ?>
-    <?php if ($preview && $job['status'] === 'review'): ?>
+    <?php if ($preview && in_array($job['status'], ['review','waiting_consent'], true)): ?>
         <form method="post" class="edition-action">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
             <input type="hidden" name="package_hash" value="<?= editorialEscape($job['package_hash']) ?>">
-            <label><input type="checkbox" name="confirm" value="yes" required>
-                <?= $job['is_pilot'] ? 'Владелец портала одобрил пилотную версию.' : 'Текст и обе иллюстрации проверены.' ?>
-                Это подтверждение не заменяет согласия автора.</label>
+            <label><input type="checkbox" name="confirm" value="publish" required>
+                <?= $job['is_pilot'] ? 'Владелец портала одобрил пилотную версию. ' : '' ?>
+                Текст и обе иллюстрации проверены. У редакции есть право изменить эту статью и добавить иллюстрации.
+            </label>
             <button type="submit" class="btn btn-primary" name="action" value="approve">
-                <?= $job['is_pilot'] ? 'Одобрить пилот' : 'Подтвердить качество' ?>
+                <?= $job['is_pilot'] ? 'Одобрить пилот' : 'Одобрить для публикации' ?>
             </button>
         </form>
     <?php endif; ?>

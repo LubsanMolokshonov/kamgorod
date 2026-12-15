@@ -18,26 +18,14 @@ function editorialEscape(?string $value): string
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function editorialCanPreview(array $job, ?int $ownerId, bool $isAdmin): bool
+/** Страница и оба изображения требуют сессии администратора при каждом запросе. */
+function editorialLoadPreview(PDO $db, PublicationEditorial $queue, int $id): array
 {
-    return $isAdmin || ($ownerId > 0 && $ownerId === (int)$job['user_id']
-        && $job['status'] === 'waiting_consent' && !empty($job['package_hash']));
-}
-
-/**
- * HTML и изображения получают права заново при каждом запросе.
- * В одной транзакции читаем владельца и содержимое именно его версии.
- * Администратор вызывает функцию только после admin/includes/auth.php.
- */
-function editorialLoadPreview(PDO $db, PublicationEditorial $queue, int $id, ?int $ownerId, bool $isAdmin): array
-{
+    require_once __DIR__ . '/../admin/includes/auth.php';
     $image = $_GET['image'] ?? null;
     try {
         $db->beginTransaction();
         $job = $queue->getJob($id);
-        if (!editorialCanPreview($job, $ownerId, $isAdmin)) {
-            throw new DomainException();
-        }
         if ($image !== null) {
             if (!in_array($image, ['cover', 'inline'], true)
                 || empty($job['package_hash']) || ($_GET['v'] ?? '') !== $job['package_hash']) {
@@ -58,7 +46,7 @@ function editorialLoadPreview(PDO $db, PublicationEditorial $queue, int $id, ?in
             error_log('Предпросмотр редакции #' . $id . ' (' . get_class($e) . ')');
         }
         // Редактор может откатить публикацию из резервной копии даже при повреждении нового комплекта.
-        if ($isAdmin && $image === null && isset($job)) return [$job, null];
+        if ($image === null && isset($job)) return [$job, null];
         http_response_code(404);
         exit('Редакция недоступна. Обновите список публикаций.');
     }
@@ -114,7 +102,7 @@ function editorialPreviewBody(array $preview, string $imageUrl): string
     return $render($doc->getElementsByTagName('body')->item(0));
 }
 
-function editorialRenderPreview(array $job, array $preview, bool $showReport): void
+function editorialRenderPreview(array $job, array $preview): void
 {
     $base = '?id=' . (int)$job['id'] . '&v=' . rawurlencode($job['package_hash']) . '&image=';
     ?>
@@ -124,12 +112,10 @@ function editorialRenderPreview(array $job, array $preview, bool $showReport): v
             <summary>Сравнить с исходным текстом</summary>
             <div class="edition-original"><?= editorialEscape(editorialOriginalText($preview['original'])) ?></div>
         </details>
-        <?php if ($showReport): ?>
-            <details open>
-                <summary>Отчёт о проверке</summary>
-                <div class="edition-original"><?= editorialEscape($preview['review']) ?></div>
-            </details>
-        <?php endif; ?>
+        <details open>
+            <summary>Отчёт о проверке</summary>
+            <div class="edition-original"><?= editorialEscape($preview['review']) ?></div>
+        </details>
         <img class="edition-cover" src="<?= editorialEscape($base . 'cover') ?>" alt="<?= editorialEscape($preview['cover_alt'] ?? $job['title']) ?>">
         <p class="edition-lead"><?= editorialEscape($preview['annotation']) ?></p>
         <div class="edition-body"><?= editorialPreviewBody($preview, $base . 'inline') ?></div>

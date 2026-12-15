@@ -47,7 +47,9 @@ foreach ($required as $field) {
     }
 }
 
-if (($_POST['agreement'] ?? '') !== 'on') {
+require_once __DIR__ . '/../classes/PublicationEditorial.php';
+$agreement = $_POST['agreement'] ?? '';
+if (!in_array($agreement, ['on', PublicationEditorial::SUBMISSION_TERMS], true)) {
     echo json_encode(['success' => false, 'message' => 'Подтвердите авторство материала и согласие с условиями.']);
     exit;
 }
@@ -208,9 +210,8 @@ try {
     ];
 
     $publicationId = $publicationObj->create($publicationData);
-    if (!empty($_POST['editorial_consent'])) {
-        require_once __DIR__ . '/../includes/publication-editorial-consent.php';
-        recordPublicationEditorialConsent($db, (int)$publicationId, (int)$userId, $_POST['editorial_consent']);
+    if ($agreement === PublicationEditorial::SUBMISSION_TERMS) {
+        (new PublicationEditorial($db))->recordSubmission((int)$publicationId, $accountId);
     }
 
     // Create certificate record

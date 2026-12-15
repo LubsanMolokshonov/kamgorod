@@ -1,43 +1,11 @@
-/* Закрытый предпросмотр автора и редакции */
-.edition-author {
-    margin: 0;
-    background: #f5f7fb;
-    color: #172f4a;
-    font: 16px/1.6 'Inter', sans-serif;
-}
-.edition-author main {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 32px clamp(16px, 4vw, 40px) 60px;
-}
-.edition-author h1 {
-    margin: 20px 0 8px;
-    font: 700 clamp(26px, 5vw, 38px)/1.2 'Onest', sans-serif;
-}
-.edition-author a { color: #244bc0; text-underline-offset: .18em; }
-.edition-author form, .edition-author article {
-    padding: clamp(16px, 4vw, 32px);
-    border-radius: 20px;
-    border: 1px solid #dfe6f3;
-    background: white;
-}
-.edition-author form label, .edition-action label { display: flex; gap: 10px; align-items: flex-start; }
-.edition-author input[type=checkbox], .edition-action input[type=checkbox] {
+/* Проверка версии в админке */
+.edition-action label { display: flex; gap: 10px; align-items: flex-start; }
+.edition-action input[type=checkbox] {
     flex-shrink: 0;
     width: 18px;
     height: 18px;
     margin: 3px 0;
 }
-.edition-author button {
-    background: #244bc0;
-    color: white;
-    padding: 14px 20px;
-    font: 600 16px/1.4 'Inter', sans-serif;
-    border: 0;
-    border-radius: 12px;
-    cursor: pointer;
-}
-.edition-author .edition-actions { margin-top: 20px; }
 .edition-actions, .edition-action { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .edition-preview {
     max-width: 760px;
