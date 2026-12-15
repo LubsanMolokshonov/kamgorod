@@ -27,9 +27,15 @@ for (const p of PAGES) {
     expect(resp.status(), `bad status for ${p.path}`).toBeLessThan(400);
     await expect(page).toHaveTitle(p.title);
 
-    // Критичные ассеты должны присутствовать
-    await expect(page.locator('script[src*="main.js"]')).toHaveCount(1);
-    await expect(page.locator('script[src*="visit-tracker.js"]')).toHaveCount(1);
+    // При устаревшей сборке допускается исходник. Две версии одновременно — ошибка.
+    for (const name of ['main', 'visit-tracker']) {
+      const script = page.locator(`script[src^="/assets/js/${name}.js?"], script[src^="/assets/js/${name}.min.js?"]`);
+      await expect(script).toHaveCount(1);
+      await expect(script).toHaveAttribute('defer', '');
+    }
+
+    // На главной нет окна положения о конкурсе, но Escape обрабатывается на всём сайте.
+    if (p.path === '/') await page.keyboard.press('Escape');
 
     // На этих страницах не должно быть белого экрана — проверяем, что body непустой
     const bodyText = (await page.locator('body').innerText()).trim();

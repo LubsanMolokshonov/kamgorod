@@ -75,16 +75,17 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
 
 
 
-<?php // jQuery самохост (sha256 сверен с code.jquery.com). defer безопасен:
+<?php require_once __DIR__ . '/asset-helpers.php';
+      // jQuery самохост (sha256 сверен с code.jquery.com). defer безопасен:
       // все скрипты, использующие $, тоже defer и стоят в DOM ниже. ?>
 <script src="/assets/js/vendor/jquery-3.6.0.min.js" defer></script>
-<script src="/assets/js/main.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/main.js'); ?>" defer></script>
-<script src="/assets/js/search.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/search.js'); ?>" defer></script>
+<script src="<?= assetUrl('/assets/js/main.js') ?>" defer></script>
+<script src="<?= assetUrl('/assets/js/search.js') ?>" defer></script>
 <?php /* redesign.js уже подключён в includes/header.php — повторное подключение ломает обработчики (двойной клик на FAQ, табы и т.д.) */ ?>
 
-<?php if (isset($additionalJS)): require_once __DIR__ . '/asset-helpers.php'; ?>
+<?php if (isset($additionalJS)): ?>
   <?php foreach ($additionalJS as $js): ?>
-    <?php if (strpos($js, 'redesign.js') === false): // не дублируем ?>
+    <?php if (!in_array(basename(parse_url($js, PHP_URL_PATH) ?: ''), ['redesign.js', 'redesign.min.js'], true)): // не дублируем ?>
   <script src="<?php echo htmlspecialchars(assetUrl($js), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
     <?php endif; ?>
   <?php endforeach; ?>
@@ -93,11 +94,9 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
 <?php
 $aiConsultantSkip = preg_match('#^/(admin|ajax|api)(/|$)#', $_SERVER['REQUEST_URI'] ?? '');
 if (!$aiConsultantSkip):
-  $aicCss = __DIR__ . '/../assets/css/ai-consultant.css';
-  $aicJs  = __DIR__ . '/../assets/js/ai-consultant.js';
 ?>
-<link rel="stylesheet" href="/assets/css/ai-consultant.css?v=<?php echo file_exists($aicCss) ? filemtime($aicCss) : 1; ?>">
-<script src="/assets/js/ai-consultant.js?v=<?php echo file_exists($aicJs) ? filemtime($aicJs) : 1; ?>" defer></script>
+<link rel="stylesheet" href="<?= assetUrl('/assets/css/ai-consultant.css') ?>">
+<script src="<?= assetUrl('/assets/js/ai-consultant.js') ?>" defer></script>
 <div id="ai-consultant-root"></div>
 <?php endif; ?>
 </body>

@@ -112,6 +112,7 @@ function openRegulationsModal(competitionId, competitionTitle) {
  */
 function closeRegulationsModal() {
     const modal = document.getElementById('regulationsModal');
+    if (!modal) return;
     modal.style.display = 'none';
     document.body.style.overflow = '';
 }

@@ -54,7 +54,7 @@ BASE_URL=http://127.0.0.1:8080 FGOS_QA_COMPETITION_ID=532 FGOS_QA_DIPLOMA_TEMPLA
 
 | Файл | Что проверяет |
 |------|---------------|
-| `smoke.spec.js` | HTTP 200, наличие title, подключение main.js/visit-tracker.js, отсутствие console-ошибок на ключевых страницах (вкл. `/materialy/`, `/material-generator/`, `/material-adapter/`) |
+| `smoke.spec.js` | HTTP 200, наличие title, однократное подключение main и visit-tracker с defer (сборка или исходник), Escape на главной, отсутствие ошибок консоли на ключевых страницах (вкл. `/materialy/`, `/material-generator/`, `/material-adapter/`) |
 | `visit-tracking.spec.js` | `/ajax/track-visit.php` — создаёт визит, возвращает `ab_variant` A/B, стабильность сплита по session_id, запись в `sessionStorage` |
 | `recommendations.spec.js` | `/ajax/get-cart-recommendations.php` — корректный JSON, `ab_variant`, устойчивость к мусорному `visit_id`, структура карточек (включая `will_be_free`) |
 | `cart.spec.js` | `/korzina/` — пустое состояние, синтетическая заявка, сумма и отправка CSRF и ревизии, тестовый переход к оплате, canonical на ключевых страницах, 410 на `apple-app-site-association` |

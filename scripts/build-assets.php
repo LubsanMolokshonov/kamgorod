@@ -1,40 +1,25 @@
 #!/usr/bin/env php
 <?php
-// Prevent web access
 if (php_sapi_name() !== 'cli') {
     http_response_code(403);
     die('CLI only');
 }
 
 /**
- * Сборка CSS-бандла для includes/header.php.
- *
- * Склеивает и минифицирует глобальные стили в assets/css/bundle.min.css.
- * Артефакт коммитится в git — на проде сборка не запускается (PHP работает
- * от www-data без прав записи в рабочую копию).
- *
- * Запуск: php scripts/build-assets.php
- * (локально без PHP: docker exec pedagogy_web php scripts/build-assets.php)
- *
- * После правок в любом из исходников (fonts/main/search/redesign/redesign-info)
- * пересобрать бандл и закоммитить. Если забыть — header.php сам увидит, что
- * бандл старее исходников, и откатится на отдельные <link> (медленнее, но не ломается).
+ * php scripts/build-assets.php собирает общий CSS и отдельные файлы CSS/JS.
+ * С --check сравнивает результат с файлами на диске без записи.
+ * Публикуем готовые файлы вместе с исходниками, на сервере нет dev-зависимостей.
  */
-
-if (PHP_SAPI !== 'cli') { // scripts/ доступен через веб — наружу не отдаём
-    http_response_code(404);
-    exit;
-}
-
 require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../includes/asset-helpers.php';
 
 use MatthiasMullie\Minify\CSS;
+use MatthiasMullie\Minify\JS;
 
-$root    = dirname(__DIR__);
+$root = dirname(__DIR__);
+$check = in_array('--check', $argv, true);
 $sources = ['fonts.css', 'main.css', 'search.css', 'redesign.css', 'redesign-info.css'];
-$target  = $root . '/assets/css/bundle.min.css';
-
-$minifier = new CSS();
+$bundle = new CSS();
 foreach ($sources as $f) {
     $path = $root . '/assets/css/' . $f;
     if (!is_file($path)) {
@@ -47,10 +32,35 @@ foreach ($sources as $f) {
         fwrite(STDERR, "ОШИБКА: внешний @import в $f — уберите его перед сборкой бандла\n");
         exit(1);
     }
-    $minifier->add($path);
+    $bundle->add($path);
 }
 
-$minifier->minify($target);
+$builds = ['/assets/css/bundle.min.css' => $bundle];
+foreach (minifiedAssetPaths() as $source => $target) {
+    if (!is_file($root . $source)) {
+        fwrite(STDERR, "ОШИБКА: не найден исходник $source\n");
+        exit(1);
+    }
+    // Не объединяем скрипты: сохраняем порядок defer и условия загрузки виджета.
+    $builds[$target] = str_ends_with($source, '.js') ? new JS($root . $source) : new CSS($root . $source);
+}
 
-$size = filesize($target);
-printf("bundle.min.css: %d байт (gzip ~%d)\n", $size, strlen(gzencode(file_get_contents($target), 9)));
+$failed = false;
+foreach ($builds as $target => $minifier) {
+    $path = $root . $target;
+    // Путь нужен для относительных url() в CSS даже при проверке без записи.
+    $content = $minifier->execute($path);
+    if ($content === '') {
+        throw new RuntimeException("Получен пустой файл $target");
+    }
+    if ($check) {
+        if (!is_file($path) || file_get_contents($path) !== $content) {
+            fwrite(STDERR, "Нужно пересобрать $target\n");
+            $failed = true;
+        }
+    } elseif (file_put_contents($path, $content) !== strlen($content)) {
+        throw new RuntimeException("Не удалось записать $target");
+    }
+    printf("%s: %d байт (gzip ~%d)\n", basename($path), strlen($content), strlen(gzencode($content, 6)));
+}
+exit($failed ? 1 : 0);
