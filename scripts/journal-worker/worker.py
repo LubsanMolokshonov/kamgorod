@@ -293,27 +293,37 @@ def companion(folder, text, existing):
     art = json.loads((folder / "plan.json").read_text()) if (folder / "plan.json").is_file() else {}
     draft, issues, check = {}, "", {}
     last_rejected = set()
+    usable_pair = fresh = False
     for attempt in (0, 1, 2):
         # Если правим и текст, и кадр, к моменту правки показываем уже новый кадр.
         # Нельзя описывать прежнюю иллюстрацию, а затем подставлять другую.
-        if check:
+        if check and not fresh:
             for role in roles:
                 if not check[role + "_ok"]:
                     assets[role] = picture(work, role, art, None, attempt, check["review"], practice=True)
-        if not draft or issues:
+        if not draft or issues or fresh:
             attached = [role for role in roles if role in assets]
             paths = [assets[role] for role in attached]
             name = f"draft-{attempt}"
             instructions = PRACTICE
-            if check:
+            data = dict(topic=text, plan=art, attached=attached, previous=draft, issues=issues)
+            if fresh:
+                # Обе картинки одобрены вместе в первом варианте. Подбираем свой пример
+                # с чистого листа, без прежнего текста, плана сцен и замечаний.
+                data = dict(topic=text, attached=attached, headline=art["headline"])
+                instructions += """
+Составь короткий практикум именно для двух готовых кадров. Они останутся как есть.
+В первом кадре обложка, во втором иллюстрация к одному шагу. Не выдумывай невидимые детали.
+Предложи один законченный пример, разбор ошибки и короткое задание для самопроверки."""
+                name = "example-" + key([instructions, data, [hashlib.sha256(p.read_bytes()).hexdigest() for p in paths]])
+            elif check:
                 name += "-" + key([draft, check, [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]])
                 instructions += """
 Перед тобой текущие кадры. Если замечания касались рисунка, проверь, что стало видно после замены.
 Отличай план от того, что есть на фотографии. Подбери новый учебный эпизод именно для этого кадра.
 Все данные для решения приведи словами. Дай задание, которое можно однозначно выполнить
 без счёта по рисунку, чужого опыта, статистики и нормативных утверждений."""
-            draft = stage(work / (name + ".json"), "companion", instructions,
-                          dict(topic=text, plan=art, attached=attached, previous=draft, issues=issues),
+            draft = stage(work / (name + ".json"), "companion", instructions, data,
                           dict(DRAFT_FIELDS, heading=str, safe=bool), paths)
             if not draft["safe"]:
                 raise ValueError("private")
@@ -345,7 +355,13 @@ def companion(folder, text, existing):
             issues = check["review"] + " Используй собственный пример и новый заголовок, исключи неподтверждённые тезисы."
         elif not rejected:
             break
+        if attempt == 0:
+            usable_pair = clean and not rejected
         if attempt == 1:
+            if usable_pair:
+                # Третья проверка обязательна даже при сохранении обоих кадров.
+                fresh = True
+                continue
             # После смены кадра можно уточнить пример без перерисовки принятых картинок.
             # Ещё один кадр допускается только при повторном отказе по тому же изображению.
             if not last_rejected or (rejected and (len(rejected) != 1 or not rejected <= last_rejected)):

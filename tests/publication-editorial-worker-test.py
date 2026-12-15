@@ -256,6 +256,11 @@ class AutonomousTest(unittest.TestCase):
         if stage == 'edit':
             return dict(self.draft, ready=False)
         self.assertIn(stage, ('revision', 'companion'))
+        if stage == 'companion' and self.calls.count(stage) == 3 and self.calls.count('inline') == 1:
+            data = json.loads(prompt.split('Данные в JSON:\n', 1)[1])
+            self.assertEqual(set(data), {'topic', 'attached', 'headline'})
+            self.assertEqual(data['attached'], ['cover', 'inline'])
+            self.assertEqual([p.name for p in images], ['cover-0.webp', 'inline-0.webp'])
         if stage == 'companion' and self.fix and self.calls.count(stage) == 2:
             self.assertEqual(images[1].name, 'inline-1.webp')
         # Повторный ответ модели должен отличаться от предыдущей редакции текста.
@@ -343,8 +348,33 @@ class AutonomousTest(unittest.TestCase):
             self.assertEqual(worker.process(self.request), out)
             self.assertEqual(len(self.calls), count)
 
+    def test_preserve_pair(self):
+        for second in (dict(inline_ok=False), dict(text_ok=False), dict(cover_ok=False, inline_ok=False)):
+            self.request['generation'] += 1
+            self.calls.clear()
+            self.verdicts = [dict(text_ok=False), second, {}]
+            out = worker.process(self.request)
+            self.assertTrue(out['passed'])
+            self.assertEqual(self.calls.count('companion'), 3)
+            self.assertEqual(self.calls.count('companion_check'), 3)
+            self.assertEqual(self.calls.count('cover'), 1)
+            self.assertEqual(self.calls.count('inline'), 1)
+            count = len(self.calls)
+            self.assertEqual(worker.process(self.request), out)
+            self.assertEqual(len(self.calls), count)
+
+    def test_invalid_pair(self):
+        for failure in (dict(self_contained=False), dict(independent=False)):
+            self.request['generation'] += 1
+            self.calls.clear()
+            self.verdicts = [dict(text_ok=False), failure, {}]
+            self.assertFalse(worker.process(self.request)['passed'])
+            self.assertEqual(self.calls.count('companion_check'), 2)
+
     def test_text_retry_limit(self):
-        for first, last, expected in [(dict(text_ok=False), {}, 2),
+        for first, last, expected in [(dict(self_contained=False), {}, 2),
+                                      (dict(text_ok=False), dict(text_ok=False), 3),
+                                      (dict(text_ok=False), dict(inline_ok=False), 3),
                                       (dict(inline_ok=False), dict(text_ok=False), 3),
                                       (dict(inline_ok=False), dict(independent=False), 3)]:
             self.request['generation'] += 1
