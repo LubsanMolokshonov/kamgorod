@@ -18,7 +18,7 @@ function renderCompetitionCatalogFilters(PDO $pdo, array $options, string $searc
     }
 
     $groups = [
-        'organizer' => ['Организатор', ['' => 'Все', 'portal' => 'ФГОС-практикум', 'minpros' => 'Минпросвещения России']],
+        'organizer' => ['Организатор', ['' => 'Все', 'portal' => 'ФГОС-практикум']],
         'category' => ['Категория', ['' => 'Все конкурсы'] + $labels],
         'ac' => ['Аудитория', ['' => 'Все аудитории'] + $roles],
         'as' => ['Предмет / специализация', ['' => 'Все специализации'] + $specializations],

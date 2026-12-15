@@ -10,6 +10,22 @@ const CATALOGS = [
   { path: '/olimpiady/', input: '#olympiadSearchInput', clear: '#olympiadSearchClear', cardSel: 'a[href*="/olimpiad"]' },
 ];
 
+test('Федеральные конкурсы доступны в карточках и поиске без отдельных ссылок в меню', async ({ page }) => {
+  const organizerLinks = page.locator('#rdFiltersPanel h4:has-text("Организатор") + .rd-chip-list a');
+  for (const path of ['/konkursy/', '/konkursy/pedagogi/dou/', '/konkursy/federalnye/']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.rd-hero-catalog a[href^="/konkursy/federalnye/"]')).toHaveCount(0);
+    await expect(organizerLinks).toHaveText(['Все', 'ФГОС-практикум']);
+    await expect(page.locator('#competitionsGrid a[data-federal-competition]').first()).toBeAttached();
+  }
+
+  await page.goto('/konkursy/pedagogi/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#competitionSearchInput').fill('Воспитатель года России');
+  await expect(organizerLinks.last()).toHaveAttribute('href', /[?&]q=/);
+  await expect(page.locator('#competitionsGrid a[data-federal-competition="otbor-vospitateley-detskih-sadov"]')).toBeAttached();
+  await expect(organizerLinks).toHaveText(['Все', 'ФГОС-практикум']);
+});
+
 test('точное название находит справочную карточку с нейтральным заголовком', async ({ request }) => {
   const response = await request.get('/ajax/search-competitions.php', {
     params: { q: 'Воспитатель года России', limit: 1 },

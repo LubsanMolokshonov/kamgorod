@@ -243,11 +243,6 @@ include __DIR__ . '/includes/header-redesign.php';
     <h1 class="rd-hero-title rd-hero-title-sm"><?= $h1Html ?></h1>
     <p class="rd-hero-sub"><?= $escape($h1Subtext) ?></p>
     <p>Если отбор проходит в регионах, сроки и порядок подачи заявки уточняйте у организатора своего этапа.</p>
-    <?php if ($preschool): ?>
-      <p><a href="/konkursy/federalnye/">Все федеральные конкурсы</a></p>
-    <?php else: ?>
-      <p><a href="/konkursy/federalnye/pedagogi/dou/">Федеральные конкурсы для воспитателей и специалистов ДОО</a></p>
-    <?php endif; ?>
     <p><a href="https://edu.gov.ru/activity/main_activities/talent_support/competitions_for_educators">Перечень Минпросвещения России</a></p>
   </div>
 </section>
@@ -264,9 +259,6 @@ include __DIR__ . '/includes/header-redesign.php';
       <h1 class="rd-hero-title rd-hero-title-sm reveal"><?php echo !empty($seoPage['seo_h1']) ? htmlspecialchars(seoHeading(''), ENT_QUOTES, 'UTF-8') : $h1Html; ?></h1>
       <?= renderSeoEditorial($seoPage ?? []) ?>
       <?= competitionRelatedLinks($catalogRequest['base']) ?>
-      <?php if ($selectedCategory === '' || $selectedCategory === 'pedagogi'): ?>
-      <p><a href="<?= $selectedType === 'dou' ? '/konkursy/federalnye/pedagogi/dou/' : '/konkursy/federalnye/' ?>"><?= $selectedType === 'dou' ? 'Федеральные конкурсы для воспитателей и специалистов ДОО' : 'Федеральные конкурсы Минпросвещения' ?></a></p>
-      <?php endif; ?>
       <p><a href="/konkursy/dlya-attestacii/">Конкурсы для портфолио и аттестации</a></p>
       <p class="rd-hero-sub reveal"><?= $escape($h1Subtext) ?></p>
       <?php if ($competitionGuide): ?>
