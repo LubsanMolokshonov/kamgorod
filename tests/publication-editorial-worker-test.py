@@ -252,6 +252,8 @@ class AutonomousTest(unittest.TestCase):
         if stage == 'edit':
             return dict(self.draft, ready=False)
         self.assertIn(stage, ('revision', 'companion'))
+        if stage == 'companion' and self.fix and self.calls.count(stage) == 2:
+            self.assertEqual(images[1].name, 'inline-1.webp')
         return self.draft
 
     def test_companion_reuse(self):
@@ -265,7 +267,7 @@ class AutonomousTest(unittest.TestCase):
         self.assertEqual(out['heading'], self.draft['heading'])
         self.assertEqual(out['cover'], self.request['input']['cover'])
         self.assertNotEqual(out['inline'], self.request['input']['inline'])
-        self.assertEqual(self.calls, ['companion','plan','companion_check','companion','inline','companion_check'])
+        self.assertEqual(self.calls, ['companion','plan','companion_check','inline','companion','companion_check'])
         count = len(self.calls)
         self.assertEqual(out, worker.process(self.request))
         self.assertEqual(len(self.calls), count)

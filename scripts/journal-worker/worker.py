@@ -288,10 +288,27 @@ def companion(folder, text, existing):
     draft, issues, check = {}, "", {}
     last_rejected = set()
     for attempt in (0, 1, 2):
+        # Если правим и текст, и кадр, к моменту правки показываем уже новый кадр.
+        # Нельзя описывать прежнюю иллюстрацию, а затем подставлять другую.
+        if check:
+            for role in roles:
+                if not check[role + "_ok"]:
+                    assets[role] = picture(work, role, art, None, attempt, check["review"], practice=True)
         if not draft or issues:
-            draft = stage(work / f"draft-{attempt}.json", "companion", PRACTICE,
-                          dict(topic=text, plan=art, attached=list(assets), previous=draft, issues=issues),
-                          dict(DRAFT_FIELDS, heading=str, safe=bool), list(assets.values()))
+            attached = [role for role in roles if role in assets]
+            paths = [assets[role] for role in attached]
+            name = f"draft-{attempt}"
+            instructions = PRACTICE
+            if check:
+                name += "-" + key([draft, check, [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]])
+                instructions += """
+Перед тобой текущие кадры. Если замечания касались рисунка, проверь, что стало видно после замены.
+Отличай план от того, что есть на фотографии. Подбери новый учебный эпизод именно для этого кадра.
+Все данные для решения приведи словами. Дай задание, которое можно однозначно выполнить
+без счёта по рисунку, чужого опыта, статистики и нормативных утверждений."""
+            draft = stage(work / (name + ".json"), "companion", instructions,
+                          dict(topic=text, plan=art, attached=attached, previous=draft, issues=issues),
+                          dict(DRAFT_FIELDS, heading=str, safe=bool), paths)
             if not draft["safe"]:
                 raise ValueError("private")
             if not draft["ready"]:
@@ -303,9 +320,8 @@ def companion(folder, text, existing):
             art = stage(work / "plan.json", "plan", PRACTICE_ART, dict(title=draft["heading"], html=draft["html"],
                         existing=list(assets)), ART_FIELDS, list(assets.values()))
         for role in roles:
-            if (role not in assets or (check and not check[role + "_ok"])
-                    or (not check and role in existing and not art["keep_" + role])):
-                assets[role] = picture(work, role, art, None, attempt, check.get("review", ""), practice=True)
+            if role not in assets or (not check and role in existing and not art["keep_" + role]):
+                assets[role] = picture(work, role, art, None, attempt, "", practice=True)
         images = [assets[k] for k in roles]
         # Подмена даже одного кадра отменяет повторное использование заключения.
         stamp = key([draft, art, [hashlib.sha256(path.read_bytes()).hexdigest() for path in images]])

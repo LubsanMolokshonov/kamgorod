@@ -6,7 +6,7 @@ if (php_sapi_name() !== 'cli') { http_response_code(403); die('CLI only'); }
 // класс и файлы изображений находятся во временной копии, без настроек сайта.
 $dir = getcwd();
 if (!$dir || dirname($dir) !== realpath(sys_get_temp_dir())
-    || !preg_match('/^journal-ui-[a-zA-Z0-9]+$/D', basename($dir))) {
+    || !preg_match('/^journal-ui-[a-zA-Z0-9_]+$/D', basename($dir))) {
     throw new LogicException('Требуется временная папка браузерного теста');
 }
 $root = dirname(__DIR__, 2);
