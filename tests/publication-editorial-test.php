@@ -344,6 +344,20 @@ try {
     checkEditorial($q->byPublication(9000066)['status'] === 'skipped' && !$q->applyReady()
         && !is_file(PUBLICATION_EDITORIAL_TEST_ROOT . $failed['cover']),
         'Неуспешная автоматическая проверка исключает выпуск самостоятельного комплекта');
+    $db->exec("UPDATE publications SET title='Задание изменилось' WHERE id=9000064");
+    checkEditorial($q->retryTopics() >= 1 && !$q->retryTopics()
+        && $q->byPublication(9000064)['status'] === 'stale', 'Только неизменённые пропуски повторяются однократно');
+    while ($next = $q->claim()) {
+        checkEditorial($next['title_only'] && $next['companion'], 'Нельзя повторно запрашивать полные данные');
+        $q->fail((int)$next['id'], $next['lease'], 'Нет темы', false);
+    }
+    checkEditorial(!$q->retryTopics(), 'Нельзя зациклить повторную генерацию');
+    $brief = PublicationEditorialPackage::shortTopic(['title'=>'Работа в парах «Два ответа» с учащимися начальной школы',
+        'content'=>'<p>Полный текст</p>', 'annotation'=>'Не передавать', 'cover_image_url'=>'/file.jpg']);
+    checkEditorial(!$brief['cover'] && !$brief['inline'] && $brief['annotation']===''
+        && !str_contains($brief['html'], 'Полный текст') && !str_contains($brief['title'], 'ответа'),
+        'Повтор использует только короткую обезличенную тему');
+    expectEditorialFailure(fn() => PublicationEditorialPackage::shortTopic(['title'=>'Класс «А»']), 'Нет безопасной темы');
     echo "OK: очередь, контроль качества, пилот, самостоятельная статья, квота, версии, закрытые изображения, откат\n";
 } finally {
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(PUBLICATION_EDITORIAL_TEST_ROOT,

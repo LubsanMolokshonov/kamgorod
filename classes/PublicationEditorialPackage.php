@@ -68,6 +68,21 @@ final class PublicationEditorialPackage
             'content'=>'<p>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</p>'] + $publication);
     }
 
+    /** Минимальный повтор. Убираем собственные имена и цитаты, не используем аннотацию и вложения. */
+    public static function shortTopic(array $publication): array
+    {
+        $title = self::text($publication['title'] ?? null, 500);
+        $word = '\p{Lu}\p{Ll}{1,35}(?:-\p{Lu}\p{Ll}{1,35})?';
+        $safe = preg_replace(['~«[^»]+»|"[^"]+"~u', '~\b' . $word . '(?:\h+' . $word . ')+\b~u',
+            '~\b' . $word . '\h+[А-ЯЁ]\.(?:\h*[А-ЯЁ]\.)?~u'], ' ', $title);
+        $safe = trim(preg_replace('/\s+/u', ' ', $safe), " \t\n-,:.");
+        if (mb_strlen($safe) < max(24, mb_strlen($title) * 0.55) || mb_strlen($safe) > 230
+            || preg_match('~[@?&=]|://|\b\p{Lu}{6,}\h+\p{Lu}{6,}\b~u', $safe)) {
+            throw new RuntimeException('Недостаточно обезличенных данных для темы.');
+        }
+        return self::topic(['title'=>$safe, 'annotation'=>''] + $publication);
+    }
+
     /** Для сокращённого исходника разрешён только отдельный материал по теме. */
     public static function forWorker(array $publication): array
     {

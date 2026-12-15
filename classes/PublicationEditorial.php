@@ -17,6 +17,8 @@ final class PublicationEditorial
         AND COALESCE(p.redirect_to_slug,'')='' AND COALESCE(p.slug,'')<>''";
     private const ARCHIVE_LIMIT = 50;
     private const MAX_ATTEMPTS = 4;
+    // 0 — обычное задание, 1 — не удалось передать тело, 2 — одна попытка только по теме.
+    private const TITLE_ONLY = 2;
     private const LEASE_SECONDS = 5400;
     private string $lock;
     private ?bool $available = null;
@@ -266,6 +268,31 @@ final class PublicationEditorial
         });
     }
 
+    /** Одна попытка с минимальными данными для пропущенных работ. Никаких старых текстов и кадров. */
+    public function retryTopics(): int
+    {
+        return $this->atomic(function ($settings) {
+            if ($settings['mode'] !== 'running' || !$settings['approved_pilot_hash']) return 0;
+            $ids = $this->query("SELECT id FROM publication_editorial_jobs
+                WHERE status='skipped' AND is_pilot=0 AND filtered_input<>? AND input_hash<>''
+                ORDER BY updated_at,id LIMIT 10" . $this->lock, [self::TITLE_ONLY])->fetchAll(PDO::FETCH_COLUMN);
+            $total = 0;
+            foreach ($ids as $id) {
+                $job = $this->getJob((int)$id);
+                $p = $this->publication((int)$job['publication_id'], true);
+                if (!$this->matches($job, $p)) {
+                    $this->transition((int)$id, 'stale', 'Публикация изменилась');
+                    continue;
+                }
+                $this->query("UPDATE publication_editorial_jobs SET generation=generation+1, attempts=0,
+                    package_hash='', filtered_input=? WHERE id=?", [self::TITLE_ONLY, $id]);
+                $this->transition((int)$id, 'queued');
+                $total++;
+            }
+            return $total;
+        });
+    }
+
     public function claim(?int $pilotPublicationId = null): ?array
     {
         return $this->atomic(function ($settings) use ($pilotPublicationId) {
@@ -305,12 +332,14 @@ final class PublicationEditorial
                 FROM users WHERE id=?', [$p['user_id']])->fetch(PDO::FETCH_ASSOC);
             if (!$author) throw new LogicException('Сведения для обезличивания отсутствуют');
             $lease = bin2hex(random_bytes(16));
-            $this->query("UPDATE publication_editorial_jobs SET status='processing', input_hash=?, is_pilot=?, filtered_input=0,
+            $titleOnly = !$pilot && (int)$job['filtered_input'] === self::TITLE_ONLY;
+            $this->query("UPDATE publication_editorial_jobs SET status='processing', input_hash=?, is_pilot=?, filtered_input=?,
                 lease=?, next_attempt=?, attempts=attempts+1, error='', updated_at=? WHERE id=?",
-                [self::fingerprint($p), (int)$pilot, $lease, self::now(self::LEASE_SECONDS), $now, $jobId]);
+                [self::fingerprint($p), (int)$pilot, $titleOnly ? self::TITLE_ONLY : 0, $lease, self::now(self::LEASE_SECONDS), $now, $jobId]);
             $claimed = $this->getJob($jobId);
             return $claimed + ['lease' => $lease, 'publication' => $p + $author,
-                'companion' => !$pilot && !$this->submittedForEditing($claimed)];
+                'companion' => !$pilot && ($titleOnly || !$this->submittedForEditing($claimed)),
+                'title_only' => $titleOnly];
         });
     }
 

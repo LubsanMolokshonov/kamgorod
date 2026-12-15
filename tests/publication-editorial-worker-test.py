@@ -203,6 +203,8 @@ class AutonomousTest(unittest.TestCase):
         self.root = Path(directory.name)
         (self.root / 'cache').mkdir()
         self.calls = []
+        self.fix = False
+        self.verdicts = []
         self.request = dict(companion=True, generation=1, input=dict(
             title='Счёт дошкольников', html='<p>Тема</p>', annotation='Счёт', cover=None, inline=None))
         self.draft = dict(html='<p>Выберите пару</p><!--illustration--><p>Проверьте</p>',
@@ -232,13 +234,18 @@ class AutonomousTest(unittest.TestCase):
         if stage in ('cover', 'inline'):
             self.assertTrue(picture)
             img = self.root / (stage + '.png')
-            Image.new('RGB', (1280,720), 'blue' if stage == 'cover' else 'green').save(img)
+            if self.request.get('companion') and self.calls.count(stage) == 3:
+                self.assertIn("без людей и рук", prompt)
+            color = (0, self.calls.count(stage) * 55, 180 if stage == 'cover' else 0)
+            Image.new('RGB', (1280,720), color).save(img)
             return img
         if stage in ('check', 'final', 'companion_check', 'retained'):
             self.assertEqual(len(images), 2)
             self.assertTrue(all(path.is_file() for path in images))
             if stage == 'retained':
                 return self.audit
+            if stage == 'companion_check' and self.verdicts:
+                return dict(self.check, **self.verdicts.pop(0))
             if stage == 'companion_check' and self.calls.count(stage) == 1 and self.fix:
                 return dict(self.check, inline_ok=False, self_contained=False)
             return self.check
@@ -292,6 +299,28 @@ class AutonomousTest(unittest.TestCase):
         self.assertTrue(worker.repeated_text(original, dict(self.draft, heading=original['title'])))
         original['annotation'] = ' '.join(map(str, range(14)))
         self.assertTrue(worker.repeated_text(original, dict(self.draft, annotation=original['annotation'])))
+
+    def test_single_picture_retry(self):
+        bad = dict(inline_ok=False)
+        self.verdicts = [bad, bad, {}]
+        out = worker.process(self.request)
+        self.assertTrue(out['passed'])
+        self.assertEqual(self.calls, ['companion', 'plan', 'cover', 'inline', 'companion_check',
+                                     'inline', 'companion_check', 'inline', 'companion_check'])
+        count = len(self.calls)
+        self.assertEqual(worker.process(self.request), out)
+        self.assertEqual(len(self.calls), count)
+        # Не даём третью попытку для текста, безопасности или другого изображения.
+        for second, tries in [(bad, 3), (dict(cover_ok=False), 2), (dict(bad, text_ok=False), 2),
+                              (dict(bad, self_contained=False), 2), (dict(bad, independent=False), 2)]:
+            self.request['generation'] += 1
+            self.calls.clear()
+            self.verdicts = [bad, second, bad]
+            self.assertFalse(worker.process(self.request)['passed'])
+            self.assertEqual(self.calls.count('inline'), tries)
+            self.assertEqual(self.calls.count('companion_check'), tries)
+            self.assertEqual(self.calls.count('cover'), 1)
+            self.assertEqual(self.calls.count('companion'), 1)
 
     def test_retained_facts(self):
         self.request.pop('companion')

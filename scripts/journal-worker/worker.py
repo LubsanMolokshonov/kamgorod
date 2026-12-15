@@ -88,7 +88,11 @@ PRACTICE = """Напиши самостоятельную практическу
 Общий педагогический приём и возраст можно сохранить. Создай свой пример, свои формулировки,
 прямые реплики и последовательность действий. Не копируй фразы, цитаты, композицию или задания.
 Запрещено выдавать текст за работу автора, упоминать автора, исходный материал и подготовку статьи.
-Иногда доступна только тема из заголовка или аннотации. Открой статью конкретной трудностью.
+Иногда доступна только тема из заголовка или аннотации. Если понятен предмет занятия, предложи
+своё условное упражнение без имён, личных историй и догадок о конкретной школе. Открой статью
+конкретной трудностью. Сформулируй условие и исходные данные в самом тексте. Читатель должен
+решить задачу без картинки. Рядом с иллюстрацией опиши один понятный шаг или один предмет.
+Не проси считать предметы на фото, читать карточки или восстанавливать по рисунку точную схему.
 Покажи, как провести занятие, что подготовить, какую ошибку можно заметить, как дать подсказку
 и проверить решение на новом примере. Прилагай вопросы с ответами для учителя. Заверши действием.
 Учитывай прикреплённые кадры и замысел иллюстрации, если они есть. Примеры должны соответствовать
@@ -101,6 +105,13 @@ PRACTICE = """Напиши самостоятельную практическу
 "html":"тело без повтора названия","review":"краткая оценка","safe":true,"ready":true}.
 HTML только p, h3, ul, ol, li, strong, em. Ровно один <!--illustration--> между блоками
 верхнего уровня у примера. Никаких атрибутов, ссылок, стилей или изображений в HTML."""
+PRACTICE_SCENE = """
+В каждом новом кадре одно ясное действие с крупным наглядным предметом. Покажи, как устроен приём.
+Избегай сложных ракурсов рук, переплетённых пальцев, мелких деталей, точных схем, табличек, букв
+и цифр на предметах. Число предметов и их расположение не должны служить условием задачи."""
+PRACTICE_ART = ART + PRACTICE_SCENE + """
+Для новой обложки выбери точный заголовок из 2–4 коротких слов, до 28 знаков.
+Иллюстрация поясняет ход занятия. Выбери сюжет, который не зависит от точного подсчёта по рисунку."""
 PRACTICE_CHECK = """Проверь самостоятельно новую статью редакции в draft и фактические кадры
 (сначала обложка, затем иллюстрация к примеру). В topic доступна тема, иногда с фрагментом
 текста. Это самостоятельная разработка по теме. Факты и библиографию исходника переносить не нужно.
@@ -152,9 +163,9 @@ def stage(path, name, instructions, data, fields, images=(), research=False):
     if not isinstance(obj, dict) or any(type(obj.get(k)) is not t for k, t in fields.items()):
         raise Temporary(name + "_format")
     obj = {k: obj[k] for k in fields}
-    if name in ("edit", "revision", "companion") and obj["html"].count("<!--illustration-->") != 1:
-        if name != "companion" or obj["ready"]:
-            raise Temporary("edit_marker")
+    needs_marker = name in ("edit", "revision") or (name == "companion" and obj["safe"] and obj["ready"])
+    if needs_marker and obj["html"].count("<!--illustration-->") != 1:
+        raise Temporary("edit_marker")
     if not cached:
         store(path, dump(obj).encode())
     return obj
@@ -182,7 +193,7 @@ def webp(source, role):
         return data
 
 
-def picture(folder, role, art, old, revision, feedback):
+def picture(folder, role, art, old, revision, feedback, practice=False):
     path = folder / f"{role}-{revision}.webp"
     if not path.exists():
         if revision == 0 and old and art["keep_" + role]:
@@ -206,7 +217,16 @@ image_gen по подписке ChatGPT. Только генерация изо�
 Единственная надпись в точности: """ + dump(art["headline"])
         else:
             refs = ()
-            prompt += "Иллюстрация внутри статьи, 3:2, горизонтальная на весь кадр. Без подписей и букв, без цифр кроме тех, которые необходимы для учебного задания."
+            prompt += "Иллюстрация внутри статьи, 3:2, горизонтальная на весь кадр. Без подписей и букв."
+            if not practice:
+                prompt += " Без цифр кроме тех, которые необходимы для учебного задания."
+        if practice:
+            prompt += PRACTICE_SCENE
+            if revision == 2:
+                prompt += """
+Упрости сюжет до предметной фотографии учебного материала на нейтральном столе. Ракурс сверху,
+без людей и рук. Покажи один крупный предмет перед началом действия. Сохрани тему, подбери
+другой ракурс вместо неудачных деталей прежнего кадра."""
         prompt += "\nСюжет: " + dump(art[role + "_scene"]) + "\nЧто исправить: " + dump(feedback)
         store(folder / f"{role}-{revision}.txt", prompt.encode())
         original = invoke(role, prompt, refs, picture=True)
@@ -266,7 +286,8 @@ def companion(folder, text, existing):
                 break
     art = json.loads((folder / "plan.json").read_text()) if (folder / "plan.json").is_file() else {}
     draft, issues, check = {}, "", {}
-    for attempt in (0, 1):
+    last_rejected = set()
+    for attempt in (0, 1, 2):
         if not draft or issues:
             draft = stage(work / f"draft-{attempt}.json", "companion", PRACTICE,
                           dict(topic=text, plan=art, attached=list(assets), previous=draft, issues=issues),
@@ -279,12 +300,12 @@ def companion(folder, text, existing):
                 issues = draft["review"] + " Попробуй практический разбор без внешних утверждений."
                 continue
         if not art:
-            art = stage(work / "plan.json", "plan", ART, dict(title=draft["heading"], html=draft["html"],
+            art = stage(work / "plan.json", "plan", PRACTICE_ART, dict(title=draft["heading"], html=draft["html"],
                         existing=list(assets)), ART_FIELDS, list(assets.values()))
         for role in roles:
             if (role not in assets or (check and not check[role + "_ok"])
                     or (not check and role in existing and not art["keep_" + role])):
-                assets[role] = picture(work, role, art, None, attempt, check.get("review", ""))
+                assets[role] = picture(work, role, art, None, attempt, check.get("review", ""), practice=True)
         images = [assets[k] for k in roles]
         # Подмена даже одного кадра отменяет повторное использование заключения.
         stamp = key([draft, art, [hashlib.sha256(path.read_bytes()).hexdigest() for path in images]])
@@ -292,10 +313,18 @@ def companion(folder, text, existing):
                       dict(topic=text, draft=draft, plan=art),
                       dict(CHECK_FIELDS, independent=bool, self_contained=bool), images)
         clean = check["independent"] and check["self_contained"] and not repeated_text(text, draft)
-        if clean and check["text_ok"] and check["cover_ok"] and check["inline_ok"]:
-            break
+        rejected = {role for role in roles if not check[role + "_ok"]}
+        issues = ""
         if not clean or not check["text_ok"]:
+            if attempt:
+                break
             issues = check["review"] + " Используй собственный пример и новый заголовок, исключи неподтверждённые тезисы."
+        elif not rejected:
+            break
+        # Ещё один кадр только при повторном отказе по тому же изображению и полностью готовом тексте.
+        if attempt == 1 and (len(rejected) != 1 or not rejected <= last_rejected):
+            break
+        last_rejected = rejected
     return dict(package(draft, check, assets, verified=clean), companion=True, heading=draft["heading"].strip())
 
 

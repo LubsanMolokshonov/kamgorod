@@ -51,6 +51,7 @@ try {
         $state = $queue->state();
         if ($state['mode'] === 'paused') { journalOutput(['status' => 'paused']); }
         $new = $queue->discover();
+        $queue->retryTopics();
         $applied = $queue->applyReady(5);
         $resume = null;
         if ($state['mode'] === 'pilot' && !$state['pilot_approved']) {
@@ -84,7 +85,9 @@ try {
                     $companion = true;
                 }
             }
-            if ($companion) {
+            if ($job['title_only']) {
+                $input = PublicationEditorialPackage::shortTopic($job['publication']);
+            } elseif ($companion) {
                 $input = PublicationEditorialPackage::topic($job['publication']);
                 $input = $queue->previousImages($job) + $input;
             }
@@ -97,7 +100,7 @@ try {
                 default => 'Проверьте полноту текста и разметку',
             };
             $queue->fail((int)$job['id'], $job['lease'], $reason . '. Материал не отправлен на VPS', false);
-            journalOutput(['status'=>'review']);
+            journalOutput(['status'=>$queue->getJob((int)$job['id'])['status']]);
         }
         journalOutput(['status'=>'claimed', 'job'=>(int)$job['id'], 'lease'=>$job['lease'],
             'request'=>['action'=>'process', 'generation'=>(int)$job['generation'], 'companion'=>$companion, 'input'=>$input]]);
@@ -120,7 +123,7 @@ try {
             $package = PublicationEditorialPackage::prepare($p, $response['result'] ?? []);
         } catch (Throwable $e) {
             $queue->fail($id, $lease, 'Редакция или изображения не прошли итоговую проверку', false);
-            journalOutput(['status'=>'review']);
+            journalOutput(['status'=>$queue->getJob($id)['status']]);
         }
         $queue->complete($id, $lease, $package);
         $queue->applyReady(5);
