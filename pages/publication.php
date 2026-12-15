@@ -198,6 +198,21 @@ $additionalJS = [
 
 $ogType = 'article';
 $publicationCover = getPublicationCoverUrl($publication);
+$companion = null;
+if ($publicationCover && str_starts_with($publicationCover, '/assets/images/blog/journal/')) {
+    $ogImageHeight = 675;
+    if (($publication['type_slug'] ?? '') === 'article') {
+        require_once __DIR__ . '/../classes/PublicationEditorial.php';
+        try {
+            $companion = (new PublicationEditorial($db))->companion($publication);
+        } catch (Throwable $e) {
+            // Ошибка отдельного комплекта не должна скрывать публикацию педагога.
+            error_log('Ошибка показа практикума #' . (int)$publication['id'] . ' (' . get_class($e) . ')');
+            $publicationCover = null;
+            unset($ogImageHeight);
+        }
+    }
+}
 $ogImage = $publicationCover
     ? rtrim(SITE_URL, '/') . $publicationCover
     : SITE_URL . '/og-image/publication/' . $publication['slug'] . '.jpg';
@@ -247,9 +262,13 @@ include __DIR__ . '/../includes/header-redesign.php';
 <section class="rd-section" style="padding-top:0;">
   <div class="rd-wrap">
     <div class="pub-detail-layout">
-      <!-- Main article -->
-      <article class="pub-article">
-        <?php if ($publicationCover): ?>
+      <?php if ($companion): ?>
+      <div class="pub-editions">
+        <?php require __DIR__ . '/../includes/publication-companion.php'; ?>
+      <?php endif; ?>
+
+      <article class="pub-article" id="teacher-publication">
+        <?php if ($publicationCover && !$companion): ?>
           <img class="pub-cover" src="<?= htmlspecialchars($publicationCover, ENT_QUOTES, 'UTF-8') ?>"
                alt="<?php echo htmlspecialchars($publication['title']); ?>" loading="eager">
         <?php endif; ?>
@@ -331,11 +350,14 @@ include __DIR__ . '/../includes/header-redesign.php';
         </div>
         <?php endif; ?>
       </article>
+      <?php if ($companion): ?>
+      </div>
+      <?php endif; ?>
 
       <!-- Sidebar -->
       <aside class="pub-sidebar">
         <div class="pub-side-card">
-          <h3>Об авторе</h3>
+          <h3><?= $companion ? 'Об авторе исходной статьи' : 'Об авторе' ?></h3>
           <div class="author-profile">
             <a class="author-avatar" href="<?php echo $authorUrl; ?>"><?php echo htmlspecialchars(mb_substr($publication['author_name'], 0, 1)); ?></a>
             <div>

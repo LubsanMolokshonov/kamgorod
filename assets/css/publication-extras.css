@@ -279,6 +279,51 @@ a.author-topic:hover {
   .author-stat-num { font-size: 18px; }
 }
 
+/* Материал редакции и авторская статья остаются отдельными публикациями. */
+.pub-editions {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pub-editions #teacher-publication {
+  margin-top: 24px;
+  scroll-margin-top: 90px;
+}
+.pub-companion-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 18px;
+}
+.pub-companion-head .pub-type { margin: 0; }
+.pub-companion .pub-companion-head a {
+  font: 600 14px/1.5 var(--font-sans);
+  color: var(--indigo-700);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 6px 0;
+}
+.pub-companion .pub-companion-head a:hover { color: var(--indigo-500); }
+.pub-companion #companion-title {
+  color: var(--ink-900);
+  font: 800 clamp(24px, 3vw, 32px)/1.2 var(--font-sans);
+  letter-spacing: -.01em;
+}
+.pub-companion p.pub-companion-lead {
+  margin: 16px 0 24px;
+  font: 500 18px/1.55 var(--font-sans);
+  color: var(--ink-700);
+}
+.pub-companion .pub-body p + p { margin-top: 18px; }
+.pub-companion .pub-body :is(h2, h3) { margin-bottom: 16px; }
+.pub-companion .pub-body table,
+.pub-companion .pub-body pre {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 /* AI-обложка статьи */
 .pub-article .pub-cover {
   display: block;
@@ -288,7 +333,10 @@ a.author-topic:hover {
   border-radius: 16px;
   margin-bottom: 20px;
 }
-
+.pub-companion .pub-cover {
+  height: auto;
+  object-fit: contain;
+}
 
 /* ===== Inline illustrations inside article body ===== */
 .pub-body figure.pub-inline-img {

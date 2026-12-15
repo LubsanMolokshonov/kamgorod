@@ -46,7 +46,29 @@ final class PublicationEditorialPackage
         ];
     }
 
-    /** Только закрытая заготовка для редактора. Исходная публикация и правила input() не меняются. */
+    /** Отдельная статья редакции. Исходное тело, вложения и профиль остаются на ФГОС. */
+    public static function topic(array $publication): array
+    {
+        $title = $annotation = '';
+        foreach (['title','annotation'] as $field) {
+            try {
+                $value = self::text(strip_tags((string)($publication[$field] ?? '')), $field === 'title' ? 500 : 10000);
+                self::assertAnonymous($value, $publication);
+                if ($field === 'title') $title = $value;
+                else $annotation = $value;
+            } catch (RuntimeException) {
+                // Не передаём даже часть поля, если оно содержит возможные идентификаторы.
+            }
+        }
+        if (mb_strlen($title) < 10 && mb_strlen($annotation) < 70) {
+            throw new RuntimeException('Недостаточно обезличенных данных для темы.');
+        }
+        $title = $title ?: 'Методический практикум';
+        return self::input(['title'=>$title, 'annotation'=>$annotation, 'cover_image_url'=>'',
+            'content'=>'<p>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</p>'] + $publication);
+    }
+
+    /** Для сокращённого исходника разрешён только отдельный материал по теме. */
     public static function forWorker(array $publication): array
     {
         try {
@@ -438,8 +460,12 @@ final class PublicationEditorialPackage
             'review' => self::text($result['review'] ?? null, 10000),
             'passed' => $result['passed'],
         ];
+        if (($result['companion'] ?? false) === true) {
+            $package['companion'] = true;
+            $package['heading'] = self::text($result['heading'] ?? null, 150);
+        }
         self::assertAnonymous(implode("\n", [
-            self::plain($html), $package['annotation'], $package['cover_alt'], $package['inline_alt'],
+            self::plain($html), $package['annotation'], $package['cover_alt'], $package['inline_alt'], $package['heading'] ?? '',
         ]), $publication);
         foreach (['cover', 'inline'] as $name) {
             $data = $result[$name] ?? null;

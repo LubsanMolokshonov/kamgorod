@@ -83,6 +83,27 @@ try {
     $data = PublicationEditorialPackage::input($row);
     check($data === ['title' => 'Опыт', 'annotation' => 'Пояснение', 'html' => '<h2>План</h2><p>Сравнение</p>',
         'cover' => null, 'inline' => null], 'На VPS передаются только разрешённые поля, без файлов, профиля и атрибутов');
+    $summary = 'Дети сравнивают узоры и объясняют решение классу. Как подобрать вопросы к наглядному заданию.';
+    $topicSource = ['title' => 'Занятие с карточками', 'annotation' => $summary, 'source' => 'upload',
+        'content' => '<p>Закрытый текст с адресом teacher@example.org</p><img src="/private/image.jpg">',
+        'cover_image_url' => '/private/cover.jpg'] + $row;
+    $topic = PublicationEditorialPackage::topic($topicSource);
+    $topicKeys = array_keys($topic);
+    sort($topicKeys);
+    check($topicKeys === ['annotation', 'cover', 'html', 'inline', 'title'] && $topic['cover'] === null && $topic['inline'] === null
+        && $topic['title'] === $topicSource['title'] && $topic['annotation'] === $summary
+        && !preg_match('~private|example|Закрытый|Примеров|99999~u', json_encode($topic, JSON_UNESCAPED_UNICODE)),
+        'Для самостоятельной статьи передаётся только проверенная тема без исходника и вложений');
+    $badTitle = 'Подготовил Примеров Иван';
+    $safe = PublicationEditorialPackage::topic(['title' => $badTitle] + $topicSource);
+    check(trim($safe['title']) !== '' && $safe['annotation'] === $summary
+        && !str_contains(json_encode($safe, JSON_UNESCAPED_UNICODE), 'Примеров'),
+        'Небезопасный заголовок заменяется нейтральным при содержательной аннотации');
+    foreach (['Примеров Иван', 'teacher&#64;example.org', 'Телефон 12-34-56', 'https://example.org/private'] as $sensitive) {
+        rejects(fn() => PublicationEditorialPackage::topic([
+            'title' => $badTitle, 'annotation' => $summary . ' ' . $sensitive,
+        ] + $topicSource), 'Вместо двух полей с личными данными нельзя отправлять исходный документ');
+    }
     $reference = 'https://publication.pravo.gov.ru/document/0001202305220005';
     $cited = PublicationEditorialPackage::input([
         'content' => '<h1>План</h1><p><a href="' . $reference . '">' . $reference . '</a></p>',
@@ -192,9 +213,22 @@ try {
     ];
     $package = PublicationEditorialPackage::prepare($row, $result);
     PublicationEditorialPackage::verify($package, 19);
+    $extra = ['companion' => true, 'heading' => 'Как обсудить решение с классом'] + $result;
+    $supplement = PublicationEditorialPackage::prepare($row, $extra);
+    PublicationEditorialPackage::verify($supplement, 19);
+    check($supplement['companion'] === true && $supplement['heading'] === $extra['heading']
+        && $supplement['hash'] !== $package['hash'], 'Режим выпуска и заголовок входят в контрольную сумму');
+    foreach (['', '<img src=x>', 'Примеров Иван', 'teacher@example.org', str_repeat('а', 500)] as $heading) {
+        rejects(fn() => PublicationEditorialPackage::prepare($row, ['heading' => $heading] + $extra),
+            'У самостоятельной статьи должен быть безопасный отдельный заголовок');
+    }
+    foreach (['heading' => 'Подмена заголовка', 'companion' => false] as $field => $replacement) {
+        rejects(fn() => PublicationEditorialPackage::verify([$field => $replacement] + $supplement, 19),
+            'Подмена данных редакционной статьи после проверки запрещена');
+    }
     check(!file_exists($root . $package['cover']) && str_contains($package['html'], '<figure class="pub-inline-img">')
         && str_contains($package['html'], 'loading="lazy"') && str_contains($package['html'], '<td colspan="2">'),
-        'Закрытый комплект до согласия не создаёт публичных файлов и сохраняет таблицу');
+        'Закрытый комплект до выпуска не создаёт публичных файлов и сохраняет таблицу');
     foreach ([
         'Разметка' => ['html' => '<h2 onclick="bad()">Тема</h2><!--illustration-->'],
         'Ссылка' => ['html' => '<a href="javascript:bad()">Тема</a><!--illustration-->'],

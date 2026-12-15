@@ -10,8 +10,8 @@ if (!$queue->enabled()) {
     exit('Редактура журнала пока недоступна.');
 }
 $labels = [
-    'queued' => 'В очереди', 'processing' => 'В работе', 'review' => 'Проверка редактора',
-    'waiting_consent' => 'Архив на проверке', 'ready' => 'Готовы к обновлению',
+    'queued' => 'В очереди', 'processing' => 'В работе', 'review' => 'Приёмка пилота', 'skipped' => 'Сохранён исходник',
+    'waiting_consent' => 'Архив прошлого запуска', 'ready' => 'Готовы к обновлению',
     'applied' => 'Обновлены', 'failed' => 'Ошибки', 'stale' => 'Изменён исходник',
     'rolled_back' => 'Восстановлены',
 ];
@@ -53,9 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $queue->approve($id, $hash);
                 $approvedJob = $queue->getJob($id);
                 if ($approvedJob['status'] === 'stale') throw new LogicException('Исходная статья изменилась');
-                $notice = !empty($approvedJob['is_pilot'])
-                    ? 'Пилот одобрен. На странице очереди можно запустить обработку остальных статей.'
-                    : 'Проверка завершена. Статья готова к автоматическому обновлению.';
+                $notice = 'Пилот одобрен. На странице очереди можно запустить обработку остальных статей.';
             } else {
                 $queue->rollback($id, $hash);
                 $notice = 'Восстановлена предыдущая версия статьи.';
@@ -125,6 +123,8 @@ require __DIR__ . '/../includes/header.php';
         <p>До одобрения пилотного примера доступна обработка только одной статьи. <a href="?status=review">Открыть список для проверки</a></p>
     <?php endif; ?>
     <p>В архивную подборку входят 50 последних загруженных статей. После запуска добавляются новые работы из загрузки и генератора.</p>
+    <p>После автоматической проверки готовые версии публикуются сразу. Для архива и неполного текста
+        редакция выпускает отдельный практикум на странице статьи. Исходная работа остаётся доступна.</p>
     <p>Лимит ChatGPT
         <?php if ($used === null || empty($state['reset_at']) || $state['reset_at'] <= time()
             || empty($state['checked_at']) || strtotime($state['checked_at'] . ' UTC') < time() - 900): ?>
@@ -176,9 +176,9 @@ require __DIR__ . '/../includes/header.php';
     <p><?= $job['is_pilot'] ? 'Пилот · ' : '' ?>Статья № <?= (int)$job['publication_id'] ?>
         · <?= $labels[$job['status']] ?></p>
     <?php if ($job['error']): ?><p class="alert alert-warning"><?= editorialEscape($job['error']) ?></p><?php endif; ?>
-    <?php if ($job['filtered_input']): ?>
-        <p class="alert alert-warning">Часть исходного материала осталась на сайте при обезличивании.
-        Перед одобрением сравните версии, проверьте факты, авторские примеры и список литературы.</p>
+    <?php if (!empty($preview['companion'])): ?>
+        <p>Материал редакции по теме статьи. Текст педагога остаётся без изменений.</p>
+        <h2><?= editorialEscape($preview['heading']) ?></h2>
     <?php endif; ?>
     <?php if ($preview): ?>
         <?php editorialRenderPreview($job, $preview); ?>
@@ -191,7 +191,7 @@ require __DIR__ . '/../includes/header.php';
             <p>Готовой версии пока нет.</p>
         <?php endif; ?>
     <?php endif; ?>
-    <?php if ($preview && in_array($job['status'], ['review','waiting_consent'], true)): ?>
+    <?php if ($preview && $job['is_pilot'] && $job['status'] === 'review'): ?>
         <form method="post" class="edition-action">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
             <input type="hidden" name="package_hash" value="<?= editorialEscape($job['package_hash']) ?>">
@@ -200,7 +200,7 @@ require __DIR__ . '/../includes/header.php';
                 Текст и обе иллюстрации проверены. У редакции есть право изменить эту статью и добавить иллюстрации.
             </label>
             <button type="submit" class="btn btn-primary" name="action" value="approve">
-                <?= $job['is_pilot'] ? 'Одобрить пилот' : 'Одобрить для публикации' ?>
+                Одобрить пилот
             </button>
         </form>
     <?php endif; ?>

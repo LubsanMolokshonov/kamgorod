@@ -20,7 +20,7 @@ function expectEditorialFailure(callable $fn, string $problem): void
     throw new RuntimeException($problem);
 }
 
-function sampleEditorialPackage(int $id, bool $passed = true): array
+function sampleEditorialPackage(int $id, bool $passed = true, bool $companion = false): array
 {
     $result = [
         'html' => '<p>Задание</p><!--illustration--><h2>Проверка</h2><p>Порядок</p>',
@@ -30,6 +30,9 @@ function sampleEditorialPackage(int $id, bool $passed = true): array
         'cover' => 'UklGRkIAAABXRUJQVlA4TDYAAAAvr4SoAAcQEf0PCEiS/v8nI/qf8Z///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+jzk=',
         'inline' => 'UklGRkoAAABXRUJQVlA4TD0AAAAvr8THAAcQEf0PCEiS/u8PjOh/xn/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///H8bAA==',
     ];
+    if ($companion) {
+        $result += ['companion' => true, 'heading' => 'Как обсудить решение с классом'];
+    }
     return PublicationEditorialPackage::prepare(['id' => $id], $result);
 }
 
@@ -194,11 +197,14 @@ try {
 
     $job = $q->claim();
     checkEditorial((int)$job['publication_id'] === 12, 'Приоритет новых статей');
+    checkEditorial($job['companion'] === false, 'Подтверждённая подача допускает редактуру всей работы');
     $q->complete((int)$job['id'], $job['lease'], sampleEditorialPackage(12));
     checkEditorial($q->byPublication(12)['status'] === 'ready', 'Успешная проверка не привела к готовности');
     $q->updateQuota(null, null);
     checkEditorial($q->applyReady() === 1 && $db->query('SELECT content_original FROM publications WHERE id=12')
         ->fetchColumn() === 'Первый текст', 'Квота не влияет на применение готовых версий');
+    checkEditorial($q->companion($db->query('SELECT * FROM publications WHERE id=12')->fetch()) === null,
+        'Прямая редактура не должна показывать текст повторно');
     $q->updateQuota(8, time()+3600);
     $job = $q->claim();
     $other = (int)$job['id'];
@@ -215,23 +221,26 @@ try {
     $db->exec("UPDATE publication_editorial_jobs SET next_attempt='2020-01-01 00:00:00' WHERE status='processing'");
     $next = $q->claim();
     checkEditorial($next['lease'] !== $job['lease'] && $next['generation'] === $job['generation'], 'Возврат истёкшей аренды');
-    $q->fail($other, $next['lease'], 'Нужна ручная проверка', false);
-    checkEditorial($q->getJob($other)['status'] === 'review' && !$q->getJob($other)['package_hash'], 'Изоляция сомнительных статей');
+    $q->fail($other, $next['lease'], 'Недостаточно данных', false);
+    checkEditorial($q->getJob($other)['status'] === 'skipped' && !$q->getJob($other)['package_hash'],
+        'Безопасно пропускаем статьи, для которых не удалось собрать комплект');
     $q->setMode('paused');
     expectEditorialFailure(fn() => $q->retry($id, 2, 'ready'), 'Изменившийся статус между кликами администратора');
     $q->retry($id);
     checkEditorial($q->state()['pilot_approved'], 'Повтор после запуска не сбрасывает пилот');
     $q->setMode('running');
     $job = $q->claim();
-    $q->complete($id, $job['lease'], $pkg);
-    checkEditorial($q->getJob($id)['status'] === 'review' && !$q->applyReady(),
-        'Архив не должен наследовать решение редактора по старому комплекту');
-    $q->approve($id, $pkg['hash']);
+    checkEditorial($job['companion'] === true, 'Одобрение пилота не разрешает править источник в новой версии');
+    $q->complete($id, $job['lease'], sampleEditorialPackage(11, true, true));
+    checkEditorial($q->getJob($id)['status'] === 'ready', 'Проверенная самостоятельная статья зависла в ожидании');
     $db->exec("UPDATE publications SET user_id=2 WHERE id=11");
     checkEditorial(!$q->applyReady() && $q->getJob($id)['status'] === 'stale', 'Обновление после смены автора');
     expectEditorialFailure(fn() => $q->preview($id), 'Выдача старой редакции после смены автора');
     $db->beginTransaction();
     $archive->execute([9000062, 'filtered-upload']);
+    $db->exec("UPDATE publications SET content='<p>Только у автора</p>', annotation='Исходная аннотация',
+        content_original='Первый вариант', cover_image_url='/assets/images/blog/previous.jpg', cover_status='done',
+        file_path='sample.docx', certificate_status='ready' WHERE id=9000062");
     $q->recordSubmission(9000062, 1);
     $db->commit();
     checkEditorial($q->discover() === 1, 'Нужна новая загрузка');
@@ -239,30 +248,66 @@ try {
     $filtered = (int)$job['id'];
     checkEditorial((int)$job['publication_id'] === 9000062, 'Получена другая загрузка');
     $q->markFiltered($filtered, $job['lease']);
-    $filteredPkg = sampleEditorialPackage(9000062, true);
+    $q->complete($filtered, $job['lease'], sampleEditorialPackage(9000062));
+    checkEditorial($q->getJob($filtered)['status'] === 'skipped' && !$q->applyReady(),
+        'Даже при принятых условиях нельзя заменить исходник по сокращённому тексту');
+    $q->retry($filtered);
+    $job = $q->claim();
+    $q->markFiltered($filtered, $job['lease']);
+    $filteredPkg = sampleEditorialPackage(9000062, true, true);
+    $readFiltered = fn() => $db->query('SELECT * FROM publications WHERE id=9000062')->fetch();
+    $before = $readFiltered();
     $q->complete($filtered, $job['lease'], $filteredPkg);
-    checkEditorial($q->getJob($filtered)['status'] === 'review' && !$q->applyReady(),
-        'Сокращённый при обработке материал всегда требует сверки редактором');
-    expectEditorialFailure(fn() => $q->approve($filtered, $pkg['hash']), 'Редактор одобрил чужую версию');
-    $q->approve($filtered, $filteredPkg['hash']);
-    checkEditorial($q->getJob($filtered)['status'] === 'ready' && $q->applyReady() === 1,
-        'Проверенный редактором материал не выпущен');
+    checkEditorial($q->getJob($filtered)['status'] === 'ready' && $q->applyReady(1, true) === 1
+        && $q->companion($before) === null && $readFiltered() === $before && !is_file(PUBLICATION_EDITORIAL_TEST_ROOT . $filteredPkg['cover']),
+        'До выпуска закрыты и самостоятельный текст, и его изображения');
+    checkEditorial($q->applyReady() === 1 && !$q->applyReady(), 'Самостоятельный материал публикуется ровно один раз');
+    $current = $readFiltered();
+    checkEditorial($current === array_replace($before, ['cover_image_url' => $filteredPkg['cover'], 'cover_status' => 'done']),
+        'При обработке неполного текста допустима только замена обложки');
+    $published = $q->companion($current);
+    $allowed = array_intersect_key($filteredPkg, array_flip(['heading','annotation','html','cover','cover_alt']));
+    checkEditorial(is_array($published) && count($published) === 5 && !array_diff_assoc($allowed, $published)
+        && is_file(PUBLICATION_EDITORIAL_TEST_ROOT . $filteredPkg['inline']),
+        'Публичный материал не должен содержать закрытый отчёт, исходник, файлы и служебные поля');
+    $db->exec("UPDATE publications SET content='Правка педагога' WHERE id=9000062");
+    checkEditorial($q->companion($readFiltered()) === null, 'Комплект не относится к изменённому исходнику');
+    expectEditorialFailure(fn() => $q->rollback($filtered, $filteredPkg['hash']), 'Откат поверх правок педагога');
+    checkEditorial($readFiltered()['content'] === 'Правка педагога', 'Потеряны изменения педагога');
+    $db->exec("UPDATE publications SET content='<p>Только у автора</p>' WHERE id=9000062");
+    $q->rollback($filtered, $filteredPkg['hash']);
+    checkEditorial($readFiltered() === $before && $q->companion($readFiltered()) === null && $q->companion($current) === null,
+        'Откат возвращает прежнюю обложку и скрывает самостоятельную статью, в том числе для старой копии строки');
 
-    // Эмулируем подготовленную старой версией очереди статью, прошедшую проверку качества.
     $archive->execute([9000063, 'legacy-upload']);
     checkEditorial($q->discover() === 1, 'Не обнаружена статья для проверки совместимости');
     $job = $q->claim();
     $legacy = (int)$job['id'];
+    checkEditorial($job['companion'] === true, 'Архив не должен запросить замену исходника');
     $legacyPkg = sampleEditorialPackage(9000063);
     $q->complete($legacy, $job['lease'], $legacyPkg);
-    checkEditorial($q->getJob($legacy)['status'] === 'review' && !$q->applyReady()
-        && str_contains($q->getJob($legacy)['error'], 'право редакции'), 'У старых заявок нет условий новой формы');
+    checkEditorial($q->getJob($legacy)['status'] === 'skipped' && !$q->applyReady(),
+        'Ответ обработчика не даёт прав на замену исходника');
     $db->exec("UPDATE publication_editorial_jobs SET status='waiting_consent' WHERE publication_id=9000063");
     checkEditorial(!$q->applyReady(1, true) && !$q->applyReady(), 'Старый статус не должен приводить к замене');
-    $q->approve($legacy, $legacyPkg['hash']);
+    $pending = $q->resumeAutomatic();
+    checkEditorial($pending['eligible'] === 1 && !$pending['queued']
+        && $q->getJob($legacy)['status'] === 'waiting_consent', 'Проверка состава изменила очередь');
+    expectEditorialFailure(fn() => $q->resumeAutomatic(str_repeat('b', 64)), 'Замена состава очереди');
+    checkEditorial($q->resumeAutomatic($pending['sha256'])['queued'] === 1
+        && !$q->resumeAutomatic()['eligible'] && $q->getJob($legacy)['generation'] == 2,
+        'Прежние проверки возвращаются в очередь один раз');
+    $job = $q->claim();
+    checkEditorial($q->previousImages($job) === ['cover' => $legacyPkg['cover_data'], 'inline' => $legacyPkg['inline_data']]
+        && $q->previousImages(['input_hash' => hash('sha256', 'Другой исходник')] + $job) === [],
+        'Из закрытого комплекта той же статьи можно повторно взять только кадры для неизменённого исходника');
+    expectEditorialFailure(fn() => $q->previousImages(['publication_id' => 9000064] + $job),
+        'Нельзя повторно использовать кадры другой статьи');
+    $standalone = sampleEditorialPackage(9000063, true, true);
+    $q->complete($legacy, $job['lease'], $standalone);
     checkEditorial($q->applyReady() === 1 && !$q->applyReady() && $q->getJob($legacy)['status'] === 'applied'
-        && $db->query('SELECT content FROM publications WHERE id=9000063')->fetchColumn() === $legacyPkg['html'],
-        'Старую готовую редакцию нужно выпустить ровно один раз');
+        && $q->companion($db->query('SELECT * FROM publications WHERE id=9000063')->fetch())['html'] === $standalone['html'],
+        'На странице архива должна появиться проверенная самостоятельная статья');
 
     $db->beginTransaction();
     $archive->execute([9000064, 'quality-review']);
@@ -271,7 +316,7 @@ try {
     checkEditorial($q->discover() === 1, 'Не обнаружена работа с замечаниями');
     $job = $q->claim();
     $q->complete((int)$job['id'], $job['lease'], sampleEditorialPackage(9000064, false));
-    checkEditorial($q->byPublication(9000064)['status'] === 'review' && !$q->applyReady(),
+    checkEditorial($q->byPublication(9000064)['status'] === 'skipped' && !$q->applyReady(),
         'Автоматический выпуск при замечаниях к качеству');
     $db->beginTransaction();
     $archive->execute([9000065, 'guest-article']);
@@ -293,10 +338,13 @@ try {
     $db->exec("UPDATE publications SET annotation='Другая версия' WHERE id=9000066");
     $q->discover();
     $job = $q->claim();
-    $q->complete((int)$job['id'], $job['lease'], sampleEditorialPackage(9000066));
-    checkEditorial($q->byPublication(9000066)['status'] === 'review' && !$q->applyReady(),
-        'Отметка при подаче не относится к другому исходнику');
-    echo "OK: очередь, контроль качества, пилот, квота, версии, закрытые изображения, откат\n";
+    checkEditorial($job['companion'] === true, 'Отметка при подаче не относится к другому исходнику');
+    $failed = sampleEditorialPackage(9000066, false, true);
+    $q->complete((int)$job['id'], $job['lease'], $failed);
+    checkEditorial($q->byPublication(9000066)['status'] === 'skipped' && !$q->applyReady()
+        && !is_file(PUBLICATION_EDITORIAL_TEST_ROOT . $failed['cover']),
+        'Неуспешная автоматическая проверка исключает выпуск самостоятельного комплекта');
+    echo "OK: очередь, контроль качества, пилот, самостоятельная статья, квота, версии, закрытые изображения, откат\n";
 } finally {
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(PUBLICATION_EDITORIAL_TEST_ROOT,
         FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

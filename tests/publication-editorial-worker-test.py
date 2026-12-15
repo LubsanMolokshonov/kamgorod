@@ -118,6 +118,21 @@ class EditorialTest(unittest.TestCase):
                 error = db.execute('SELECT error FROM publication_editorial_jobs').fetchone()[0]
                 self.assertIn(reason,error)
                 self.assertNotIn('example',error)
+            # Публикуем практикум через тот же CLI, проверяем защиту тела с внешней ссылкой.
+            with db:
+                db.execute("DELETE FROM publication_editorial_jobs")
+                db.execute("UPDATE publication_editorial_settings SET mode='running',approved_pilot_hash=?",
+                           ('b'*64,))
+                db.execute("UPDATE publications SET title='Задания для занятия' WHERE id=11")
+            self.assertEqual(cmd('tick')['discovered'], 1)
+            job = cmd('claim', response=quota)
+            self.assertTrue(job['request']['companion'])
+            self.assertNotIn('example.invalid', worker.dump(job['request']))
+            res.update(companion=True, heading='Игра с фишками')
+            self.assertEqual(cmd('receive', job=job['job'], lease=job['lease'],
+                                 response=dict(quota, result=res))['status'], 'applied')
+            self.assertEqual(db.execute('SELECT content FROM publications').fetchone()[0], body)
+            self.assertEqual(cmd('tick')['applied'], 0)
             db.close()
 
     def test_cache_and_check(self):
@@ -179,6 +194,117 @@ class EditorialTest(unittest.TestCase):
             self.assertEqual(calls.count('analysis'),1)
             self.assertEqual(calls.count('edit'),2)
             self.assertEqual(calls.count('cover'),1)
+
+
+class AutonomousTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        (self.root / 'cache').mkdir()
+        self.calls = []
+        self.request = dict(companion=True, generation=1, input=dict(
+            title='Счёт дошкольников', html='<p>Тема</p>', annotation='Счёт', cover=None, inline=None))
+        self.draft = dict(html='<p>Выберите пару</p><!--illustration--><p>Проверьте</p>',
+                          heading='Сколько осталось фишек', annotation='Занятие', review='Игра',
+                          ready=True, safe=True)
+        self.plan = dict(headline='СЧЁТ', cover_scene='1', inline_scene='2',
+                         cover_alt='1', inline_alt='2', keep_cover=True, keep_inline=True)
+        self.check = dict(independent=True, self_contained=True, text_ok=True,
+                          cover_ok=True, inline_ok=True, review='Проверено', cover_alt='Стол', inline_alt='Фишки')
+        self.audit = dict(verified=True, needs_sources=False, review='Только пример')
+        for mocked in (patch.object(worker, 'ROOT', self.root), patch.object(worker, 'invoke', self.generate)):
+            mocked.start()
+            self.addCleanup(mocked.stop)
+
+    def generate(self, stage, prompt, images=(), picture=False, research=False):
+        self.calls.append(stage)
+        for role in ('cover', 'inline'):
+            if self.request['input'][role]:
+                self.assertNotIn(self.request['input'][role], prompt)
+        self.assertEqual(research, stage == 'sources')
+        if stage == 'analysis':
+            return dict(analysis='Приём', topics='Документ', safe=True)
+        if stage == 'sources':
+            return dict(verified=False, evidence='Частично https://pravo.gov.ru/info')
+        if stage == 'plan':
+            return self.plan
+        if stage in ('cover', 'inline'):
+            self.assertTrue(picture)
+            img = self.root / (stage + '.png')
+            Image.new('RGB', (1280,720), 'blue' if stage == 'cover' else 'green').save(img)
+            return img
+        if stage in ('check', 'final', 'companion_check', 'retained'):
+            self.assertEqual(len(images), 2)
+            self.assertTrue(all(path.is_file() for path in images))
+            if stage == 'retained':
+                return self.audit
+            if stage == 'companion_check' and self.calls.count(stage) == 1 and self.fix:
+                return dict(self.check, inline_ok=False, self_contained=False)
+            return self.check
+        if stage == 'edit':
+            return dict(self.draft, ready=False)
+        self.assertIn(stage, ('revision', 'companion'))
+        return self.draft
+
+    def test_companion_reuse(self):
+        self.fix = True
+        for role, color in [('cover','blue'), ('inline','orange')]:
+            raw = io.BytesIO()
+            Image.new('RGB', (1200,675), color).save(raw, 'WEBP')
+            self.request['input'][role] = base64.b64encode(raw.getvalue()).decode()
+        out = worker.process(self.request)
+        self.assertTrue(out['companion'] and out['passed'])
+        self.assertEqual(out['heading'], self.draft['heading'])
+        self.assertEqual(out['cover'], self.request['input']['cover'])
+        self.assertNotEqual(out['inline'], self.request['input']['inline'])
+        self.assertEqual(self.calls, ['companion','plan','companion_check','companion','inline','companion_check'])
+        count = len(self.calls)
+        self.assertEqual(out, worker.process(self.request))
+        self.assertEqual(len(self.calls), count)
+
+    def test_companion_new_and_cached(self):
+        self.fix = False
+        out = worker.process(self.request)
+        self.assertTrue(out['passed'])
+        self.assertEqual(self.calls, ['companion','plan','cover','inline','companion_check'])
+        self.request['generation'] += 1
+        folder = self.root / 'cache' / worker.key([self.request['input'], 2])
+        folder.mkdir()
+        (folder/'plan.json').write_text(worker.dump(self.plan))
+        (folder/'draft.json').write_text(worker.dump(dict(self.draft, ready=False)))
+        for role in ('cover', 'inline'):
+            (folder/f'{role}-1.webp').write_bytes(base64.b64decode(out[role]))
+        self.calls.clear()
+        self.check['self_contained'] = False
+        self.assertFalse(worker.process(self.request)['passed'])
+        self.assertEqual(self.calls, ['companion','companion_check','companion'])
+        self.request['generation'] += 1
+        self.calls.clear()
+        self.draft['safe'] = False
+        with self.assertRaises(ValueError):
+            worker.process(self.request)
+        self.assertEqual(self.calls, ['companion'])
+        self.request['companion'] = 'true'
+        with self.assertRaises(ValueError):
+            worker.process(self.request)
+        original = self.request['input']
+        self.assertTrue(worker.repeated_text(original, dict(self.draft, heading=original['title'])))
+        original['annotation'] = ' '.join(map(str, range(14)))
+        self.assertTrue(worker.repeated_text(original, dict(self.draft, annotation=original['annotation'])))
+
+    def test_retained_facts(self):
+        self.request.pop('companion')
+        self.assertTrue(worker.process(self.request)['passed'])
+        self.assertEqual(self.calls[-3:], ['revision', 'final', 'retained'])
+        for url, expected in [('https://other.invalid/', False), ('https://pravo.gov.ru/info2', False),
+                              ('Документ https://pravo.gov.ru/info. Подтверждено', True)]:
+            self.request['generation'] += 1
+            self.audit.update(needs_sources=True, review=url)
+            self.assertEqual(worker.process(self.request)['passed'], expected)
+        self.audit['verified'] = False
+        self.request['generation'] += 1
+        self.assertFalse(worker.process(self.request)['passed'])
 
 
 if __name__ == '__main__':

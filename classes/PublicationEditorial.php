@@ -11,7 +11,7 @@ final class PublicationEditorial
     private const PREVIOUS_TERMS = '2026-12-15-v1';
     public const STATUSES = [
         'queued', 'processing', 'review', 'waiting_consent', 'ready',
-        'applied', 'failed', 'rolled_back', 'stale',
+        'applied', 'failed', 'rolled_back', 'stale', 'skipped',
     ];
     private const SOURCE = "t.slug='article' AND p.source IN ('generator','upload')
         AND COALESCE(p.redirect_to_slug,'')='' AND COALESCE(p.slug,'')<>''";
@@ -235,6 +235,37 @@ final class PublicationEditorial
         return $row ?: null;
     }
 
+    /** Однократный перевод прежних ожиданий в новый процесс. Не одобряет старые комплекты. */
+    public function resumeAutomatic(?string $expectedHash = null): array
+    {
+        return $this->atomic(function ($settings) use ($expectedHash) {
+            if (!$settings['approved_pilot_hash'] || $settings['mode'] !== 'running') {
+                throw new LogicException('Очередь не запущена');
+            }
+            $rows = $this->query("SELECT j.id,j.publication_id,j.user_id,j.status,j.generation,j.input_hash,j.package_hash
+                FROM publication_editorial_jobs j WHERE j.is_pilot=0 AND j.generation=1
+                  AND j.status IN ('review','waiting_consent') ORDER BY j.id" . $this->lock)->fetchAll(PDO::FETCH_ASSOC);
+            $valid = [];
+            foreach ($rows as $j) {
+                if ($this->matches($j, $this->publication((int)$j['publication_id'], $expectedHash !== null))) {
+                    $valid[] = $j;
+                }
+            }
+            $hash = hash('sha256', self::json($valid));
+            if ($expectedHash !== null) {
+                if (!$valid || !hash_equals($hash, $expectedHash)) throw new LogicException('Состав очереди изменился');
+                foreach ($valid as $j) {
+                    // Сохраняем input_hash при возврате. Смена оригинала после проверки остановит выдачу.
+                    $this->query("UPDATE publication_editorial_jobs SET generation=generation+1,attempts=0,package_hash=''
+                        WHERE id=?", [$j['id']]);
+                    $this->transition((int)$j['id'], 'queued');
+                }
+            }
+            return ['eligible'=>count($valid), 'excluded'=>count($rows)-count($valid), 'sha256'=>$hash,
+                'queued'=>$expectedHash === null ? 0 : count($valid)];
+        });
+    }
+
     public function claim(?int $pilotPublicationId = null): ?array
     {
         return $this->atomic(function ($settings) use ($pilotPublicationId) {
@@ -277,7 +308,9 @@ final class PublicationEditorial
             $this->query("UPDATE publication_editorial_jobs SET status='processing', input_hash=?, is_pilot=?, filtered_input=0,
                 lease=?, next_attempt=?, attempts=attempts+1, error='', updated_at=? WHERE id=?",
                 [self::fingerprint($p), (int)$pilot, $lease, self::now(self::LEASE_SECONDS), $now, $jobId]);
-            return $this->getJob($jobId) + ['lease' => $lease, 'publication' => $p + $author];
+            $claimed = $this->getJob($jobId);
+            return $claimed + ['lease' => $lease, 'publication' => $p + $author,
+                'companion' => !$pilot && !$this->submittedForEditing($claimed)];
         });
     }
 
@@ -325,7 +358,8 @@ final class PublicationEditorial
         $this->atomic(function () use ($jobId, $lease, $reason, $retry) {
             $job = $this->leased($jobId, $lease);
             $attempts = (int)$job['attempts'];
-            $status = !$retry ? 'review' : ($attempts < self::MAX_ATTEMPTS ? 'queued' : 'failed');
+            $status = !$retry ? ($job['is_pilot'] ? 'review' : 'skipped')
+                : ($attempts < self::MAX_ATTEMPTS ? 'queued' : 'failed');
             $message = trim(preg_split('/[\r\n]/', $reason, 2)[0] ?? '');
             if (!$message || !preg_match('/^[\p{Cyrillic}a-z0-9 ,.…:;–()«»!_-]{1,300}$/iuD', $message)
                 || preg_match('/token|password|api[ _-]?key|secret|sk-|bearer|[a-z0-9]{24}/i', $message)) {
@@ -365,16 +399,18 @@ final class PublicationEditorial
                 return;
             }
             PublicationEditorialPackage::verify($package, (int)$p['id']);
-            $terms = $this->submittedForEditing($job);
-            $manual = !$terms || $job['is_pilot'] || $job['filtered_input'] || !$package['passed'];
+            $isFeature = !empty($package['companion']);
+            $needsFeature = $job['filtered_input'] || !$this->submittedForEditing($job);
+            $ready = !$job['is_pilot'] && $package['passed'] && $isFeature === $needsFeature;
             $this->query('INSERT INTO publication_editorial_revisions
                 (job_id,generation,input_hash,package_hash,original,package,created_at,approved_at)
                 VALUES (?,?,?,?,?,?,?,?)',
                 [$jobId, $job['generation'], $job['input_hash'], $package['hash'], (string)$p['content'],
-                self::json($package), self::now(), $manual ? null : self::now()]);
+                self::json($package), self::now(), $ready ? self::now() : null]);
             $this->query('UPDATE publication_editorial_jobs SET package_hash=? WHERE id=?', [$package['hash'], $jobId]);
-            $this->transition($jobId, $manual ? 'review' : 'ready',
-                $terms ? '' : 'Проверьте право редакции изменить текст и добавить иллюстрации для этой статьи.');
+            $status = $ready ? 'ready' : ($job['is_pilot'] ? 'review' : 'skipped');
+            $this->transition($jobId, $status, $status !== 'skipped' ? '' :
+                ($package['passed'] ? 'Не совпал вид материала' : 'Автоматическая проверка не пройдена. Исходник сохранён.'));
         });
     }
 
@@ -397,11 +433,43 @@ final class PublicationEditorial
         return $r;
     }
 
+    /** Публичная проекция. Не отдаём журнал проверок, исходник, снимок строки или данные учётной записи. */
+    public function companion(array $publication): ?array
+    {
+        if (($publication['status'] ?? '') !== 'published' || empty($publication['cover_image_url'])) return null;
+        $r = $this->query("SELECT r.package,j.package_hash FROM publication_editorial_jobs j
+            JOIN publication_editorial_revisions r ON r.job_id=j.id AND r.generation=j.generation
+                AND r.package_hash=j.package_hash AND r.input_hash=j.input_hash
+            WHERE j.publication_id=? AND j.user_id=? AND j.status='applied' AND r.output_hash=?
+                AND r.applied_at IS NOT NULL AND r.rolled_back_at IS NULL",
+            [$publication['id'], $publication['user_id'], self::fingerprint($publication)])->fetch(PDO::FETCH_ASSOC);
+        if (!$r) return null;
+        $package = json_decode($r['package'], true, 64, JSON_THROW_ON_ERROR);
+        if (empty($package['companion']) || empty($package['passed'])
+            || $package['cover'] !== $publication['cover_image_url'] || !hash_equals($r['package_hash'], $package['hash'])) return null;
+        PublicationEditorialPackage::verify($package, (int)$publication['id']);
+        return array_intersect_key($package, array_flip(['heading','annotation','html','cover','cover_alt']));
+    }
+
+    /** Повторно используем только проверяемые кадры предыдущего комплекта этой же статьи. */
+    public function previousImages(array $job): array
+    {
+        if ($job['generation'] <= 1) return [];
+        $r = $this->query("SELECT package, package_hash FROM publication_editorial_revisions WHERE job_id=?
+            AND generation=? AND input_hash=? AND applied_at IS NULL AND rolled_back_at IS NULL",
+            [$job['id'], $job['generation'] - 1, $job['input_hash']])->fetch(PDO::FETCH_ASSOC);
+        if (!$r) return [];
+        $package = json_decode($r['package'], true, 64, JSON_THROW_ON_ERROR);
+        PublicationEditorialPackage::verify($package, (int)$job['publication_id']);
+        if (!hash_equals($r['package_hash'], $package['hash'])) throw new LogicException('Подмена комплекта');
+        return ['cover' => $package['cover_data'], 'inline' => $package['inline_data']];
+    }
+
     public function preview(int $jobId): array
     {
         $r = $this->revision($this->getJob($jobId));
         return ['original' => $r['original']] + array_intersect_key($r['package'],
-            array_flip(['html','annotation','cover','inline','cover_alt','inline_alt','review']));
+            array_flip(['html','annotation','cover','inline','cover_alt','inline_alt','review','companion','heading']));
     }
 
     public function image(int $jobId, string $role): string
@@ -444,7 +512,7 @@ final class PublicationEditorial
     {
         $this->atomic(function () use ($jobId, $packageHash) {
             $job = $this->getJob($jobId);
-            if (!in_array($job['status'], ['review','waiting_consent'], true)) throw new LogicException('Редакция не ожидает проверки');
+            if (!$job['is_pilot'] || $job['status'] !== 'review') throw new LogicException('Пилот не ожидает проверки');
             $this->revision($job, $packageHash);
             if (!$this->matches($job, $this->publication((int)$job['publication_id'], true))) {
                 $this->transition($jobId, 'stale', 'Исходная статья изменилась');
@@ -459,7 +527,7 @@ final class PublicationEditorial
         });
     }
 
-    /** Каждая версия в своей транзакции. Старые waiting_consent разбирает редактор. */
+    /** Каждая версия в своей транзакции. */
     public function applyReady(int $limit = 5, bool $dryRun = false): int
     {
         $limit = max(1, min(50, $limit));
@@ -493,29 +561,44 @@ final class PublicationEditorial
             }
             $r = $this->revision($job);
             if (!$r['approved_at'] || $r['applied_at']) throw new LogicException('Неверное состояние редакции');
-            if ($dryRun) return true;
             $package = $r['package'];
-            $next = array_replace($p, [
-                'content' => $package['html'], 'annotation' => $package['annotation'],
-                'cover_image_url' => $package['cover'], 'cover_status' => 'done', 'format_status' => 'done',
-            ]);
+            $isFeature = !empty($package['companion']);
+            if (!$job['is_pilot'] && (!$package['passed']
+                || $isFeature !== ($job['filtered_input'] || !$this->submittedForEditing($job)))) {
+                if (!$dryRun) $this->transition($id, 'skipped', 'Условия выпуска изменились. Исходник сохранён.');
+                return false;
+            }
+            if ($dryRun) return true;
+            // У отдельного практикума собственный текст в revisions. Для карточек меняется обложка.
+            $next = array_replace($p, ['cover_image_url' => $package['cover'], 'cover_status' => 'done']);
+            if (!$isFeature) {
+                $next['content'] = $package['html'];
+                $next['annotation'] = $package['annotation'];
+                $next['format_status'] = 'done';
+            }
             $this->query('UPDATE publication_editorial_revisions SET backup_json=?, output_hash=?, applied_at=?
                 WHERE job_id=? AND generation=?', [self::json($p), self::fingerprint($next), self::now(), $id, $job['generation']]);
             PublicationEditorialPackage::publish($package);
-            $this->writeFields($next);
+            $this->writeFields($next, $isFeature);
             $this->transition($id, 'applied');
             return true;
         });
     }
 
-    private function writeFields(array $p): void
+    private function writeFields(array $p, bool $coverOnly): void
     {
-        // MySQL вычисляет присваивания слева направо. Сначала сохраняем исходное содержимое.
-        $written = $this->query("UPDATE publications SET content_original=COALESCE(NULLIF(content_original,''),content),
-            content=?, annotation=?, cover_image_url=?, cover_status=?, format_status=?
-            WHERE id=? AND slug=? AND user_id=? AND status='published'",
-            [$p['content'], $p['annotation'], $p['cover_image_url'], $p['cover_status'], $p['format_status'],
-             $p['id'], $p['slug'], $p['user_id']]);
+        if ($coverOnly) {
+            $written = $this->query("UPDATE publications SET cover_image_url=?, cover_status=?
+                WHERE id=? AND slug=? AND user_id=? AND status='published'",
+                [$p['cover_image_url'], $p['cover_status'], $p['id'], $p['slug'], $p['user_id']]);
+        } else {
+            // MySQL вычисляет присваивания слева направо. Сначала сохраняем исходное содержимое.
+            $written = $this->query("UPDATE publications SET content_original=COALESCE(NULLIF(content_original,''),content),
+                content=?, annotation=?, cover_image_url=?, cover_status=?, format_status=?
+                WHERE id=? AND slug=? AND user_id=? AND status='published'",
+                [$p['content'], $p['annotation'], $p['cover_image_url'], $p['cover_status'], $p['format_status'],
+                 $p['id'], $p['slug'], $p['user_id']]);
+        }
         if ($written->rowCount() !== 1) throw new RuntimeException('Обновление не затронуло ровно одну статью');
         $stored = $this->publication((int)$p['id'], true);
         if (!$stored || !hash_equals(self::fingerprint($p), self::fingerprint($stored))) {
@@ -540,7 +623,9 @@ final class PublicationEditorial
             }
             $backup = json_decode($r['backup_json'], true, 64, JSON_THROW_ON_ERROR);
             if (!$this->matches($job, $backup)) throw new LogicException('Резервная копия не соответствует исходной версии');
-            $this->writeFields($backup);
+            $coverOnly = $p['content'] === $backup['content'] && $p['annotation'] === $backup['annotation']
+                && $p['format_status'] === $backup['format_status'];
+            $this->writeFields($backup, $coverOnly);
             $this->query('UPDATE publication_editorial_revisions SET rolled_back_at=? WHERE job_id=? AND generation=?',
                 [self::now(), $jobId, $job['generation']]);
             $this->transition($jobId, 'rolled_back');

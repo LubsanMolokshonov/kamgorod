@@ -116,7 +116,7 @@ if ($useSharedBreadcrumbs) {
     <meta property="og:locale" content="ru_RU">
     <meta property="og:image" content="<?php echo $ogImage; ?>">
     <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    <meta property="og:image:height" content="<?= (int)($ogImageHeight ?? 630) ?>">
 
 <?php if (!empty($articlePublishedTime)): ?>
     <meta property="article:published_time" content="<?= htmlspecialchars($articlePublishedTime, ENT_QUOTES, 'UTF-8') ?>">

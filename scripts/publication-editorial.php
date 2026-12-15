@@ -28,6 +28,13 @@ try {
     if ($argc === 1 || ($argc === 2 && $argv[1] === '--dry-run')) {
         journalOutput(['state' => $queue->state(), 'would_apply' => $queue->applyReady(5, true)]);
     }
+    if ($argc === 3 && $argv[1] === '--dry-run' && $argv[2] === 'automatic') {
+        journalOutput($queue->resumeAutomatic());
+    }
+    if ($argc === 4 && $argv[1] === '--apply' && $argv[2] === 'automatic'
+        && preg_match('/^--approved-sha256=([a-f0-9]{64})$/D', $argv[3], $match)) {
+        journalOutput($queue->resumeAutomatic($match[1]));
+    }
     if ($argc === 7 && in_array($argv[1], ['--dry-run','--apply'], true) && $argv[2] === 'reference'
         && ctype_digit($argv[3]) && preg_match('/^[a-z0-9-]+$/D', $argv[4])
         && preg_match('/^[a-f0-9]{64}$/D', $argv[5]) && preg_match('/^--approved-sha256=([a-f0-9]{64})$/D', $argv[6], $match)) {
@@ -67,9 +74,20 @@ try {
         $job = $queue->claim($pilot);
         if (!$job) { journalOutput(['status'=>'idle']); }
         try {
-            $prepared = PublicationEditorialPackage::forWorker($job['publication']);
-            $input = $prepared['input'];
-            if ($prepared['filtered']) { $queue->markFiltered((int)$job['id'], $job['lease']); }
+            $companion = $job['companion'];
+            if (!$companion) {
+                try {
+                    $input = PublicationEditorialPackage::input($job['publication']);
+                } catch (RuntimeException $blocked) {
+                    if ($job['is_pilot']) throw $blocked;
+                    $queue->markFiltered((int)$job['id'], $job['lease']);
+                    $companion = true;
+                }
+            }
+            if ($companion) {
+                $input = PublicationEditorialPackage::topic($job['publication']);
+                $input = $queue->previousImages($job) + $input;
+            }
         } catch (Throwable $e) {
             // Пишем категорию без фрагментов статьи, путей и деталей исключений.
             $reason = match (true) {
@@ -82,7 +100,7 @@ try {
             journalOutput(['status'=>'review']);
         }
         journalOutput(['status'=>'claimed', 'job'=>(int)$job['id'], 'lease'=>$job['lease'],
-            'request'=>['action'=>'process', 'generation'=>(int)$job['generation'], 'input'=>$input]]);
+            'request'=>['action'=>'process', 'generation'=>(int)$job['generation'], 'companion'=>$companion, 'input'=>$input]]);
     }
     $id = $data['job'] ?? null;
     $lease = $data['lease'] ?? '';
@@ -113,7 +131,7 @@ try {
     } else {
         $reason = $response['reason'] ?? '';
         if (!is_string($reason) || !preg_match('/^[a-z_]{1,36}$/D', $reason)) { $reason = 'review'; }
-        $queue->fail($id, $lease, 'Проверить обработчик журнала: ' . $reason, $status === 'retry');
+        $queue->fail($id, $lease, 'Обработка не завершена. Причина — ' . $reason, $status === 'retry');
     }
     journalOutput(['status'=>$queue->getJob($id)['status']]);
 } catch (Throwable $e) {
