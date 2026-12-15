@@ -19,6 +19,7 @@
  */
 
 if (php_sapi_name() !== 'cli') {
+    http_response_code(403);
     die('CLI only');
 }
 
@@ -66,13 +67,16 @@ try {
         exit(0);
     }
 
+    // Статьи педагогов обрабатываются отдельной очередью. Не перезаписываем
+    // запись, если за время генерации изменились тип, статус или сам текст.
+    $eligible = "source = 'upload' AND status = 'published' AND format_status = 'pending'
+                 AND NOT EXISTS (SELECT 1 FROM publication_types t
+                                 WHERE t.id = publications.publication_type_id AND t.slug = 'article')";
+    $where = "id = ? AND {$eligible} AND BINARY content = BINARY ?";
     $candidates = $database->query(
         "SELECT id, slug, content, content_original
          FROM publications
-         WHERE source = 'upload'
-           AND status = 'published'
-           AND format_status = 'pending'
-           AND content IS NOT NULL AND content <> ''
+         WHERE {$eligible} AND content IS NOT NULL AND content <> ''
          ORDER BY published_at DESC
          LIMIT " . PUB_FORMAT_BATCH
     );
@@ -96,19 +100,19 @@ try {
                 if ($pub['content_original'] === null) {
                     $update['content_original'] = $pub['content'];
                 }
-                $database->update('publications', $update, 'id = ?', [$pub['id']]);
+                if (!$database->update('publications', $update, $where, [$pub['id'], $pub['content']])) { continue 2; }
                 $done++;
                 echo date('Y-m-d H:i:s') . " - DONE #{$pub['id']} ({$pub['slug']})\n";
                 break;
 
             case 'skipped':
-                $database->update('publications', ['format_status' => 'skipped'], 'id = ?', [$pub['id']]);
+                if (!$database->update('publications', ['format_status' => 'skipped'], $where, [$pub['id'], $pub['content']])) { continue 2; }
                 $skipped++;
                 echo date('Y-m-d H:i:s') . " - SKIP #{$pub['id']} — {$result['reason']}\n";
                 break;
 
             case 'failed':
-                $database->update('publications', ['format_status' => 'failed'], 'id = ?', [$pub['id']]);
+                if (!$database->update('publications', ['format_status' => 'failed'], $where, [$pub['id'], $pub['content']])) { continue 2; }
                 $failed++;
                 echo date('Y-m-d H:i:s') . " - FAIL #{$pub['id']} — {$result['reason']}\n";
                 break;

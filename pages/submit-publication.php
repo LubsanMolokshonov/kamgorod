@@ -269,7 +269,7 @@ include __DIR__ . '/../includes/header-redesign.php';
                   <select class="form-control" id="publication_type" name="publication_type_id" required>
                     <option value="">Выберите тип</option>
                     <?php foreach ($types as $type): ?>
-                      <option value="<?php echo $type['id']; ?>"><?php echo htmlspecialchars($type['name']); ?></option>
+                      <option value="<?php echo $type['id']; ?>"<?= $type['slug'] === 'article' ? ' data-article="1"' : '' ?>><?php echo htmlspecialchars($type['name']); ?></option>
                     <?php endforeach; ?>
                   </select>
                   <div class="error-message"></div>
@@ -312,6 +312,10 @@ include __DIR__ . '/../includes/header-redesign.php';
                 <a href="/oferta-meropriyatiya/" target="_blank">Договора‑оферты</a>
                 и&nbsp;даю согласие на&nbsp;<a href="/politika-konfidencialnosti/" target="_blank">обработку персональных данных</a>
               </label>
+            </div>
+
+            <div id="articleConsentBlock" hidden>
+              <?php require_once __DIR__ . '/../includes/publication-editorial-consent.php'; renderPublicationEditorialConsent($db); ?>
             </div>
 
             <!-- Submit -->

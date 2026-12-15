@@ -1,0 +1,14 @@
+[Unit]
+Description=Редактура журнала ФГОС-практикума
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=85min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/fgos-journal
+ExecStart=/usr/bin/python3 -IB /var/lib/fgos-journal/driver.py --apply

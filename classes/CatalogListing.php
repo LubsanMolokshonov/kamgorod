@@ -57,7 +57,7 @@ class CatalogListing {
         if ($section === 'publikacii') {
             $this->from .= ' LEFT JOIN publication_types pt ON pt.id = p.publication_type_id LEFT JOIN users u ON u.id = p.user_id';
             $wheres[] = 'p.id NOT IN (' . implode(',', publicationSeoExcludedIds()) . ')';
-            $this->columns .= ', p.source, p.annotation, p.published_at, p.created_at, p.views_count, p.rating_count, p.rating_avg, pt.name AS type_name, u.full_name AS author_name';
+            $this->columns .= ', p.source, p.annotation, p.cover_image_url, p.published_at, p.created_at, p.views_count, p.rating_count, p.rating_avg, pt.name AS type_name, u.full_name AS author_name';
             $this->order = 'p.published_at DESC, p.id DESC';
             // В публичном каталоге и поиске один и тот же доступный роботам набор.
             $wheres[] = "(p.redirect_to_slug IS NULL OR p.redirect_to_slug = '')";

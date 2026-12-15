@@ -177,3 +177,7 @@ __pycache__/
 /scripts/reply_alerts_batch_20261113.php
 /scripts/reply_alerts_batch_20261117.php
 /scripts/reply_alerts_batch_20261127.php
+
+# Версионные иллюстрации пользовательского журнала и кэш Python
+/assets/images/blog/journal/
+/scripts/journal-worker/__pycache__/

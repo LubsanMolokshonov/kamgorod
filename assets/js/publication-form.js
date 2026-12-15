@@ -6,6 +6,22 @@ document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('publicationForm');
     if (!form) return;
 
+    const typeField = form.querySelector('#publication_type');
+    const consentBlock = form.querySelector('#articleConsentBlock');
+    const consent = form.querySelector('#editorialConsent');
+    function syncArticleConsent() {
+        if (!typeField || !consentBlock) return;
+        const selected = typeField.options[typeField.selectedIndex];
+        const isArticle = selected && selected.dataset.article === '1';
+        consentBlock.hidden = !isArticle;
+        if (!consent) return;
+        consent.disabled = !isArticle;
+        if (!isArticle) consent.checked = false;
+    }
+    if (typeField) typeField.addEventListener('change', syncArticleConsent);
+    window.addEventListener('pageshow', syncArticleConsent);
+    syncArticleConsent();
+
     // Character counter for annotation
     const annotation = document.getElementById('annotation');
     const annotationCount = document.getElementById('annotationCount');
@@ -272,6 +288,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var typeSelect = document.getElementById('publication_type');
         if (typeSelect && !typeSelect.value && suggestions.publication_type_id) {
             typeSelect.value = suggestions.publication_type_id;
+            syncArticleConsent();
             clearError(typeSelect);
         }
 

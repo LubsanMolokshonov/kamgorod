@@ -41,9 +41,21 @@ try {
         $total = $publicationObj->countPublished($filters);
     }
 
-    // Enrich publications with tags
+    // Из p.* и t.* отдаём только публичные данные карточки. Оригиналы,
+    // сведения о файлах и служебные поля проверки остаются на сервере.
+    $cardFields = array_flip([
+        'id', 'slug', 'source', 'title', 'annotation', 'cover_image_url', 'published_at',
+        'type_name', 'type_slug', 'publication_type_id', 'author_name', 'views_count',
+        'rating_count', 'rating_avg',
+    ]);
+    $tagFields = array_flip(['id', 'name', 'slug', 'tag_type']);
     foreach ($publications as &$pub) {
-        $pub['tags'] = $publicationObj->getTags($pub['id']);
+        $pub = array_intersect_key($pub, $cardFields);
+        $pub['cover_image_url'] = getPublicationCoverUrl($pub);
+        $pub['tags'] = array_map(
+            static fn(array $tag): array => array_intersect_key($tag, $tagFields),
+            $publicationObj->getTags($pub['id'])
+        );
         $pub['url'] = getPublicationUrl($pub) ?? '/zhurnal/';
 
         // Format date
@@ -52,6 +64,7 @@ try {
             $pub['formatted_date'] = $date->format('d.m.Y');
         }
     }
+    unset($pub);
 
     echo json_encode([
         'success' => true,

@@ -14,6 +14,7 @@
  */
 
 if (php_sapi_name() !== 'cli') {
+    http_response_code(403);
     die('CLI only');
 }
 
@@ -61,11 +62,18 @@ try {
         exit(0);
     }
 
+    // Статьи педагогов обрабатываются отдельной очередью. При записи ещё
+    // раз проверяем тип и состояние публикации на случай изменения за время генерации.
+    $where = "id = ? AND status = 'published' AND cover_status = 'pending'
+              AND (COALESCE(source, '') NOT IN ('upload', 'generator')
+                   OR NOT EXISTS (SELECT 1 FROM publication_types t
+                                  WHERE t.id = publications.publication_type_id AND t.slug = 'article'))";
     $candidates = $database->query(
         "SELECT p.id, p.title, p.slug, p.annotation, t.name AS type_name
          FROM publications p
          LEFT JOIN publication_types t ON t.id = p.publication_type_id
          WHERE p.status = 'published' AND p.cover_status = 'pending'
+           AND (COALESCE(p.source, '') NOT IN ('upload', 'generator') OR COALESCE(t.slug, '') <> 'article')
          ORDER BY p.published_at DESC
          LIMIT " . PUB_IMAGE_BATCH
     );
@@ -78,16 +86,16 @@ try {
         $path = $art->generateAndStore($prompt, (string)$pub['slug'], '16:9');
 
         if ($path !== null) {
-            $database->update('publications', [
+            if (!$database->update('publications', [
                 'cover_image_url' => '/' . ltrim($path, '/'),
                 'cover_status' => 'done',
-            ], 'id = ?', [$pub['id']]);
+            ], $where, [$pub['id']])) { continue; }
             $done++;
             echo date('Y-m-d H:i:s') . " - OK #{$pub['id']} → {$path}\n";
         } else {
-            $database->update('publications', [
+            if (!$database->update('publications', [
                 'cover_status' => 'failed',
-            ], 'id = ?', [$pub['id']]);
+            ], $where, [$pub['id']])) { continue; }
             $failed++;
             echo date('Y-m-d H:i:s') . " - FAIL #{$pub['id']} ({$pub['slug']})\n";
         }

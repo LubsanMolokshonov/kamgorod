@@ -17,20 +17,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-if (!isset($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
+if (!is_string($_POST['csrf_token'] ?? null) || !validateCSRFToken($_POST['csrf_token'])) {
     echo json_encode(['success' => false, 'message' => 'Недействительный токен безопасности']);
     exit;
 }
 
 $sessionToken = $_POST['session_token'] ?? '';
-if (empty($sessionToken)) {
+if (!is_string($sessionToken) || $sessionToken === '') {
     echo json_encode(['success' => false, 'message' => 'Сессия не найдена']);
     exit;
 }
 
 try {
     $generator = new ArticleGenerator($db);
-    $result = $generator->publish($sessionToken);
+    $consentVersion = $_POST['editorial_consent'] ?? '';
+    $result = $generator->publish($sessionToken, is_string($consentVersion) ? $consentVersion : '');
 
     echo json_encode([
         'success' => true,
@@ -42,5 +43,5 @@ try {
 
 } catch (Exception $e) {
     error_log("Publish generated article error: " . $e->getMessage());
-    echo json_encode(['success' => false, 'message' => 'Ошибка публикации: ' . $e->getMessage()]);
+    echo json_encode(['success' => false, 'message' => 'Не удалось опубликовать статью. Проверьте сессию и повторите попытку.']);
 }

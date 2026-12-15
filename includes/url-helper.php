@@ -40,6 +40,26 @@ function getPublicationUrl(array $publication): ?string {
     return $path !== null ? publicationSeoPath($path) : null;
 }
 
+/** Общие для карточки, статьи и Open Graph пути редакционных и старых обложек YandexART. */
+function getPublicationCoverUrl(array $publication): ?string {
+    $path = $publication['cover_image_url'] ?? null;
+    if (!is_string($path) || !preg_match(
+        '~^/(?:assets/images/blog/(?:[a-z0-9_-]+/)*[a-z0-9_-]+\.(?:webp|jpe?g|png)'
+        . '|uploads/publications/\d{4}/\d{2}/[a-z0-9-]+_img_\d{8}\.jpeg)$~iD',
+        $path
+    )) return null;
+    $file = dirname(__DIR__) . $path;
+    return is_file($file) && realpath($file) === $file ? $path : null;
+}
+
+/** Пустой alt не дублирует соседний заголовок той же ссылки. */
+function publicationCardCover(array $publication): string {
+    $url = getPublicationCoverUrl($publication);
+    if ($url === null) return '';
+    return '<img class="pub-card-cover" src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8')
+        . '" alt="" width="1200" height="675" loading="lazy" decoding="async">';
+}
+
 /** Нормализация только внутренних ссылок на HTML, без изменения query/hash. */
 function normalizeInternalUrl(string $url): string {
     if ($url === '' || $url[0] === '#' || preg_match('/[\x00-\x20<>"\'\\\\]/', $url)

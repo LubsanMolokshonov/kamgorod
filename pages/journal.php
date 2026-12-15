@@ -360,13 +360,10 @@ include __DIR__ . '/../includes/header-redesign.php';
             <?php foreach ($publications as $pub):
                 $publicationUrl = getPublicationUrl($pub);
                 if ($publicationUrl === null) continue;
+                $cover = publicationCardCover($pub);
             ?>
-              <a class="rd-card pub-card<?php echo !empty($pub['cover_image_url']) ? ' has-cover' : ''; ?>" href="<?= htmlspecialchars($publicationUrl, ENT_QUOTES, 'UTF-8') ?>">
-                <?php if (!empty($pub['cover_image_url'])): ?>
-                  <img class="pub-card-cover" src="<?php echo htmlspecialchars($pub['cover_image_url']); ?>" alt="<?php echo htmlspecialchars($pub['title']); ?>" loading="lazy">
-                <?php else: ?>
-                  <div class="rd-card-pat"></div>
-                <?php endif; ?>
+              <a class="rd-card pub-card<?= $cover ? ' has-cover' : '' ?>" href="<?= htmlspecialchars($publicationUrl, ENT_QUOTES, 'UTF-8') ?>">
+                <?= $cover ?: '<div class="rd-card-pat"></div>' ?>
                 <div class="rd-card-tags">
                   <?php if (!empty($pub['type_name'])): ?>
                     <span class="rd-tag indigo"><?php echo htmlspecialchars($pub['type_name']); ?></span>

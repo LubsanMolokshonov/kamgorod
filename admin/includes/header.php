@@ -133,6 +133,10 @@ $currentAdmin = Admin::verifySession();
                     <span>UTM-аналитика</span>
                 </a>
 
+                <a href="/admin/publication-editorial/" class="nav-item <?= str_contains($_SERVER['PHP_SELF'], '/publication-editorial/') ? 'active' : '' ?>">
+                    <span class="nav-icon">✎</span>
+                    <span>Редактура журнала</span>
+                </a>
                 <a href="/admin/publication-shares/" class="nav-item <?php echo strpos($_SERVER['PHP_SELF'], '/publication-shares/') !== false ? 'active' : ''; ?>">
                     <span class="nav-icon">📤</span>
                     <span>Шеринг публикаций</span>

@@ -281,7 +281,12 @@ $(function() {
         $('#confirmAuthor').text($('#gen_author_name').val());
         $('#confirmOrg').text($('#gen_organization').val());
         $('#confirmTitle').text($('#articleTitle').text());
-        $('#agreePublish').prop('checked', false);
+        $('#agreePublish, #editorialConsent').prop('checked', false);
+        const ownerEmail = $('#gen_email').prop('defaultValue');
+        const isOwner = !!ownerEmail && ownerEmail.toLowerCase() === $('#gen_email').val().trim().toLowerCase()
+            && $('#editorialConsent').length > 0;
+        $('#editorialConsent').prop('disabled', !isOwner).closest('label').toggle(isOwner);
+        $('#editorialCabinetNote').prop('hidden', isOwner);
         $('#publishBtn').prop('disabled', true);
         goToStep(5);
     });
@@ -302,7 +307,8 @@ $(function() {
             method: 'POST',
             data: {
                 csrf_token: csrfToken,
-                session_token: sessionToken
+                session_token: sessionToken,
+                editorial_consent: $('#editorialConsent:checked:enabled').val() || ''
             },
             dataType: 'json',
             timeout: 30000,

@@ -208,6 +208,10 @@ try {
     ];
 
     $publicationId = $publicationObj->create($publicationData);
+    if (!empty($_POST['editorial_consent'])) {
+        require_once __DIR__ . '/../includes/publication-editorial-consent.php';
+        recordPublicationEditorialConsent($db, (int)$publicationId, (int)$userId, $_POST['editorial_consent']);
+    }
 
     // Create certificate record
     $certificateId = $certObj->create([

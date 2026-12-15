@@ -87,13 +87,15 @@
 
 /* ---------- Карточка публикации в каталоге ---------- */
 .rd-card.pub-card { gap: 10px; }
-.rd-card.pub-card.has-cover { padding-top: 0; }
+.rd-card.pub-card.has-cover { padding-top: 0; min-width: 0; overflow-wrap: anywhere; }
 .rd-card.pub-card .pub-card-cover {
   display: block;
   width: calc(100% + 40px);
-  margin: -20px -20px 12px;
+  max-width: none;
+  height: auto;
+  margin: 0 -20px 12px;
   aspect-ratio: 16 / 9;
-  object-fit: cover;
+  object-fit: contain;
 }
 .rd-card.pub-card .pub-card-cover[src*="ktp2026"] {
   object-position: top;
@@ -102,7 +104,7 @@
   object-position: center top;
 }
 @media (max-width: 600px) {
-  .rd-card.pub-card .pub-card-cover { width: calc(100% + 24px); margin: -12px -12px 10px; }
+  .rd-card.pub-card .pub-card-cover { width: calc(100% + 24px); margin: 0 -12px 10px; }
 }
 .rd-card.pub-card .pub-meta-line {
   display: flex;

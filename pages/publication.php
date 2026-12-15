@@ -197,8 +197,9 @@ $additionalJS = [
 ];
 
 $ogType = 'article';
-$ogImage = !empty($publication['cover_image_url'])
-    ? SITE_URL . '/' . ltrim($publication['cover_image_url'], '/')
+$publicationCover = getPublicationCoverUrl($publication);
+$ogImage = $publicationCover
+    ? rtrim(SITE_URL, '/') . $publicationCover
     : SITE_URL . '/og-image/publication/' . $publication['slug'] . '.jpg';
 $pageEditorial = seoEditorial(seoPageData($db), $publication);
 $articlePublishedTime = seoPublicationTime($publication['published_at']);
@@ -248,8 +249,8 @@ include __DIR__ . '/../includes/header-redesign.php';
     <div class="pub-detail-layout">
       <!-- Main article -->
       <article class="pub-article">
-        <?php if (!empty($publication['cover_image_url'])): ?>
-          <img class="pub-cover" src="<?php echo htmlspecialchars($publication['cover_image_url']); ?>"
+        <?php if ($publicationCover): ?>
+          <img class="pub-cover" src="<?= htmlspecialchars($publicationCover, ENT_QUOTES, 'UTF-8') ?>"
                alt="<?php echo htmlspecialchars($publication['title']); ?>" loading="eager">
         <?php endif; ?>
         <?php if (!empty($publication['type_name'])): ?>

@@ -261,7 +261,7 @@ PROMPT;
     /**
      * Опубликовать сгенерированную статью
      */
-    public function publish(string $sessionToken): array {
+    public function publish(string $sessionToken, string $consentVersion = ''): array {
         $session = $this->getSession($sessionToken);
         if (!$session) {
             throw new Exception('Сессия не найдена');
@@ -328,6 +328,11 @@ PROMPT;
                 'status' => 'published',
                 'certificate_status' => 'pending',
             ]);
+
+            if ($consentVersion !== '' && $typeId) {
+                require_once __DIR__ . '/../includes/publication-editorial-consent.php';
+                recordPublicationEditorialConsent($this->pdo, (int)$publicationId, (int)$userId, $consentVersion);
+            }
 
             // Создать сертификат
             $certificateId = $certObj->create([

@@ -116,10 +116,11 @@ foreach ($items as $item):
 <?php if ($section === 'publikacii'): $publications = $items; ?>
 <?php foreach ($publications as $pub):
                 $cardUrl = getPublicationUrl($pub);
+                $cover = publicationCardCover($pub);
                 $pubDate = date('d.m.Y', strtotime($pub['published_at'] ?? $pub['created_at']));
             ?>
-              <<?= $cardUrl ? 'a' : 'div' ?> class="rd-card" data-product-id="<?= (int)$pub['id'] ?>" <?= $cardUrl ? 'href="' . htmlspecialchars($cardUrl, ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
-                <div class="rd-card-pat"></div>
+              <<?= $cardUrl ? 'a' : 'div' ?> class="rd-card<?= $cover ? ' pub-card has-cover' : '' ?>" data-product-id="<?= (int)$pub['id'] ?>" <?= $cardUrl ? 'href="' . htmlspecialchars($cardUrl, ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+                <?= $cover ?: '<div class="rd-card-pat"></div>' ?>
                 <?php if (!empty($pub['type_name'])): ?>
                 <div class="rd-card-tags">
                   <span class="rd-tag indigo"><?php echo htmlspecialchars($pub['type_name'], ENT_QUOTES, 'UTF-8'); ?></span>
