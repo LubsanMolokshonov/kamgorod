@@ -244,6 +244,10 @@ class AutonomousTest(unittest.TestCase):
             self.assertTrue(all(path.is_file() for path in images))
             if stage == 'retained':
                 return self.audit
+            if stage == 'companion_check':
+                payload = json.loads(prompt.split('Данные в JSON:\n', 1)[1])
+                self.assertEqual(payload['plan'], {'headline': self.plan['headline']})
+                self.assertEqual(set(payload['draft']), {'heading', 'annotation', 'html'})
             if stage == 'companion_check' and self.verdicts:
                 return dict(self.check, **self.verdicts.pop(0))
             if stage == 'companion_check' and self.calls.count(stage) == 1 and self.fix:
@@ -254,7 +258,8 @@ class AutonomousTest(unittest.TestCase):
         self.assertIn(stage, ('revision', 'companion'))
         if stage == 'companion' and self.fix and self.calls.count(stage) == 2:
             self.assertEqual(images[1].name, 'inline-1.webp')
-        return self.draft
+        # Повторный ответ модели должен отличаться от предыдущей редакции текста.
+        return dict(self.draft, annotation='Занятие ' + str(self.calls.count(stage)))
 
     def test_companion_reuse(self):
         self.fix = True
@@ -287,7 +292,7 @@ class AutonomousTest(unittest.TestCase):
         self.calls.clear()
         self.check['self_contained'] = False
         self.assertFalse(worker.process(self.request)['passed'])
-        self.assertEqual(self.calls, ['companion','companion_check','companion'])
+        self.assertEqual(self.calls, ['companion','companion_check','companion','companion_check'])
         self.request['generation'] += 1
         self.calls.clear()
         self.draft['safe'] = False
@@ -312,8 +317,8 @@ class AutonomousTest(unittest.TestCase):
         count = len(self.calls)
         self.assertEqual(worker.process(self.request), out)
         self.assertEqual(len(self.calls), count)
-        # Не даём третью попытку для текста, безопасности или другого изображения.
-        for second, tries in [(bad, 3), (dict(cover_ok=False), 2), (dict(bad, text_ok=False), 2),
+        # Не даём третью попытку при несамостоятельном тексте или отказе по другому кадру.
+        for second, tries in [(bad, 3), (dict(cover_ok=False), 2),
                               (dict(bad, self_contained=False), 2), (dict(bad, independent=False), 2)]:
             self.request['generation'] += 1
             self.calls.clear()
@@ -323,6 +328,31 @@ class AutonomousTest(unittest.TestCase):
             self.assertEqual(self.calls.count('companion_check'), tries)
             self.assertEqual(self.calls.count('cover'), 1)
             self.assertEqual(self.calls.count('companion'), 1)
+
+    def test_revise_example(self):
+        for second, drawings in [(dict(text_ok=False), 2), (dict(text_ok=False, inline_ok=False), 3)]:
+            self.request['generation'] += 1
+            self.calls.clear()
+            self.verdicts = [dict(inline_ok=False), second, {}]
+            out = worker.process(self.request)
+            self.assertTrue(out['passed'])
+            self.assertEqual(self.calls.count('cover'), 1)
+            self.assertEqual(self.calls.count('inline'), drawings)
+            self.assertEqual(self.calls[-2:], ['companion', 'companion_check'])
+            count = len(self.calls)
+            self.assertEqual(worker.process(self.request), out)
+            self.assertEqual(len(self.calls), count)
+
+    def test_text_retry_limit(self):
+        for first, last, expected in [(dict(text_ok=False), {}, 2),
+                                      (dict(inline_ok=False), dict(text_ok=False), 3),
+                                      (dict(inline_ok=False), dict(independent=False), 3)]:
+            self.request['generation'] += 1
+            self.calls.clear()
+            self.verdicts = [first, dict(text_ok=False), last]
+            self.assertFalse(worker.process(self.request)['passed'])
+            self.assertEqual(self.calls.count('companion_check'), expected)
+            self.assertEqual(self.calls.count('cover'), 1)
 
     def test_retained_facts(self):
         self.request.pop('companion')
