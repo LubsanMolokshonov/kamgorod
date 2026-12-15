@@ -282,9 +282,6 @@ $isLoggedIn = isset($_SESSION['user_email']);
           <a class="rd-sd-item" href="/materialy/fop-do/"><div class="ico" aria-hidden="true">📅</div><div><div class="t">ФОП ДО для воспитателя</div><div class="s">Календарь, режим дня, чтение и программа</div></div></a>
         </div>
       </div>
-      <a class="rd-nav-link<?= $rdActivePage === 'novosti' ? ' active' : '' ?>" href="/novosti/">Новости</a>
-      <a class="rd-nav-link<?php echo $rdActivePage === 'podpiska' ? ' active' : ''; ?>" href="/podpiska/">Подписка</a>
-      <a class="rd-nav-link<?php echo $rdActivePage === 'team' ? ' active' : ''; ?>" href="/team/">Команда</a>
     </nav>
 
     <div class="rd-nav-right">
@@ -360,9 +357,6 @@ $isLoggedIn = isset($_SESSION['user_email']);
     <a class="rd-mm-link rd-mm-sub" href="/material-generator/">— ИИ-генератор</a>
     <a class="rd-mm-link rd-mm-sub" href="/material-adapter/">— Адаптировать материал</a>
     <a class="rd-mm-link rd-mm-sub" href="/materialy/katalog/">— Каталог материалов</a>
-    <a class="rd-mm-link" href="/novosti/">Новости</a>
-    <a class="rd-mm-link" href="/podpiska/">Подписка</a>
-    <a class="rd-mm-link" href="/team/">Команда</a>
     <a class="rd-mm-link" href="/o-portale/">О портале</a>
     <a class="rd-mm-link" href="/korzina/">Корзина<?php if ($rdCartCount > 0): ?> <span class="rd-mm-badge"><?php echo $rdCartCount; ?></span><?php endif; ?></a>
     <?php if ($isLoggedIn): ?>
