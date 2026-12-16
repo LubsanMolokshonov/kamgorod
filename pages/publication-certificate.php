@@ -119,13 +119,6 @@ $initialPreviewUri = $initialPreview->getDataUri();
 
 // Социальное доказательство для блока «поделитесь» на success-экране
 $shareViews = (int)($publication['views_count'] ?? 0);
-$shareViewsWord = (function ($n) {
-    $n = abs($n) % 100; $n1 = $n % 10;
-    if ($n > 10 && $n < 20) return 'просмотров';
-    if ($n1 > 1 && $n1 < 5) return 'просмотра';
-    if ($n1 === 1) return 'просмотр';
-    return 'просмотров';
-})($shareViews);
 
 // Page metadata
 $pageTitle = 'Оформление свидетельства о публикации | ' . SITE_NAME;
@@ -150,52 +143,25 @@ include __DIR__ . '/../includes/header.php';
         <div class="diploma-form-content">
             <!-- Left side: Form -->
             <div class="diploma-form-left">
-                <?php if ($existingCert && $existingCert['status'] === 'ready'): ?>
-                    <!-- Certificate already ready -->
+                <?php if ($existingCert && in_array($existingCert['status'], ['ready','paid'], true)): ?>
                     <div class="certificate-ready-card">
-                        <div class="success-icon">
-                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
-                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                            </svg>
-                        </div>
-                        <h3>Свидетельство готово!</h3>
-                        <p>Вы можете скачать его в личном кабинете</p>
-                        <a href="/pages/cabinet.php" class="btn btn-submit">Перейти в личный кабинет</a>
-
-                        <div class="share-cta-block">
-                            <div class="share-cta-title">Поделитесь своей публикацией с коллегами</div>
-                            <div class="share-cta-proof">
+                        <h3>Свидетельство оформлено</h3>
+                        <?php if ($publication['status'] !== 'published' && $existingCert['status'] !== 'ready'): ?>
+                            <p>Публикация ещё не подтверждена. Обратитесь в поддержку. Повторно оплачивать не нужно.</p>
+                        <?php elseif (canAccessPurchaseResource($db, 'publication_cert', (int)$existingCert['id'], (int)$publication['user_id'])): ?>
+                            <a class="btn btn-submit" href="/ajax/download-certificate.php?id=<?= (int)$existingCert['id'] ?>">Скачать свидетельство</a>
+                        <?php else: ?>
+                            <a href="/vhod/?return=<?= rawurlencode('/sertifikat-publikacii/?id=' . (int)$publicationId) ?>" class="btn btn-submit">Войти для скачивания</a>
+                        <?php endif; ?>
+                        <?php if ($publication['status'] === 'published'): ?>
+                            <div class="share-cta-block">
+                                <div class="share-cta-title">Поделитесь своей публикацией с коллегами</div>
                                 <?php if ($shareViews > 0): ?>
-                                    Ваша работа уже набрала <strong><?php echo number_format($shareViews, 0, '', ' '); ?></strong> <?php echo $shareViewsWord; ?> — поделитесь, и читателей станет больше.
-                                <?php else: ?>
-                                    Расскажите о ней в соцсетях — и о вашей работе узнают коллеги.
+                                    <div class="share-cta-proof">Просмотры работы — <?= number_format($shareViews, 0, '', ' ') ?>.</div>
                                 <?php endif; ?>
+                                <?php $shareContext = 'certificate'; include __DIR__ . '/../includes/share-publication.php'; ?>
                             </div>
-                            <?php $shareContext = 'certificate'; include __DIR__ . '/../includes/share-publication.php'; ?>
-                        </div>
-                    </div>
-                <?php elseif ($existingCert && $existingCert['status'] === 'paid'): ?>
-                    <!-- Certificate paid, generating -->
-                    <div class="certificate-pending-card">
-                        <div class="pending-icon">
-                            <span class="spinner"></span>
-                        </div>
-                        <h3>Свидетельство формируется</h3>
-                        <p>Свидетельство оформлено. После формирования файла здесь появится ссылка для скачивания.</p>
-                        <a href="/pages/cabinet.php" class="btn btn-submit">Проверить в личном кабинете</a>
-
-                        <div class="share-cta-block">
-                            <div class="share-cta-title">А пока — поделитесь публикацией с коллегами</div>
-                            <div class="share-cta-proof">
-                                <?php if ($shareViews > 0): ?>
-                                    Ваша работа уже набрала <strong><?php echo number_format($shareViews, 0, '', ' '); ?></strong> <?php echo $shareViewsWord; ?> — поделитесь, и читателей станет больше.
-                                <?php else: ?>
-                                    Расскажите о ней в соцсетях — и о вашей работе узнают коллеги.
-                                <?php endif; ?>
-                            </div>
-                            <?php $shareContext = 'certificate'; include __DIR__ . '/../includes/share-publication.php'; ?>
-                        </div>
+                        <?php endif; ?>
                     </div>
                 <?php else: ?>
                     <!-- Publication info card -->

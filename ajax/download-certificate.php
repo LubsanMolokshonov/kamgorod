@@ -35,27 +35,16 @@ if ($certificate['status'] !== 'paid' && $certificate['status'] !== 'ready') {
     die('Свидетельство не оплачено');
 }
 
-// Generate if not ready
-if ($certificate['status'] !== 'ready' || !$certificate['pdf_path']) {
-    $result = $certObj->generate($certificateId);
-    if (!$result['success']) {
-        http_response_code(500);
-        die('Ошибка генерации: ' . $result['message']);
-    }
-    $certificate = $certObj->getById($certificateId);
+session_write_close();
+try {
+    $pdfPath = $certObj->downloadPath($certificateId, (int)$certificate['user_id']);
+} catch (Throwable $e) {
+    error_log('Publication certificate #' . $certificateId . ' ' . get_class($e));
+    $pdfPath = null;
 }
-
-// Get PDF path
-$pdfPath = __DIR__ . '/..' . $certificate['pdf_path'];
-
-if (!file_exists($pdfPath)) {
-    // Try to regenerate
-    $result = $certObj->generate($certificateId);
-    if (!$result['success']) {
-        http_response_code(500);
-        die('Файл свидетельства не найден');
-    }
-    $pdfPath = __DIR__ . '/..' . $result['pdf_path'];
+if (!$pdfPath) {
+    http_response_code(409);
+    die('Сейчас документ недоступен. Проверьте статус публикации или обратитесь в поддержку. Повторно оплачивать не нужно.');
 }
 
 // Stream file

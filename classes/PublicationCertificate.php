@@ -146,6 +146,45 @@ class PublicationCertificate {
         return $this->db->update('publication_certificates', $updateData, 'id = ?', [$id]) > 0;
     }
 
+    /** После проверки прав на скачивание восстанавливаем только ранее оплаченный документ. */
+    public function downloadPath(int $id, int $owner): ?string {
+        if ($owner <= 0) return null;
+        $this->pdo->beginTransaction();
+        try {
+            $lock = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $cert = $this->db->queryOne(
+                "SELECT pc.id,pc.pdf_path,pc.status,pc.publication_id,p.status AS publication_status
+                 FROM publication_certificates pc JOIN publications p
+                   ON p.id=pc.publication_id AND p.user_id=pc.user_id
+                 WHERE pc.id=? AND pc.user_id=? AND pc.status IN ('paid','ready')" . $lock,
+                [$id,$owner]
+            );
+            if (!$cert) {
+                $this->pdo->rollBack();
+                return null;
+            }
+            $path = $this->uploadsDir . basename((string)$cert['pdf_path']);
+            if (is_link($path) || !isIssuedDocumentPdf($path)) {
+                if ($cert['publication_status'] !== 'published') {
+                    $this->pdo->rollBack();
+                    return null;
+                }
+                $result = $this->generate($id);
+                if (!$result['success']) throw new RuntimeException('Не удалось восстановить документ');
+                $path = $this->uploadsDir . basename($result['pdf_path']);
+                if (is_link($path) || !isIssuedDocumentPdf($path)) throw new RuntimeException('Ошибка проверки PDF');
+            } elseif ($cert['status'] === 'paid' && $cert['publication_status'] === 'published') {
+                $this->db->update('publication_certificates', ['status'=>'ready'], 'id=?', [$id]);
+                $this->db->update('publications', ['certificate_status'=>'ready'], 'id=?', [$cert['publication_id']]);
+            }
+            $this->pdo->commit();
+            return $path;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
     /**
      * Generate PDF certificate
      * @param int $certificateId Certificate ID
@@ -159,12 +198,13 @@ class PublicationCertificate {
                 return ['success' => false, 'message' => 'Свидетельство не найдено'];
             }
 
-            if ($certificate['status'] !== 'paid') {
+            if (!in_array($certificate['status'], ['paid','ready'], true)) {
                 return ['success' => false, 'message' => 'Свидетельство не оплачено'];
             }
 
             // Check if already generated
-            if ($certificate['pdf_path'] && isIssuedDocumentPdf($this->uploadsDir . basename($certificate['pdf_path']))) {
+            if ($certificate['pdf_path'] && !is_link($this->uploadsDir . basename($certificate['pdf_path']))
+                && isIssuedDocumentPdf($this->uploadsDir . basename($certificate['pdf_path']))) {
                 return [
                     'success' => true,
                     'pdf_path' => $certificate['pdf_path'],
@@ -211,7 +251,7 @@ class PublicationCertificate {
                 [
                     'pdf_path' => $pdfPath,
                     'status' => 'ready',
-                    'issued_at' => date('Y-m-d H:i:s')
+                    'issued_at' => $certificate['issued_at'] ?? date('Y-m-d H:i:s')
                 ],
                 'id = ?',
                 [$certificateId]
@@ -305,7 +345,13 @@ class PublicationCertificate {
         );
 
         // Save PDF
-        $mpdf->Output($this->uploadsDir . $filename, 'F');
+        $path = $this->uploadsDir . $filename;
+        $mpdf->Output($path, 'F');
+        if (!isIssuedDocumentPdf($path)) throw new RuntimeException('Неполный PDF');
+        // Задание cron может работать от root с umask 0077. Веб-процессу нужно чтение.
+        if (fileowner($path) === 0 && (!chgrp($path, 'www-data') || !chmod($path, 0640))) {
+            throw new RuntimeException('Не удалось предоставить веб-серверу чтение PDF');
+        }
 
         return $filename;
     }
