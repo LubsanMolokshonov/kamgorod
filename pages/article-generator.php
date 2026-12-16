@@ -93,6 +93,7 @@ include __DIR__ . '/../includes/header-redesign.php';
         Создать статью
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
       </button>
+      <button type="button" class="rd-btn rd-btn-ghost" id="resumeGeneratorBtn" hidden>Продолжить работу</button>
       <a href="#howItWorks" class="rd-btn rd-btn-ghost">Как это работает</a>
     </div>
   </div>
@@ -136,8 +137,8 @@ include __DIR__ . '/../includes/header-redesign.php';
     <div class="rd-steps four reveal-stagger" style="margin-top:32px;">
       <div class="rd-step">
         <div class="rd-step-n">1</div>
-        <h4>Заполните данные</h4>
-        <p>Укажите ФИО, должность, образовательное учреждение и&nbsp;тему статьи.</p>
+        <h4>Выберите тему</h4>
+        <p>Опишите идею статьи, затем укажите данные автора.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">2</div>
@@ -207,15 +208,16 @@ include __DIR__ . '/../includes/header-redesign.php';
   <div class="rd-wrap" style="max-width:920px;">
 
     <!-- Прогресс-бар -->
-    <div class="wizard-progress reveal">
+    <p id="generatorMessage" role="alert" tabindex="-1" hidden></p>
+    <div class="wizard-progress">
       <div class="progress-step active" data-step="1">
         <div class="progress-dot">1</div>
-        <span>Данные</span>
+        <span>Тема</span>
       </div>
       <div class="progress-line"></div>
       <div class="progress-step" data-step="2">
         <div class="progress-dot">2</div>
-        <span>Тема</span>
+        <span>Автор</span>
       </div>
       <div class="progress-line"></div>
       <div class="progress-step" data-step="3">
@@ -234,109 +236,94 @@ include __DIR__ . '/../includes/header-redesign.php';
       </div>
     </div>
 
-    <!-- Шаг 1: Личные данные -->
+    <!-- Шаг 1. Тема сохраняется на сервере только вместе с данными автора. -->
     <div class="wizard-step active" data-step="1">
       <div class="rd-form-card">
         <div class="rd-form-card-head">
-          <h2>Информация об&nbsp;авторе</h2>
-          <p>Эти данные будут указаны в&nbsp;статье и&nbsp;свидетельстве</p>
+          <h2>О чём будет ваша статья?</h2>
+          <p>Для начала достаточно темы. Расскажите о своей практике, чтобы получить более точный черновик.</p>
         </div>
-
-        <form id="step1Form">
-          <input type="hidden" name="csrf_token" value="<?php echo generateCSRFToken(); ?>">
-          <input type="hidden" name="step" value="1">
-          <input type="hidden" name="session_token" id="sessionToken" value="">
-
-          <div class="rd-form-row">
-            <div class="rd-form-group">
-              <label for="gen_email">Email <span class="required">*</span></label>
-              <input type="email" class="form-control" id="gen_email" name="email"
-                     value="<?php echo htmlspecialchars($userData['email'] ?? ''); ?>"
-                     placeholder="example@mail.ru" required>
-            </div>
-            <div class="rd-form-group">
-              <label for="gen_author_name">ФИО <span class="required">*</span></label>
-              <input type="text" class="form-control" id="gen_author_name" name="author_name"
-                     value="<?php echo htmlspecialchars($userData['full_name'] ?? ''); ?>"
-                     placeholder="Иванова Мария Владимировна" required>
-            </div>
+        <form id="step1Form" method="post">
+          <div class="rd-form-group">
+            <label for="gen_topic">Тема статьи <span class="required">*</span></label>
+            <input type="text" class="form-control" id="gen_topic" name="topic" maxlength="500"
+                   placeholder="Как научить детей работать в парах" required>
           </div>
-
-          <div class="rd-form-row">
-            <div class="rd-form-group">
-              <label for="gen_organization">Образовательное учреждение <span class="required">*</span></label>
-              <input type="text" class="form-control" id="gen_organization" name="organization"
-                     value="<?php echo htmlspecialchars($userData['organization'] ?? ''); ?>"
-                     placeholder="МБОУ СОШ №1 г. Москва" required>
-            </div>
-            <div class="rd-form-group">
-              <label for="gen_position">Должность</label>
-              <input type="text" class="form-control" id="gen_position" name="position"
-                     value="<?php echo htmlspecialchars($userData['profession'] ?? ''); ?>"
-                     placeholder="Учитель начальных классов">
-            </div>
+          <div class="rd-form-group">
+            <label for="gen_description">Пример из практики или пожелания</label>
+            <textarea class="form-control" id="gen_description" name="description" rows="3" maxlength="4000"
+                      placeholder="Например, в третьем классе дети по очереди объясняют друг другу решение задачи."></textarea>
+            <div class="hint-text">Не указывайте имена детей и другие личные данные.</div>
           </div>
-
-          <div class="rd-form-group" style="max-width:50%;">
-            <label for="gen_city">Город</label>
-            <input type="text" class="form-control" id="gen_city" name="city"
-                   value="<?php echo htmlspecialchars($userData['city'] ?? ''); ?>"
-                   placeholder="Москва">
+          <div class="rd-form-group">
+            <label for="gen_audience">Для кого статья</label>
+            <select class="form-control" id="gen_audience" name="audience_category_id">
+              <option value="">Необязательно</option>
+              <?php foreach ($audienceCategories as $cat): ?>
+                <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['name'], ENT_QUOTES, 'UTF-8') ?></option>
+              <?php endforeach; ?>
+            </select>
           </div>
-
           <div class="wizard-actions">
-            <button type="submit" class="rd-btn rd-btn-primary">
-              Далее
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-            </button>
+            <button type="submit" class="rd-btn rd-btn-primary">Далее</button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Шаг 2: Параметры статьи -->
+    <!-- Шаг 2. Автор -->
     <div class="wizard-step" data-step="2">
       <div class="rd-form-card">
         <div class="rd-form-card-head">
-          <h2>Параметры статьи</h2>
-          <p>Опишите, о&nbsp;чём хотите написать, и&nbsp;ИИ&nbsp;создаст статью</p>
+          <h2>Укажите автора</h2>
+          <p>Имя и учреждение появятся в журнале. Почта нужна для доступа к публикации.</p>
         </div>
-
-        <form id="step2Form">
-          <input type="hidden" name="csrf_token" value="<?php echo generateCSRFToken(); ?>">
-          <input type="hidden" name="step" value="2">
-          <input type="hidden" name="session_token" class="session-token-input" value="">
-
-          <div class="rd-form-group">
-            <label for="gen_audience">Категория аудитории</label>
-            <select class="form-control" id="gen_audience" name="audience_category_id">
-              <option value="">Выберите категорию</option>
-              <?php foreach ($audienceCategories as $cat): ?>
-                <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>
-              <?php endforeach; ?>
-            </select>
+        <form id="step2Form" method="post">
+          <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
+          <div class="rd-form-row">
+            <div class="rd-form-group">
+              <label for="gen_author_name">ФИО <span class="required">*</span></label>
+              <input type="text" class="form-control" id="gen_author_name" name="author_name"
+                     value="<?= htmlspecialchars($userData['full_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                     autocomplete="name" aria-describedby="genNameHint" placeholder="Иванова Мария Владимировна" required>
+              <div class="hint-text" id="genNameHint">До 55 символов</div>
+            </div>
+            <div class="rd-form-group">
+              <label for="gen_email">Электронная почта <span class="required">*</span></label>
+              <input type="email" class="form-control" id="gen_email" name="email"
+                     value="<?= htmlspecialchars($userData['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                     autocomplete="email" maxlength="255" placeholder="example@mail.ru" <?= !empty($userData['email']) ? 'readonly' : '' ?> required>
+              <?php if (!empty($userData['email'])): ?>
+                <div class="hint-text">Используется почта вашего кабинета.</div>
+              <?php endif; ?>
+            </div>
           </div>
-
           <div class="rd-form-group">
-            <label for="gen_topic">Тема статьи <span class="required">*</span></label>
-            <input type="text" class="form-control" id="gen_topic" name="topic"
-                   placeholder="Например: Использование игровых технологий на уроках математики" required>
-            <div class="hint-text" style="margin-top:6px;">Укажите предмет и&nbsp;тему, которые вас интересуют</div>
+            <label for="gen_organization">Образовательное учреждение <span class="required">*</span></label>
+            <input type="text" class="form-control" id="gen_organization" name="organization" maxlength="255"
+                   value="<?= htmlspecialchars($userData['organization'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                   autocomplete="organization" placeholder="МБОУ СОШ № 1" required>
           </div>
-
-          <div class="rd-form-group">
-            <label for="gen_description">Краткое описание <span class="required">*</span></label>
-            <textarea class="form-control" id="gen_description" name="description" rows="4"
-                      placeholder="Опишите ключевые идеи, которые хотите раскрыть в статье. Например: хочу рассказать о том, как применяю настольные и цифровые игры для повышения мотивации учащихся 5-6 классов..." required></textarea>
-            <div class="hint-text" style="margin-top:6px;">Чем подробнее описание, тем качественнее будет статья</div>
-          </div>
-
+          <details class="gen-optional">
+            <summary>Должность и населённый пункт (необязательно)</summary>
+            <div class="rd-form-row">
+              <div class="rd-form-group">
+                <label for="gen_position">Должность</label>
+                <input type="text" class="form-control" id="gen_position" name="position" maxlength="100"
+                       value="<?= htmlspecialchars($userData['profession'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                       autocomplete="organization-title" placeholder="Учитель начальных классов">
+              </div>
+              <div class="rd-form-group">
+                <label for="gen_city">Населённый пункт</label>
+                <input type="text" class="form-control" id="gen_city" name="city" maxlength="100"
+                       value="<?= htmlspecialchars($userData['city'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                       autocomplete="address-level2" placeholder="Томск">
+              </div>
+            </div>
+          </details>
           <div class="wizard-actions">
-            <button type="button" class="rd-btn rd-btn-ghost wizard-back-btn" data-target="1">Назад</button>
-            <button type="submit" class="rd-btn rd-btn-primary">
-              Сгенерировать статью
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-            </button>
+            <button type="button" class="rd-btn rd-btn-ghost wizard-back-btn" data-target="1">Изменить тему</button>
+            <button type="submit" class="rd-btn rd-btn-primary">Сгенерировать статью</button>
           </div>
         </form>
       </div>
@@ -349,9 +336,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <div class="loader-spinner"></div>
           <h2>Генерируем статью...</h2>
           <p>Готовим черновик. Пожалуйста, не закрывайте страницу.</p>
-          <div class="generation-progress-bar">
-            <div class="generation-progress-fill"></div>
-          </div>
+
         </div>
       </div>
     </div>
@@ -364,6 +349,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <p>Просмотрите текст и&nbsp;при необходимости отредактируйте любой раздел</p>
         </div>
 
+        <p id="genLimitNotice" hidden>Создано пять вариантов. Вы можете редактировать разделы и опубликовать этот текст.</p>
         <div class="article-title-display" id="articleTitle"></div>
 
         <div class="article-sections" id="articleSections">
@@ -437,7 +423,7 @@ include __DIR__ . '/../includes/header-redesign.php';
           <p>Ваш материал размещён в&nbsp;электронном педагогическом журнале</p>
 
           <div class="success-actions">
-            <a href="#" class="rd-btn rd-btn-ghost" id="viewPublicationLink" target="_blank">Посмотреть публикацию</a>
+            <a href="#" class="rd-btn rd-btn-ghost" id="viewPublicationLink" target="_blank" rel="noopener">Посмотреть публикацию</a>
             <a href="#" class="rd-btn rd-btn-primary" id="getCertificateLink">
               Оформить свидетельство
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>

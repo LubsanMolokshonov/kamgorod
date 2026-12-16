@@ -14,7 +14,8 @@ require_once __DIR__ . '/../classes/UserTokens.php';
 require_once __DIR__ . '/../includes/account-login-mail.php';
 
 $returnUrl = safeAccountReturnPath($_POST['return'] ?? $_GET['return'] ?? $_GET['redirect'] ?? '/kabinet/');
-if (verifiedAccountId($db)) {
+$switchAccount = ($_POST['switch'] ?? $_GET['switch'] ?? '') === '1';
+if (verifiedAccountId($db) && !$switchAccount) {
     header('Location: ' . $returnUrl);
     exit;
 }
@@ -57,7 +58,9 @@ include __DIR__ . '/../includes/header.php';
         <div class="login-card">
             <h1>Вход / Регистрация</h1>
             <p class="login-description">
-                Введите email для входа или регистрации
+                <?= $switchAccount
+                    ? 'Эта работа связана с другим кабинетом. Укажите почту автора и подтвердите вход по ссылке из письма.'
+                    : 'Введите email для входа или регистрации' ?>
             </p>
 
             <?php if (str_contains($returnUrl, '/korzina') || str_contains($returnUrl, '/podpiska')): ?>
@@ -79,6 +82,7 @@ include __DIR__ . '/../includes/header.php';
             <?php endif; ?>
 
             <form method="POST" class="login-form">
+                <?php if ($switchAccount): ?><input type="hidden" name="switch" value="1"><?php endif; ?>
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars(generateCSRFToken(), ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="return" value="<?php echo htmlspecialchars($returnUrl, ENT_QUOTES, 'UTF-8'); ?>">
                 <div class="form-group">

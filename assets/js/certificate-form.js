@@ -7,6 +7,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('certificateForm');
     if (!form) return;
 
+    function goal(name) {
+        try { if (typeof window.ym === 'function') window.ym(106465857, 'reachGoal', name); } catch (_) {}
+    }
+    goal('pub_certificate_form');
     // Template selection
     const templateItems = document.querySelectorAll('.template-item, .diploma-gallery-item');
     const selectedTemplateInput = document.getElementById('selectedTemplateId');
@@ -15,6 +19,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Publication data from server (set in publication-certificate.php)
     const pubData = window.certificateData || {};
     let previewTimeout = null;
+    let previewRevision = 0;
 
     // Template gallery click
     templateItems.forEach(item => {
@@ -41,6 +46,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     function debouncePreview() {
+        previewRevision++;
         clearTimeout(previewTimeout);
         previewTimeout = setTimeout(updateCertificatePreview, 500);
     }
@@ -68,13 +74,14 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('publication_type', pubData.publicationType || '');
         formData.append('direction', pubData.direction || '');
 
+        const revision = ++previewRevision;
         fetch('/ajax/preview-certificate.php', {
             method: 'POST',
             body: formData
         })
         .then(response => response.json())
         .then(result => {
-            if (result.success && result.preview_url) {
+            if (revision === previewRevision && result.success && result.preview_url) {
                 previewImage.src = result.preview_url;
             }
         })
@@ -117,6 +124,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const result = await response.json();
 
             if (response.ok && result.success) {
+                goal('pub_certificate_cart');
                 // E-commerce: Add to cart event
                 if (result.ecommerce) {
                     window.dataLayer = window.dataLayer || [];

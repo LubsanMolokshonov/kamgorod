@@ -82,7 +82,12 @@ final class CartPaymentRetry
             $ids = array_keys($requested[$type]);
             $in = implode(',', array_fill(0, count($ids), '?'));
             $config = CART_PAID_STATUSES[$cartType];
-            $stmt = $db->prepare("SELECT id, user_id, status FROM {$config['table']} WHERE id IN ($in) ORDER BY id" . $lock);
+            $sql = $type === 'certificate'
+                ? "SELECT pc.id,pc.user_id,pc.status FROM publication_certificates pc
+                   JOIN publications p ON p.id=pc.publication_id AND p.user_id=pc.user_id
+                   WHERE pc.id IN ($in) AND p.status='published' ORDER BY pc.id"
+                : "SELECT id, user_id, status FROM {$config['table']} WHERE id IN ($in) ORDER BY id";
+            $stmt = $db->prepare($sql . $lock);
             $stmt->execute($ids);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows) !== count($ids)) throw new DomainException('Корзина изменилась. Обновите страницу.');
@@ -182,9 +187,8 @@ final class CartPaymentRetry
             }
             $redirect = ['success' => true, 'redirect_url' => $url, 'order_number' => $order['order_number'], 'payment_id' => $paymentId];
         }
-        if (!$redirect && $resumeId === null && $sessionUserId && $total > 0
-            && (new SubscriptionService($db))->getActiveSubscription($userId, true)) {
-            throw new DomainException('Подписка уже действует. Обновите корзину, чтобы получить документы за 0 ₽.');
+        if (!$redirect && $resumeId === null && $total > 0) {
+            self::checkPaidAttempt($db, $userId, !$sessionUserId);
         }
         return $redirect;
     }
@@ -218,6 +222,11 @@ final class CartPaymentRetry
               FROM orders o WHERE $ownerFilter AND o.payment_status IN ('pending','processing') AND o.subscription_plan_id IS NULL
                AND EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND (" . implode(' OR ', $conditions) . "))
                AND NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND oi.course_enrollment_id IS NOT NULL)
+               AND NOT EXISTS (SELECT 1 FROM order_items oi
+                   LEFT JOIN publication_certificates pc ON pc.id=oi.certificate_id
+                   LEFT JOIN publications p ON p.id=pc.publication_id AND p.user_id=o.user_id
+                   WHERE oi.order_id=o.id AND oi.certificate_id IS NOT NULL
+                     AND (p.id IS NULL OR p.status<>'published' OR pc.user_id<>o.user_id))
               ORDER BY o.id DESC");
         $stmt->execute($params);
         $orders = [];

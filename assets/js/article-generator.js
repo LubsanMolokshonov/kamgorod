@@ -1,283 +1,242 @@
-/**
- * Генератор статей — визард UI
- */
+// Генератор статей. Текст, почта и данные автора остаются на сервере.
 $(function() {
-    var sessionToken = '';
-    var csrfToken = $('input[name="csrf_token"]').first().val();
-    var currentStep = 1;
-    var articleSections = [];
+    const wizard = $('#generatorWizard');
+    const storageKey = 'fgos_article_draft';
+    let token = '';
+    let revision = '';
+    let generation = 0;
+    let busy = false;
+    let csrf = $('#step2Form [name=csrf_token]').val();
 
-    // ====== Навигация ======
-
-    function goToStep(step) {
-        currentStep = step;
-        $('.wizard-step').removeClass('active');
-        $('.wizard-step[data-step="' + step + '"]').addClass('active');
-
-        // Обновить прогресс-бар
-        $('.progress-step').each(function() {
-            var s = parseInt($(this).data('step'));
-            $(this).toggleClass('active', s <= step);
-            $(this).toggleClass('completed', s < step);
-        });
-
-        // Скролл к визарду
-        $('html, body').animate({
-            scrollTop: $('#generatorWizard').offset().top - 20
-        }, 300);
+    function track(goal) {
+        try {
+            if (typeof window.ym === 'function') window.ym(106465857, 'reachGoal', goal);
+        } catch (_) { /* Счётчик не должен мешать оформлению. */ }
     }
 
-    // Кнопка «Создать статью» — скрыть лендинг, показать визард
-    $('#startGeneratorBtn').on('click', function() {
-        $('.generator-hero, .generator-steps-section, .generator-benefits').slideUp(300);
-        $('#generatorWizard').slideDown(300, function() {
-            goToStep(1);
+    function savedToken() {
+        try { return sessionStorage.getItem(storageKey) || ''; } catch (_) { return ''; }
+    }
+    function remember(value) {
+        token = value;
+        try { sessionStorage.setItem(storageKey, token); } catch (_) { /* Хранилище отключено. */ }
+    }
+
+    function goToStep(step) {
+        $('.generator-hero, .generator-steps-section, .generator-benefits').hide();
+        wizard.show();
+        $('#generatorMessage').prop('hidden', true);
+        wizard.find('.wizard-step').removeClass('active').filter('[data-step="' + step + '"]').addClass('active');
+        wizard.find('.progress-step').each(function() {
+            const n = Number(this.dataset.step);
+            $(this).toggleClass('active', n <= step).toggleClass('completed', n < step);
         });
-    });
+        wizard[0].scrollIntoView({block: 'start'});
+    }
 
-    // Кнопки «Назад»
-    $(document).on('click', '.wizard-back-btn', function() {
-        var target = parseInt($(this).data('target'));
-        goToStep(target);
-    });
+    function errorMessage(message) {
+        const node = $('#generatorMessage').text(message).prop('hidden', false)[0];
+        node.focus({preventScroll: true});
+        node.scrollIntoView({block: 'start'});
+    }
 
-    // ====== Шаг 1: Личные данные ======
+    async function run(task) {
+        if (busy) return;
+        busy = true;
+        const buttons = wizard.find('button:enabled').prop('disabled', true);
+        $('#generatorMessage').prop('hidden', true);
+        try {
+            await task();
+        } catch (e) {
+            errorMessage(e.message);
+        } finally {
+            busy = false;
+            buttons.prop('disabled', false);
+            $('#publishBtn').prop('disabled', !$('#agreePublish').is(':checked'));
+        }
+    }
+
+    async function request(name, fields, retry = true) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), name === 'generate-article' ? 120000 :
+            (name === 'edit-article-section' ? 90000 : 30000));
+        let response, body;
+        try {
+            response = await fetch('/ajax/' + name + '.php', {
+                method: 'POST', signal: controller.signal,
+                body: new URLSearchParams({...fields, csrf_token: csrf, session_token: token})
+            });
+            body = await response.json();
+            if (retry && response.status === 403 && body.code === 'csrf') {
+                const fresh = await fetch('/ajax/save-generator-step.php?csrf=1', {
+                    cache: 'no-store', signal: controller.signal
+                });
+                csrf = (await fresh.json()).csrf_token;
+                if (!csrf) throw new Error();
+                return request(name, fields, false);
+            }
+        } catch (_) {
+            throw new Error('Не удалось получить ответ сайта. Проверьте соединение и повторите попытку.');
+        } finally {
+            clearTimeout(timer);
+        }
+        if (!response.ok || !body.success) throw new Error(body.message || 'Повторите попытку.');
+        return body;
+    }
+
+    function showResult(data) {
+        $('#viewPublicationLink').attr('href', data.publication_url);
+        $('#getCertificateLink').attr('href', data.certificate_url);
+        goToStep(6);
+    }
+
+    function showDraft(data) {
+        generation = Number(data.generation_count || 1);
+        revision = data.revision;
+        $('#regenerateBtn').prop('hidden', generation >= 5);
+        $('#genLimitNotice').prop('hidden', generation < 5);
+        $('#articleTitle').text(data.title);
+        const container = $('#articleSections').empty();
+        data.sections.forEach(section => {
+            const card = $('<div class="article-section-card">' +
+                '<div class="section-header"><h3></h3>' +
+                '<button type="button" class="btn-edit-section">Изменить</button></div>' +
+                '<div class="section-content"></div>' +
+                '<div class="section-edit-form" style="display:none;">' +
+                '<textarea class="form-control edit-instructions" rows="3" maxlength="4000" aria-label="Что изменить в разделе" placeholder="Например, добавь задание для работы в паре"></textarea>' +
+                '<div class="edit-actions">' +
+                '<button type="button" class="btn btn-sm btn-outline cancel-edit-btn">Отмена</button>' +
+                '<button type="button" class="btn btn-sm btn-primary apply-edit-btn">Обновить раздел</button>' +
+                '</div></div></div>');
+            card.attr('data-section-id', section.id);
+            card.find('h3').text(section.heading);
+            card.find('.section-content').html(section.html);
+            container.append(card);
+        });
+        goToStep(4);
+    }
+
+    function restoreFields(fields) {
+        for (const [name, value] of Object.entries(fields || {})) {
+            const field = document.getElementById('gen_' + (name === 'audience_category_id' ? 'audience' : name));
+            if (field && !field.readOnly) field.value = value || '';
+        }
+    }
+
+    // Повторная проверка не тратит попытку генерации и не публикует статью.
+    async function recover() {
+        const data = await request('save-generator-step', {step: 'restore'});
+        if (data.publication_id) {
+            showResult(data);
+            return 'published';
+        }
+        restoreFields(data.fields);
+        if (data.sections) {
+            const changed = revision !== data.revision;
+            showDraft(data);
+            return changed ? 'changed' : 'unchanged';
+        }
+        goToStep(2);
+        return 'empty';
+    }
+
+    $('#startGeneratorBtn').on('click', () => {
+        if (busy) return;
+        track('pub_generator_open');
+        goToStep(1);
+    });
+    $('#resumeGeneratorBtn').prop('hidden', !savedToken()).on('click', () => run(async () => {
+        token = savedToken();
+        try { await recover(); } catch (e) {
+            token = '';
+            goToStep(1);
+            throw e;
+        }
+    }));
+    wizard.on('click', '.wizard-back-btn', function() {
+        if (!busy) goToStep(Number(this.dataset.target));
+    });
 
     $('#step1Form').on('submit', function(e) {
         e.preventDefault();
-        var $form = $(this);
-        var $btn = $form.find('.btn-primary');
-
-        // Валидация
-        var email = $('#gen_email').val().trim();
-        var name = $('#gen_author_name').val().trim();
-        var org = $('#gen_organization').val().trim();
-
-        if (!email || !name || !org) {
-            alert('Заполните все обязательные поля');
-            return;
-        }
-
-        $btn.prop('disabled', true).text('Сохранение...');
-
-        $.ajax({
-            url: '/ajax/save-generator-step.php',
-            method: 'POST',
-            data: $form.serialize(),
-            dataType: 'json',
-            success: function(resp) {
-                if (resp.success) {
-                    sessionToken = resp.session_token;
-                    // Синхронизировать токен во все формы
-                    $('#sessionToken').val(sessionToken);
-                    $('.session-token-input').val(sessionToken);
-                    goToStep(2);
-                } else {
-                    alert(resp.message || 'Ошибка сохранения');
-                }
-            },
-            error: function() {
-                alert('Ошибка сети. Попробуйте ещё раз.');
-            },
-            complete: function() {
-                $btn.prop('disabled', false).text('Далее');
-            }
-        });
+        if (busy || !this.closest('.wizard-step').classList.contains('active')) return;
+        if (!$('#gen_topic').val().trim()) return errorMessage('Укажите тему статьи.');
+        track('pub_topic_submitted');
+        goToStep(2);
     });
 
-    // ====== Шаг 2: Параметры статьи ======
-
+    const authorName = document.getElementById('gen_author_name');
+    authorName.addEventListener('input', () => authorName.setCustomValidity(''));
     $('#step2Form').on('submit', function(e) {
         e.preventDefault();
-        var $form = $(this);
-        var $btn = $form.find('.btn-primary');
-
-        var topic = $('#gen_topic').val().trim();
-        var desc = $('#gen_description').val().trim();
-
-        if (!topic || !desc) {
-            alert('Заполните тему и описание');
+        if (!this.closest('.wizard-step').classList.contains('active')) return;
+        if (Array.from(authorName.value.trim()).length > 55) {
+            authorName.setCustomValidity('Укажите ФИО в пределах 55 символов.');
+            authorName.reportValidity();
             return;
         }
-
-        // Убедиться что токен сессии есть
-        $form.find('.session-token-input').val(sessionToken);
-
-        $btn.prop('disabled', true).text('Сохранение...');
-
-        $.ajax({
-            url: '/ajax/save-generator-step.php',
-            method: 'POST',
-            data: $form.serialize(),
-            dataType: 'json',
-            success: function(resp) {
-                if (resp.success) {
-                    goToStep(3);
-                    startGeneration();
-                } else {
-                    alert(resp.message || 'Ошибка сохранения');
-                }
-            },
-            error: function() {
-                alert('Ошибка сети. Попробуйте ещё раз.');
-            },
-            complete: function() {
-                $btn.prop('disabled', false).text('Сгенерировать статью');
-            }
+        run(async () => {
+            const fields = Object.fromEntries([...new FormData(document.getElementById('step1Form')), ...new FormData(this)]);
+            const result = await request('save-generator-step', {...fields, step: 'draft'});
+            remember(result.session_token);
+            await generate();
         });
     });
 
-    // ====== Шаг 3: Генерация ======
-
-    function startGeneration() {
-        // Анимация прогресс-бара
-        var $fill = $('.generation-progress-fill');
-        $fill.css('width', '0%');
-        var progress = 0;
-        var progressInterval = setInterval(function() {
-            progress += Math.random() * 8;
-            if (progress > 90) progress = 90;
-            $fill.css('width', progress + '%');
-        }, 1000);
-
-        $.ajax({
-            url: '/ajax/generate-article.php',
-            method: 'POST',
-            data: {
-                csrf_token: csrfToken,
-                session_token: sessionToken
-            },
-            dataType: 'json',
-            timeout: 120000,
-            success: function(resp) {
-                clearInterval(progressInterval);
-                $fill.css('width', '100%');
-
-                if (resp.success) {
-                    articleSections = resp.sections;
-                    renderArticle(resp.title, resp.sections);
-                    setTimeout(function() { goToStep(4); }, 500);
-                } else {
-                    alert(resp.message || 'Ошибка генерации');
-                    goToStep(2);
-                }
-            },
-            error: function() {
-                clearInterval(progressInterval);
-                alert('Ошибка генерации. Попробуйте ещё раз.');
-                goToStep(2);
-            }
-        });
-    }
-
-    // ====== Шаг 4: Просмотр и редактирование ======
-
-    function renderArticle(title, sections) {
-        $('#articleTitle').text(title);
-
-        var $container = $('#articleSections');
-        $container.empty();
-
-        sections.forEach(function(section) {
-            var $section = $('<div class="article-section-card" data-section-id="' + section.id + '">' +
-                '<div class="section-header">' +
-                    '<h3>' + escapeHtml(section.heading) + '</h3>' +
-                    '<button type="button" class="btn-edit-section" title="Изменить раздел">' +
-                        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' +
-                        ' Изменить' +
-                    '</button>' +
-                '</div>' +
-                '<div class="section-content">' + section.html + '</div>' +
-                '<div class="section-edit-form" style="display:none;">' +
-                    '<textarea class="form-control edit-instructions" rows="3" placeholder="Опишите, что нужно изменить. Например: добавь больше практических примеров, сделай акцент на ФГОС..."></textarea>' +
-                    '<div class="edit-actions">' +
-                        '<button type="button" class="btn btn-sm btn-outline cancel-edit-btn">Отмена</button>' +
-                        '<button type="button" class="btn btn-sm btn-primary apply-edit-btn">Обновить раздел</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>');
-
-            $container.append($section);
-        });
-    }
-
-    // Показать форму редактирования секции
-    $(document).on('click', '.btn-edit-section', function() {
-        var $card = $(this).closest('.article-section-card');
-        $card.find('.section-edit-form').slideDown(200);
-        $card.find('.edit-instructions').focus();
-    });
-
-    // Отмена редактирования
-    $(document).on('click', '.cancel-edit-btn', function() {
-        var $card = $(this).closest('.article-section-card');
-        $card.find('.section-edit-form').slideUp(200);
-        $card.find('.edit-instructions').val('');
-    });
-
-    // Применить редактирование секции
-    $(document).on('click', '.apply-edit-btn', function() {
-        var $card = $(this).closest('.article-section-card');
-        var sectionId = $card.data('section-id');
-        var instructions = $card.find('.edit-instructions').val().trim();
-
-        if (!instructions) {
-            alert('Опишите, что нужно изменить');
-            return;
-        }
-
-        var $btn = $(this);
-        $btn.prop('disabled', true).text('Обновление...');
-        $card.addClass('section-loading');
-
-        $.ajax({
-            url: '/ajax/edit-article-section.php',
-            method: 'POST',
-            data: {
-                csrf_token: csrfToken,
-                session_token: sessionToken,
-                section_id: sectionId,
-                instructions: instructions
-            },
-            dataType: 'json',
-            timeout: 90000,
-            success: function(resp) {
-                if (resp.success) {
-                    $card.find('.section-content').html(resp.updated_html);
-                    $card.find('.section-edit-form').slideUp(200);
-                    $card.find('.edit-instructions').val('');
-
-                    // Обновить в массиве
-                    articleSections.forEach(function(s) {
-                        if (s.id === sectionId) {
-                            s.html = resp.updated_html;
-                        }
-                    });
-                } else {
-                    alert(resp.message || 'Ошибка редактирования');
-                }
-            },
-            error: function() {
-                alert('Ошибка сети. Попробуйте ещё раз.');
-            },
-            complete: function() {
-                $btn.prop('disabled', false).text('Обновить раздел');
-                $card.removeClass('section-loading');
-            }
-        });
-    });
-
-    // Перегенерировать всю статью
-    $('#regenerateBtn').on('click', function() {
-        if (!confirm('Текущая статья будет заменена новой. Продолжить?')) return;
+    async function generate() {
         goToStep(3);
-        startGeneration();
+        try {
+            const article = await request('generate-article', {generation_count: generation});
+            showDraft(article);
+            track('pub_generator_generated');
+        } catch (e) {
+            // До успешной замены прежний текст остаётся в DOM и в базе.
+            goToStep(generation ? 4 : 2);
+            const state = await recover().catch(() => null);
+            if (state === 'changed') track('pub_generator_generated');
+            if (state === 'changed' || state === 'published') return;
+            throw e;
+        }
+    }
+
+    wizard.on('click', '.btn-edit-section', function() {
+        $(this).closest('.article-section-card').find('.section-edit-form').show().find('textarea').trigger('focus');
+    });
+    wizard.on('click', '.cancel-edit-btn', function() {
+        $(this).closest('.section-edit-form').hide().find('textarea').val('');
+    });
+    wizard.on('click', '.apply-edit-btn', function() {
+        const card = $(this).closest('.article-section-card');
+        const instructions = card.find('textarea').val().trim();
+        if (!instructions) return card.find('textarea').trigger('focus');
+        run(async () => {
+            card.addClass('section-loading');
+            try {
+                const result = await request('edit-article-section', {
+                    section_id: card.attr('data-section-id'), instructions, revision
+                });
+                card.find('.section-content').html(result.updated_html);
+                card.find('.section-edit-form').hide().find('textarea').val('');
+                revision = result.revision;
+            } catch (e) {
+                const data = await request('save-generator-step', {step: 'restore'}).catch(() => null);
+                if (data && data.publication_id) return showResult(data);
+                if (data && data.sections && data.revision !== revision) return showDraft(data);
+                throw e;
+            } finally {
+                card.removeClass('section-loading');
+            }
+        });
     });
 
-    // ====== Шаг 5: Подтверждение ======
+    $('#regenerateBtn').on('click', () => {
+        if (!busy && confirm('Заменить статью новым вариантом? Если подготовить его не получится, текущий текст сохранится.')) {
+            run(generate);
+        }
+    });
 
-    $('#confirmArticleBtn').on('click', function() {
-        // Заполнить данные подтверждения
+    $('#confirmArticleBtn').on('click', () => {
+        if (busy) return;
         $('#confirmAuthor').text($('#gen_author_name').val());
         $('#confirmOrg').text($('#gen_organization').val());
         $('#confirmTitle').text($('#articleTitle').text());
@@ -285,72 +244,26 @@ $(function() {
         $('#publishBtn').prop('disabled', true);
         goToStep(5);
     });
-
     $('#agreePublish').on('change', function() {
-        $('#publishBtn').prop('disabled', !$(this).is(':checked'));
+        $('#publishBtn').prop('disabled', !this.checked || busy);
     });
-
-    // Опубликовать
-    $('#publishBtn').on('click', function() {
-        var $btn = $(this);
-        $btn.prop('disabled', true).text('Публикация...');
+    $('#publishBtn').on('click', () => run(async () => {
+        if (!$('#agreePublish').is(':checked')) return;
         $('#publishConfirm').hide();
         $('#publishLoader').show();
-
-        $.ajax({
-            url: '/ajax/publish-generated-article.php',
-            method: 'POST',
-            data: {
-                csrf_token: csrfToken,
-                session_token: sessionToken,
-                agreement: $('#agreePublish').is(':checked') ? $('#editionNotice').attr('data-version') : ''
-            },
-            dataType: 'json',
-            timeout: 30000,
-            success: function(resp) {
-                if (resp.success) {
-                    $('#viewPublicationLink').attr('href', resp.publication_url);
-                    $('#getCertificateLink').attr('href', resp.certificate_url);
-                    goToStep(6);
-                } else {
-                    alert(resp.message || 'Ошибка публикации');
-                    $('#publishConfirm').show();
-                    $('#publishLoader').hide();
-                    $btn.prop('disabled', false).text('Опубликовать в журнал');
-                }
-            },
-            error: function() {
-                alert('Ошибка сети. Попробуйте ещё раз.');
-                $('#publishConfirm').show();
-                $('#publishLoader').hide();
-                $btn.prop('disabled', false).text('Опубликовать в журнал');
-            }
-        });
-    });
-
-    // ====== Шаг 6: Ссылки на результат ======
-
-    $('#viewPublicationLink').on('click', function(e) {
-        e.preventDefault();
-        var url = $(this).attr('href');
-        if (url && url !== '#') {
-            window.open(url, '_blank');
+        try {
+            const result = await request('publish-generated-article', {
+                agreement: $('#editionNotice').attr('data-version'), revision
+            });
+            showResult(result);
+            track('pub_generator_published');
+        } catch (e) {
+            const state = await recover().catch(() => null);
+            if (state !== 'published') throw e;
+            track('pub_generator_published');
+        } finally {
+            $('#publishLoader').hide();
+            $('#publishConfirm').show();
         }
-    });
-
-    $('#getCertificateLink').on('click', function(e) {
-        e.preventDefault();
-        var url = $(this).attr('href');
-        if (url && url !== '#') {
-            window.location.href = url;
-        }
-    });
-
-    // ====== Утилиты ======
-
-    function escapeHtml(text) {
-        var div = document.createElement('div');
-        div.appendChild(document.createTextNode(text));
-        return div.innerHTML;
-    }
+    }));
 });

@@ -7,6 +7,16 @@ TLS терминируется фронтовым nginx на 141.105.69.45, PHP-
 ⚠️ Бэкапы vhost класть **не** в `sites-enabled/` — nginx подключает `sites-enabled/*` целиком
 и подхватит копию как второй конфиг («conflicting server name … ignored»). Класть в `/root/`.
 
+## Загрузка в журнал и генератор (16.12.2026)
+
+Перед HTTPS-блоком location / добавлены две точные группы обработчиков.
+Обе сохраняют лимиты fgos_dyn и fgos_forms, proxy_pass и все proxy_set_header из location /.
+Для /ajax/analyze-publication.php и /ajax/save-publication.php заданы client_max_body_size 12m
+и proxy_read_timeout 130s. В .htaccess для них действуют upload_max_filesize 10M и post_max_size 12M.
+Для /ajax/generate-article.php и /ajax/edit-article-section.php увеличен только proxy_read_timeout
+до 130s на две попытки генерации. После правок проверить nginx -t и выполнить systemctl reload nginx.
+Подробности проверки и работы очередей в [инструкции по публикациям](PUBLICATION_CONVERSION.md).
+
 ## HTTPS-сертификат (27.10.2026)
 
 nginx использует `/etc/letsencrypt/live/fgos.pro/fullchain.pem` и

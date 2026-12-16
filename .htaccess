@@ -531,6 +531,14 @@ Options -Indexes
     </If>
 </IfModule>
 
+# Два обработчика загрузки принимают файл до 10 МБ и служебные поля формы.
+<IfModule php_module>
+    <FilesMatch "^(analyze-publication|save-publication)\.php$">
+        php_value upload_max_filesize 10M
+        php_value post_max_size 12M
+    </FilesMatch>
+</IfModule>
+
 # PHP Security Settings
 <IfModule mod_php.c>
     php_flag display_errors Off

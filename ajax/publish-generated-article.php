@@ -1,11 +1,7 @@
 <?php
-/**
- * Публикация сгенерированной статьи в журнал
- */
-
 session_start();
 header('Content-Type: application/json; charset=utf-8');
-
+header('Cache-Control: no-store');
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/ArticleGenerator.php';
@@ -13,35 +9,28 @@ require_once __DIR__ . '/../includes/session.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
+    echo json_encode(['success' => false, 'message' => 'Требуется POST.']);
     exit;
 }
-
 if (!is_string($_POST['csrf_token'] ?? null) || !validateCSRFToken($_POST['csrf_token'])) {
-    echo json_encode(['success' => false, 'message' => 'Недействительный токен безопасности']);
-    exit;
-}
-
-$sessionToken = $_POST['session_token'] ?? '';
-if (!is_string($sessionToken) || $sessionToken === '') {
-    echo json_encode(['success' => false, 'message' => 'Сессия не найдена']);
+    http_response_code(403);
+    echo json_encode(['success' => false, 'code' => 'csrf', 'message' => 'Обновите страницу для продолжения.']);
     exit;
 }
 
 try {
     $generator = new ArticleGenerator($db);
-    $agreement = $_POST['agreement'] ?? '';
-    $result = $generator->publish($sessionToken, is_string($agreement) ? $agreement : '');
-
-    echo json_encode([
-        'success' => true,
-        'publication_id' => $result['publication_id'],
-        'publication_url' => $result['publication_url'],
-        'certificate_url' => $result['certificate_url'],
-        'message' => 'Статья успешно опубликована!',
-    ], JSON_UNESCAPED_UNICODE);
-
-} catch (Exception $e) {
-    error_log("Publish generated article error: " . $e->getMessage());
-    echo json_encode(['success' => false, 'message' => 'Не удалось опубликовать статью. Проверьте сессию и повторите попытку.']);
+    $sessionToken = is_string($_POST['session_token'] ?? null) ? $_POST['session_token'] : '';
+    $agreement = is_string($_POST['agreement'] ?? null) ? $_POST['agreement'] : '';
+    $revision = is_string($_POST['revision'] ?? null) ? $_POST['revision'] : null;
+    $result = $generator->publish($sessionToken, $agreement, $revision);
+    unset($result['certificate_id']);
+    echo json_encode(['success' => true] + $result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+} catch (ArticleInputError $e) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    http_response_code(503);
+    error_log('Publish generated article error: ' . get_class($e) . ' ' . $e->getCode());
+    echo json_encode(['success' => false, 'message' => 'Не удалось подтвердить публикацию. Повторите попытку.'], JSON_UNESCAPED_UNICODE);
 }

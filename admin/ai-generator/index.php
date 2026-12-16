@@ -112,13 +112,13 @@ include __DIR__ . '/../includes/header.php';
     <div class="kpi-grid-funnel">
         <div class="stat-card">
             <div class="kpi-value-highlight"><?php echo number_format($totals['visits'], 0, ',', ' '); ?></div>
-            <div class="kpi-label">Визиты на лендинг</div>
-            <div class="kpi-conv">&nbsp;</div>
+            <div class="kpi-label">Визиты без явных ботов</div>
+            <div class="kpi-conv">Связано с черновиками <?= $totals['linked_visits'] ?></div>
         </div>
         <div class="stat-card">
             <div class="kpi-value-highlight"><?php echo number_format($totals['sessions_started'], 0, ',', ' '); ?></div>
-            <div class="kpi-label">Начали заполнять</div>
-            <div class="kpi-conv"><?php echo $totals['conv_visit_to_session']; ?>% от визитов</div>
+            <div class="kpi-label">Сохранили анкету</div>
+            <div class="kpi-conv">Указали тему <?= $totals['topics'] ?></div>
         </div>
         <div class="stat-card">
             <div class="kpi-value-highlight"><?php echo number_format($totals['generated'], 0, ',', ' '); ?></div>
@@ -141,7 +141,7 @@ include __DIR__ . '/../includes/header.php';
 <!-- Оплаты: разбивка -->
 <div class="content-card" style="margin-bottom: 24px;">
     <div class="kpi-section-header">
-        <h2>Оплаты: индивидуально vs в составе заказа</h2>
+        <h2>Оплаты отдельно и в составе заказа</h2>
     </div>
     <div class="kpi-grid-payments">
         <div class="stat-card">
@@ -157,7 +157,7 @@ include __DIR__ . '/../includes/header.php';
         <div class="stat-card">
             <div class="kpi-value-highlight"><?php echo number_format($totals['revenue'], 0, ',', ' '); ?> &#8381;</div>
             <div class="kpi-label">Выручка всего</div>
-            <div class="kpi-conv">сумма по обоим типам</div>
+            <div class="kpi-conv">с учётом доли скидки</div>
         </div>
         <div class="stat-card">
             <div class="kpi-value-highlight"><?php echo number_format($totals['revenue_individual'], 0, ',', ' '); ?> &#8381;</div>
@@ -170,9 +170,11 @@ include __DIR__ . '/../includes/header.php';
 <!-- Разбивка по дням -->
 <div class="content-card">
     <div class="card-header">
-        <h2>Разбивка по дням</h2>
+        <h2>По дню первого сохранения, МСК</h2>
+        <p>Платёж привязан к началу работы, включая оплату позднее выбранного месяца. Учитываются успешные платежи ЮKassa без бесплатных позиций. В смешанных заказах сумма распределена пропорционально цене платных позиций.</p>
+        <p>Визиты считаются по дню открытия страницы. Связь с черновиком записывается с 16 декабря 2026 года. Корзина учитывается по заполненной дате свидетельства.</p>
     </div>
-    <div class="card-body" style="padding: 0;">
+    <div class="card-body" style="padding: 0; overflow-x: auto;">
         <?php if (empty($daily)): ?>
             <div class="empty-state">
                 <div class="empty-state-icon">📊</div>
@@ -185,9 +187,9 @@ include __DIR__ . '/../includes/header.php';
                     <tr>
                         <th>Дата</th>
                         <th>Визиты</th>
-                        <th>Сессии</th>
+                        <th>Анкеты</th><th>Тема</th>
                         <th>Сгенерировано</th>
-                        <th>Опубликовано</th>
+                        <th>Опубликовано</th><th>Корзина</th><th>Заказ</th>
                         <th>Оплачено всего</th>
                         <th>Индивид.</th>
                         <th>В заказе</th>
@@ -199,9 +201,9 @@ include __DIR__ . '/../includes/header.php';
                         <tr>
                             <td><?php echo date('d.m.Y', strtotime($row['date'])); ?></td>
                             <td class="<?php echo $row['visits'] === 0 ? 'num-zero' : ''; ?>"><?php echo $row['visits']; ?></td>
-                            <td class="<?php echo $row['sessions_started'] === 0 ? 'num-zero' : ''; ?>"><?php echo $row['sessions_started']; ?></td>
+                            <td class="<?php echo $row['sessions_started'] === 0 ? 'num-zero' : ''; ?>"><?php echo $row['sessions_started']; ?></td><td><?= $row['topics'] ?></td>
                             <td class="<?php echo $row['generated'] === 0 ? 'num-zero' : ''; ?>"><?php echo $row['generated']; ?></td>
-                            <td class="<?php echo $row['published'] === 0 ? 'num-zero' : ''; ?>"><?php echo $row['published']; ?></td>
+                            <td class="<?php echo $row['published'] === 0 ? 'num-zero' : ''; ?>"><?php echo $row['published']; ?></td><td><?= $row['in_cart'] ?></td><td><?= $row['ordered'] ?></td>
                             <td class="<?php echo $row['paid_total'] === 0 ? 'num-zero' : ''; ?>"><strong><?php echo $row['paid_total']; ?></strong></td>
                             <td class="<?php echo $row['paid_individual'] === 0 ? 'num-zero' : ''; ?>"><?php echo $row['paid_individual']; ?></td>
                             <td class="<?php echo $row['paid_in_order'] === 0 ? 'num-zero' : ''; ?>"><?php echo $row['paid_in_order']; ?></td>

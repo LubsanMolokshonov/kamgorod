@@ -51,7 +51,8 @@ function loadCartDocuments(PDO $db, ?int $accountId): array
     $certObj = new PublicationCertificate($db);
     foreach ($certificates as $certId) {
         $cert = $certObj->getById($certId);
-        if ($cert && cartMayUseDocument($accountId, 'publication_cert', $cert)) {
+        if ($cert && $cert['publication_status'] === 'published'
+            && (int)$cert['publication_owner'] === (int)$cert['user_id'] && cartMayUseDocument($accountId, 'publication_cert', $cert)) {
             $allItems[] = [
                 'type' => 'certificate',
                 'id' => $cert['id'],
@@ -120,6 +121,21 @@ function applyCartPromotion(array $items): array
         }
     }
     return ['items' => $items, 'discount' => $discountMinor / 100, 'eligible_count' => count($singles)];
+}
+
+// Гостевые документы разных владельцев оформляются отдельно. В форме только
+// ключ уже доступной позиции, без адресов и идентификаторов учётных записей.
+function cartOwnerGroups(array $items): array
+{
+    $byOwner = [];
+    foreach ($items as $item) {
+        $byOwner[(int)$item['raw_data']['user_id']][] = $item;
+    }
+    $groups = [];
+    foreach ($byOwner as $group) {
+        $groups[$group[0]['type'] . '-' . (int)$group[0]['id']] = $group;
+    }
+    return $groups;
 }
 
 function quoteCart(PDO $db, array $items, ?int $accountId): array

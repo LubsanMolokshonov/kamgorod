@@ -1,98 +1,54 @@
 <?php
-/**
- * Сохранение шага визарда генератора статей
- */
-
 session_start();
 header('Content-Type: application/json; charset=utf-8');
-
+header('Cache-Control: no-store');
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/ArticleGenerator.php';
 require_once __DIR__ . '/../includes/session.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
+// После долгой работы в редакторе PHP-сессия могла завершиться.
+// GET выдаёт только токен текущей сессии, без данных статьи и без сохранения.
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['csrf'] ?? '') === '1') {
+    echo json_encode(['csrf_token' => generateCSRFToken()]);
     exit;
 }
-
-if (!isset($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
-    echo json_encode(['success' => false, 'message' => 'Недействительный токен безопасности']);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['success' => false, 'message' => 'Требуется POST.']);
+    exit;
+}
+if (!is_string($_POST['csrf_token'] ?? null) || !validateCSRFToken($_POST['csrf_token'])) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'code' => 'csrf', 'message' => 'Обновите страницу для продолжения.']);
     exit;
 }
 
 try {
     $generator = new ArticleGenerator($db);
-    $step = intval($_POST['step'] ?? 1);
-    $sessionToken = $_POST['session_token'] ?? '';
-
-    if ($step === 1) {
-        // Шаг 1: Личные данные
-        $required = ['email', 'author_name', 'organization'];
-        foreach ($required as $field) {
-            if (empty($_POST[$field])) {
-                echo json_encode(['success' => false, 'message' => 'Заполните все обязательные поля']);
-                exit;
+    $sessionToken = is_string($_POST['session_token'] ?? null) ? $_POST['session_token'] : '';
+    $step = is_string($_POST['step'] ?? null) ? $_POST['step'] : '1';
+    if ($step === 'restore') {
+        $result = $generator->restore($sessionToken);
+    } else {
+        $isNew = $sessionToken === '';
+        $sessionToken = $generator->saveStep($step, $sessionToken, $_POST);
+        if ($isNew) {
+            try {
+                require_once __DIR__ . '/../classes/AIGeneratorAnalytics.php';
+                (new AIGeneratorAnalytics($db))->linkSession($generator->sessionKey($sessionToken), session_id());
+            } catch (Throwable $e) {
+                error_log('Generator visit link error: ' . get_class($e));
             }
         }
-
-        $email = filter_var($_POST['email'], FILTER_VALIDATE_EMAIL);
-        if (!$email) {
-            echo json_encode(['success' => false, 'message' => 'Некорректный email']);
-            exit;
-        }
-
-        if ($sessionToken) {
-            // Обновить существующую сессию
-            $generator->updateSession($sessionToken, [
-                'email' => $email,
-                'author_name' => trim($_POST['author_name']),
-                'organization' => trim($_POST['organization']),
-                'position' => trim($_POST['position'] ?? ''),
-                'city' => trim($_POST['city'] ?? ''),
-                'current_step' => 2,
-            ]);
-        } else {
-            // Создать новую сессию
-            $sessionToken = $generator->createSession([
-                'email' => $email,
-                'author_name' => trim($_POST['author_name']),
-                'organization' => trim($_POST['organization']),
-                'position' => trim($_POST['position'] ?? ''),
-                'city' => trim($_POST['city'] ?? ''),
-            ]);
-            $generator->updateSession($sessionToken, ['current_step' => 2]);
-        }
-
-        echo json_encode(['success' => true, 'session_token' => $sessionToken]);
-
-    } elseif ($step === 2) {
-        // Шаг 2: Параметры статьи
-        if (empty($sessionToken)) {
-            echo json_encode(['success' => false, 'message' => 'Сессия не найдена']);
-            exit;
-        }
-
-        if (empty($_POST['topic']) || empty($_POST['description'])) {
-            echo json_encode(['success' => false, 'message' => 'Заполните тему и описание статьи']);
-            exit;
-        }
-
-        $generator->updateSession($sessionToken, [
-            'audience_category_id' => intval($_POST['audience_category_id'] ?? 0) ?: null,
-            'topic' => trim($_POST['topic']),
-            'description' => trim($_POST['description']),
-            'current_step' => 3,
-        ]);
-
-        echo json_encode(['success' => true, 'session_token' => $sessionToken]);
-
-    } else {
-        echo json_encode(['success' => false, 'message' => 'Неизвестный шаг']);
+        $result = ['session_token' => $sessionToken];
     }
-
-} catch (Exception $e) {
-    error_log("Save generator step error: " . $e->getMessage());
-    echo json_encode(['success' => false, 'message' => 'Произошла ошибка']);
+    echo json_encode(['success' => true] + $result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+} catch (ArticleInputError $e) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    http_response_code(503);
+    error_log('Save generator step error: ' . get_class($e) . ' ' . $e->getCode());
+    echo json_encode(['success' => false, 'message' => 'Не удалось сохранить данные. Повторите попытку.'], JSON_UNESCAPED_UNICODE);
 }

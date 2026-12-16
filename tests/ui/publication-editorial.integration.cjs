@@ -51,14 +51,14 @@ async function checkForms(page, owner) {
   await page.route('**/ajax/publish-generated-article.php', route => route.fulfill({ json: { success: true } }));
   await page.goto('/pages/article-generator.php');
   await page.click('#startGeneratorBtn');
+  await page.fill('#gen_topic', 'Урок');
+  await page.fill('#gen_description', 'План урока');
+  await page.click('#step1Form button[type=submit]');
   if (!owner) {
     await page.fill('#gen_email', 'u@example.test');
     await page.fill('#gen_author_name', 'Автор');
     await page.fill('#gen_organization', 'Школа');
   }
-  await page.click('#step1Form button[type=submit]');
-  await page.fill('#gen_topic', 'Урок');
-  await page.fill('#gen_description', 'План урока');
   await page.click('#step2Form button[type=submit]');
   await page.click('#confirmArticleBtn');
   await expect(notice).toBeVisible();
@@ -77,6 +77,84 @@ async function checkForms(page, owner) {
   const data = new URLSearchParams((await submitted).postData());
   assert.equal(data.get('editorial_consent'), null);
   assert.equal(data.get('agreement'), terms);
+}
+
+async function checkGeneratorRetry(page) {
+  const author = { author_name: 'Тестовый Автор', email: 'u@example.test', organization: 'Школа', topic: 'Урок' };
+  const draft = { success: true, fields: author, revision: 'v1', generation_count: 1, title: 'План урока',
+    sections: [{ id: 'section-1', heading: 'Задание', html: '<p>Работа в парах</p>' }] };
+  let saves = 0, refreshes = 0, generations = 0, publications = 0;
+  let savedData = draft;
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route('**/ajax/save-generator-step.php*', route => {
+    if (route.request().method() === 'GET') {
+      refreshes++;
+      return route.fulfill({ json: { csrf_token: 'fresh' } });
+    }
+    const form = new URLSearchParams(route.request().postData());
+    if (form.get('step') === 'restore') {
+      assert.equal(form.get('session_token'), 'fixture');
+      return route.fulfill({ json: savedData });
+    }
+    saves++;
+    if (saves === 1) return route.fulfill({ status: 403, json: { success: false, code: 'csrf' } });
+    assert.equal(form.get('csrf_token'), 'fresh');
+    assert.equal(form.get('topic'), author.topic);
+    return route.fulfill({ json: { success: true, session_token: 'fixture' } });
+  });
+  await page.route('**/ajax/generate-article.php', route => {
+    const form = new URLSearchParams(route.request().postData());
+    assert.equal(form.get('generation_count'), String(generations++));
+    if (generations === 1) return route.abort();
+    return route.fulfill({ status: 503, json: { success: false, message: 'Повторите позже' } });
+  });
+  await page.route('**/ajax/edit-article-section.php', route => {
+    assert.equal(new URLSearchParams(route.request().postData()).get('revision'), 'v1');
+    savedData = { ...draft, revision: 'v2', sections: [{ ...draft.sections[0], html: '<p>Диалог по ролям</p>' }] };
+    return route.abort();
+  });
+  await page.route('**/ajax/publish-generated-article.php', route => {
+    assert.equal(new URLSearchParams(route.request().postData()).get('revision'), 'v2');
+    publications++;
+    savedData = { success: true, publication_id: 1, publication_url: '/test/', certificate_url: '/test-certificate/' };
+    return route.abort();
+  });
+  await page.goto('/pages/article-generator.php');
+  await page.click('#startGeneratorBtn');
+  await page.fill('#gen_topic', author.topic);
+  await page.click('#step1Form button[type=submit]');
+  for (const [field, value] of Object.entries(author)) {
+    if (field !== 'topic') await page.fill('#gen_' + field, value);
+  }
+  await page.evaluate(() => {
+    const form = document.getElementById('step2Form');
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  await expect(page.locator('.section-content')).toContainText('Работа в парах');
+  assert.equal(saves, 2);
+  assert.equal(refreshes, 1);
+  assert.equal(generations, 1);
+  await page.reload();
+  await page.click('#resumeGeneratorBtn');
+  await expect(page.locator('.section-content')).toContainText('Работа в парах');
+  page.once('dialog', dialog => dialog.accept());
+  await page.click('#regenerateBtn');
+  await expect(page.locator('#generatorMessage')).toContainText('Повторите позже');
+  await expect(page.locator('.section-content')).toContainText('Работа в парах');
+  await page.click('.btn-edit-section');
+  await page.fill('.edit-instructions', 'Добавить пример');
+  await page.click('.apply-edit-btn');
+  await expect(page.locator('.section-content')).toContainText('Диалог по ролям');
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.click('#confirmArticleBtn');
+  await expect(page.locator('#confirmAuthor')).toContainText(author.author_name);
+  await page.check('#agreePublish');
+  await page.click('#publishBtn');
+  await expect(page.locator('#getCertificateLink')).toHaveAttribute('href', '/test-certificate/');
+  assert.equal(publications, 1);
+  assert.equal(generations, 2);
+  await page.context().close();
 }
 
 async function checkPreview(page) {
@@ -117,6 +195,8 @@ async function checkPreview(page) {
     const guest = await as(), owner = await as('owner'), other = await as('other'), admin = await as('admin');
     await checkForms(guest, false);
     await checkForms(owner, true);
+    await checkGeneratorRetry(await as());
+    console.log('OK: мобильный генератор, двойное нажатие, обновление CSRF, восстановление после потери ответа');
     console.log('OK: уведомление в обеих формах, тип материала, общее согласие с условиями');
 
     const dashboard = '/admin/publication-editorial/';

@@ -133,7 +133,7 @@ class User {
              FROM publication_certificates pc
              JOIN publications p ON p.id = pc.publication_id
              JOIN order_items oi ON oi.certificate_id = pc.id
-             WHERE pc.user_id = ?
+             WHERE pc.user_id = ? AND p.status = 'published' AND pc.user_id=p.user_id
                AND pc.status = 'pending'
                AND NOT EXISTS (
                    SELECT 1 FROM orders o2

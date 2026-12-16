@@ -29,6 +29,21 @@ if (isset($_GET['sent'])) {
         exit;
     }
     if (!canAccessPurchaseResource($db, 'publication', $publicationId, (int)$publication['user_id'])) {
+        if ($accountId !== null) {
+            http_response_code(403);
+            $pageTitle = 'Доступ к публикации | ' . PUBLIC_SITE_NAME;
+            $noindex = true;
+            include __DIR__ . '/../includes/header-redesign.php';
+            ?>
+            <section class="rd-section"><div class="rd-wrap">
+              <h1>Проверьте, в какой кабинет вы вошли</h1>
+              <p>Выйдите из текущего кабинета и войдите по почте, которую указали при отправке материала.</p>
+              <a class="rd-btn rd-btn-primary" href="/kabinet/">Открыть кабинет</a>
+            </div></section>
+            <?php
+            include __DIR__ . '/../includes/footer-redesign.php';
+            return;
+        }
         header('Location: /vhod/?return=' . rawurlencode('/opublikovat/?sent=' . $publicationId), true, 303);
         exit;
     }
@@ -55,8 +70,8 @@ if (isset($_GET['sent'])) {
           <?php if ($published): ?>
             <p>Материал бесплатно размещён в журнале. Свидетельство можно оформить отдельно по желанию.</p>
             <div class="rd-submission-actions">
-              <a class="rd-btn rd-btn-primary" href="/publikaciya/<?= rawurlencode($publication['slug']) ?>/">Открыть публикацию</a>
-              <a class="rd-btn rd-btn-ghost" href="/sertifikat-publikacii/?id=<?= $publicationId ?>">Свидетельство о публикации</a>
+              <a class="rd-btn rd-btn-primary" href="/sertifikat-publikacii/?id=<?= $publicationId ?>">Свидетельство о публикации</a>
+              <a class="rd-btn rd-btn-ghost" href="/publikaciya/<?= rawurlencode($publication['slug']) ?>/" target="_blank" rel="noopener">Открыть публикацию в новой вкладке</a>
             </div>
           <?php else: ?>
             <?php if ($rejected): ?>
@@ -167,7 +182,7 @@ include __DIR__ . '/../includes/header-redesign.php';
                 </div>
                 <div class="rd-form-group">
                   <label for="author_name">ФИО автора <span class="required">*</span></label>
-                  <input type="text" class="form-control" id="author_name" name="author_name" maxlength="255"
+                  <input type="text" class="form-control" id="author_name" name="author_name" maxlength="55"
                          value="<?php echo htmlspecialchars($userData['full_name'] ?? ''); ?>"
                          placeholder="Иванова Мария Владимировна" required>
                   <div class="error-message"></div>
@@ -177,16 +192,17 @@ include __DIR__ . '/../includes/header-redesign.php';
               <div class="rd-form-row">
                 <div class="rd-form-group">
                   <label for="organization">Образовательное учреждение <span class="required">*</span></label>
-                  <input type="text" class="form-control" id="organization" name="organization"
+                  <input type="text" class="form-control" id="organization" name="organization" maxlength="255"
                          value="<?php echo htmlspecialchars($userData['organization'] ?? ''); ?>"
                          placeholder="МБОУ СОШ №1 г. Москва" required>
                   <div class="error-message"></div>
                 </div>
                 <div class="rd-form-group">
                   <label for="position">Должность</label>
-                  <input type="text" class="form-control" id="position" name="position"
+                  <input type="text" class="form-control" id="position" name="position" maxlength="100"
                          value="<?php echo htmlspecialchars($userData['profession'] ?? ''); ?>"
                          placeholder="Учитель начальных классов">
+                  <div class="error-message"></div>
                 </div>
               </div>
 
@@ -240,7 +256,7 @@ include __DIR__ . '/../includes/header-redesign.php';
                 </div>
                 <p class="publication-file-hint" id="publication_file_hint">PDF, DOC или DOCX до&nbsp;10&nbsp;МБ.</p>
                 <div class="error-message" id="publication_file_error" aria-live="polite"></div>
-                <div id="analysisIndicatorContainer"></div>
+                <div id="analysisIndicatorContainer" aria-live="polite"></div>
               </div>
             </div>
 

@@ -394,15 +394,6 @@ class EmailJourney {
      * Get or create unsubscribe token for email
      */
     private function getOrCreateUnsubscribeToken($email, $userId = null) {
-        $existing = $this->db->queryOne(
-            "SELECT unsubscribe_token FROM email_unsubscribes WHERE email = ?",
-            [$email]
-        );
-
-        if ($existing) {
-            return $existing['unsubscribe_token'];
-        }
-
         // Детерминированный токен (email:hash) — его умеет декодировать
         // unsubscribeByToken(). Случайный токен ранее не сохранялся в БД и ломал отписку.
         return $this->generateUnsubscribeToken($email);
@@ -492,8 +483,9 @@ class EmailJourney {
         $this->db->insert('email_unsubscribes', [
             'user_id' => $user ? $user['id'] : null,
             'email' => $email,
-            'unsubscribe_token' => $token,
-            'reason' => $reason
+            // Поле VARCHAR(64). Проверяем исходную ссылку, длинный токен храним как отпечаток.
+            'unsubscribe_token' => strlen($token) > 64 ? hash('sha256', $token) : $token,
+            'reason' => is_string($reason) ? mb_substr($reason, 0, 255) : null
         ]);
 
         $this->db->execute(
@@ -501,7 +493,7 @@ class EmailJourney {
             [$email]
         );
 
-        $this->log("UNSUBSCRIBE | {$email} | Reason: {$reason}");
+        $this->log('UNSUBSCRIBE | Отписка подтверждена');
         return true;
     }
 

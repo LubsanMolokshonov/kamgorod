@@ -91,6 +91,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         fileUploadArea.addEventListener('drop', function(e) {
+            if (submitting) return;
             const files = e.dataTransfer.files;
             if (files.length) {
                 fileInput.files = files;
@@ -101,6 +102,8 @@ document.addEventListener('DOMContentLoaded', function() {
         fileInput.addEventListener('change', function() {
             if (this.files.length) {
                 handleFile(this.files[0]);
+            } else {
+                resetFile();
             }
         });
         fileInput.addEventListener('invalid', () => {
@@ -110,18 +113,18 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         function handleFile(file) {
-            // Validate file type
-            const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-            if (!allowedTypes.includes(file.type)) {
+            if (filePreview.style.display === 'flex') clearSuggestions();
+            // Браузер может не передать MIME. Содержимое проверяют оба серверных обработчика.
+            if (!/\.(pdf|docx?)$/i.test(file.name)) {
                 resetFile();
                 showError(fileInput, 'Разрешены только файлы PDF, DOC, DOCX');
                 return;
             }
 
             // Validate size (10MB)
-            if (file.size > 10 * 1024 * 1024) {
+            if (!file.size || file.size > 10 * 1024 * 1024) {
                 resetFile();
-                showError(fileInput, 'Максимальный размер файла — 10 МБ');
+                showError(fileInput, file.size ? 'Максимальный размер файла — 10 МБ' : 'Выберите непустой файл.');
                 return;
             }
 
@@ -150,6 +153,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         function resetFile() {
             analysisAbortController?.abort();
+            clearSuggestions();
             fileInput.value = '';
             fileUploadContent.style.display = 'block';
             filePreview.style.display = 'none';
@@ -187,6 +191,32 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // AI File Analysis
     var analysisAbortController = null;
+    const tooLarge = 'Сервер отклонил большой файл. Прикрепите файл до 10 МБ.';
+    const suggestionsApplied = new Map();
+
+    // Удаляем только оставшиеся подсказки предыдущего файла. Правки автора сохраняем.
+    function rememberSuggestion(field) {
+        suggestionsApplied.set(field, field.type === 'checkbox' ? field.checked : field.value);
+    }
+
+    function clearSuggestions() {
+        for (const [field, value] of suggestionsApplied) {
+            if (field.type === 'checkbox') {
+                if (field.checked === value) field.checked = false;
+            } else if (field.value === value) {
+                field.value = '';
+                field.dataset.aiFilled = '';
+                field.classList.remove('ai-filled');
+            }
+        }
+        suggestionsApplied.clear();
+        if (annotationCount && annotation) annotationCount.textContent = annotation.value.length;
+        const agreement = form.querySelector('#agreement');
+        if (agreement) agreement.checked = false;
+        syncArticleNotice();
+    }
+
+    form.addEventListener('input', event => suggestionsApplied.delete(event.target));
 
     async function analyzeFile(file) {
         // Remove previous indicator if any
@@ -213,7 +243,7 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             var formData = new FormData();
             formData.append('publication_file', file);
-            formData.append('csrf_token', document.querySelector('input[name="csrf_token"]').value);
+            formData.append('csrf_token', form.querySelector('input[name="csrf_token"]').value);
 
             var response = await fetch('/ajax/analyze-publication.php', {
                 method: 'POST',
@@ -221,8 +251,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 signal: controller.signal
             });
 
-            var result = await response.json();
-            if (controller.signal.aborted) return;
+            var result = response.status === 413 ? { field: 'publication_file', message: tooLarge } : await response.json();
+            if (controller.signal.aborted || analysisAbortController !== controller || submitting) return;
 
             if (result.success && result.suggestions) {
                 fillFormWithSuggestions(result.suggestions);
@@ -232,14 +262,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Auto-remove success message after 8 seconds
                 setTimeout(() => indicator.remove(), 8000);
             } else {
-                // Analysis failed — silently remove indicator, user fills manually
-                indicator.remove();
+                indicator.className = 'publication-file-hint';
+                indicator.textContent = result.message || 'Заполните данные о материале вручную.';
+                if (result.field === 'publication_file') {
+                    showError(fileInput, indicator.textContent);
+                    indicator.remove();
+                }
             }
         } catch (error) {
-            if (error.name !== 'AbortError') {
-                console.error('Analysis error:', error);
+            if (controller.signal.aborted || analysisAbortController !== controller || submitting) {
+                indicator.remove();
+            } else {
+                indicator.className = 'publication-file-hint';
+                indicator.textContent = 'Автозаполнение недоступно. Заполните данные о материале вручную.';
             }
-            indicator.remove();
         } finally {
             if (analysisAbortController === controller) analysisAbortController = null;
         }
@@ -250,10 +286,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // ИИ-варианта названия две строки слипаются («...англ«официальное название»ийского
     // языка») — именно так появлялись битые заголовки публикаций.
     function enableReplaceOnFirstFocus(field) {
-        if (!field || field.dataset.aiReplaceBound === '1') return;
-        field.dataset.aiReplaceBound = '1';
         field.dataset.aiFilled = '1';
         field.classList.add('ai-filled');
+        if (field.dataset.aiReplaceBound === '1') return;
+        field.dataset.aiReplaceBound = '1';
         field.addEventListener('focus', function() {
             if (field.dataset.aiFilled === '1') {
                 // setTimeout(0) — чтобы select() сработал ПОСЛЕ установки каретки кликом
@@ -265,7 +301,7 @@ document.addEventListener('DOMContentLoaded', function() {
         field.addEventListener('input', function() {
             field.dataset.aiFilled = '';
             field.classList.remove('ai-filled');
-        }, { once: true });
+        });
     }
 
     function fillFormWithSuggestions(suggestions) {
@@ -273,6 +309,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var titleField = document.getElementById('title');
         if (titleField && !titleField.value.trim() && suggestions.title) {
             titleField.value = suggestions.title;
+            rememberSuggestion(titleField);
             clearError(titleField);
             enableReplaceOnFirstFocus(titleField);
         }
@@ -281,6 +318,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var annotationField = document.getElementById('annotation');
         if (annotationField && !annotationField.value.trim() && suggestions.annotation) {
             annotationField.value = suggestions.annotation;
+            rememberSuggestion(annotationField);
             clearError(annotationField);
             // Update character counter
             if (annotationCount) {
@@ -292,6 +330,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var typeSelect = document.getElementById('publication_type');
         if (typeSelect && !typeSelect.value && suggestions.publication_type_id) {
             typeSelect.value = suggestions.publication_type_id;
+            rememberSuggestion(typeSelect);
             syncArticleNotice();
             clearError(typeSelect);
         }
@@ -303,7 +342,10 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!anyDirectionChecked) {
                 suggestions.direction_ids.forEach(function(id) {
                     var cb = document.querySelector('#directionsSelector input[value="' + id + '"]');
-                    if (cb) cb.checked = true;
+                    if (cb) {
+                        cb.checked = true;
+                        rememberSuggestion(cb);
+                    }
                 });
                 // Clear direction error if any
                 var dirSelector = document.getElementById('directionsSelector');
@@ -324,7 +366,10 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!anySubjectChecked) {
                 suggestions.subject_ids.forEach(function(id) {
                     var cb = document.querySelector('#subjectsSelector input[value="' + id + '"]');
-                    if (cb) cb.checked = true;
+                    if (cb) {
+                        cb.checked = true;
+                        rememberSuggestion(cb);
+                    }
                 });
             }
         }
@@ -342,6 +387,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const btnLoader = submitBtn.querySelector('.btn-loader');
 
         submitting = true;
+        analysisAbortController?.abort();
+        document.getElementById('analysisIndicator')?.remove();
         submitError.textContent = '';
         btnText.style.display = 'none';
         btnLoader.style.display = 'inline-flex';
@@ -349,6 +396,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         try {
             const formData = new FormData(form);
+            fileInput.disabled = true;
+            filePreview.querySelector('.file-remove').disabled = true;
 
             const response = await fetch(form.action, {
                 method: 'POST',
@@ -356,16 +405,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 body: formData
             });
 
-            const result = await response.json();
+            const result = response.status === 413 ? { field: 'publication_file', message: tooLarge } : await response.json();
 
             if (result.success && result.redirect_url) {
                 window.location.assign(result.redirect_url);
                 return;
             }
 
-            if (result.field === 'publication_file') {
-                showError(fileInput, result.message);
-                fileInput.focus();
+            const field = result.field && document.getElementById(result.field);
+            if (field && form.contains(field)) {
+                showError(field, result.message);
+                field.focus();
             } else {
                 submitError.textContent = result.message || 'Не удалось отправить материал. Попробуйте ещё раз.';
             }
@@ -375,6 +425,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         btnText.style.display = 'inline';
         btnLoader.style.display = 'none';
+        fileInput.disabled = false;
+        filePreview.querySelector('.file-remove').disabled = false;
         submitBtn.disabled = false;
         submitting = false;
     });

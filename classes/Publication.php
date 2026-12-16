@@ -40,7 +40,7 @@ class Publication {
             'source' => $source,
             'status' => $status, // Auto-publish publications
             'certificate_status' => $data['certificate_status'] ?? 'none',
-            'published_at' => $publishedAt,
+            'published_at' => $status === 'published' ? $publishedAt : null,
             'indexable_at' => $status === 'published'
                 ? $this->calculateIndexableAt($source, $publishedAt)
                 : null,
@@ -478,6 +478,7 @@ class Publication {
         if ($result) {
             // Update tag counts
             $this->updateTagCounts($id);
+            $this->updateUserPublicationsCount($publication['user_id']);
         }
 
         return $result > 0;
@@ -556,6 +557,18 @@ class Publication {
         );
     }
 
+    /** Повтор той же отправки. Новая версия документа с тем же названием не считается дублем. */
+    public function sameUpload(array $candidate, string $temporaryPath, array $tagIds): bool {
+        $base = realpath(__DIR__ . '/../uploads/publications');
+        if (!$base || empty($candidate['file_path'])) return false;
+        $path = realpath($base . '/' . $candidate['file_path']);
+        if (!$path || !str_starts_with($path, $base . '/') || !is_file($path) || !is_readable($path)) return false;
+        $savedTags = array_map('intval', array_column($this->getTags((int)$candidate['id']), 'id'));
+        sort($savedTags);
+        $digest = hash_file('sha256', $path);
+        return $tagIds === $savedTags && $digest !== false && $digest === hash_file('sha256', $temporaryPath);
+    }
+
     /**
      * Generate URL-friendly slug from title
      * @param string $title Title
@@ -577,14 +590,17 @@ class Publication {
 
         $slug = strtr($slug, $transliteration);
         $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
-        $slug = trim($slug, '-');
+        // В БД slug ограничен 255 символами. Транслитерация увеличивает длину.
+        $slug = rtrim(substr(trim($slug, '-'), 0, 255), '-');
+        if ($slug === '') $slug = 'publikaciya';
 
         // Ensure uniqueness
         $originalSlug = $slug;
         $counter = 1;
 
         while ($this->slugExists($slug)) {
-            $slug = $originalSlug . '-' . $counter;
+            $suffix = '-' . $counter;
+            $slug = rtrim(substr($originalSlug, 0, 255 - strlen($suffix)), '-') . $suffix;
             $counter++;
         }
 

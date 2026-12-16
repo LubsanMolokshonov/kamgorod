@@ -77,10 +77,12 @@ function retryDatabase(): PDO
         );
         CREATE TABLE cart_payment_attempts (order_id INTEGER PRIMARY KEY, payload_hash CHAR(64) NOT NULL, payload_json TEXT);
         CREATE TABLE registrations (id INTEGER PRIMARY KEY, user_id INTEGER, status TEXT);
-        CREATE TABLE publication_certificates (id INTEGER PRIMARY KEY, user_id INTEGER, status TEXT);
+        CREATE TABLE publications (id INTEGER PRIMARY KEY, user_id INTEGER, status TEXT);
+        CREATE TABLE publication_certificates (id INTEGER PRIMARY KEY, user_id INTEGER, status TEXT, publication_id INTEGER);
         CREATE TABLE webinar_certificates (id INTEGER PRIMARY KEY, user_id INTEGER, status TEXT);
         CREATE TABLE olympiad_registrations (id INTEGER PRIMARY KEY, user_id INTEGER, status TEXT);
-        INSERT INTO publication_certificates VALUES (11, 1, 'pending'), (12, 1, 'pending'), (13, 2, 'pending');
+        INSERT INTO publications VALUES (11,1,'published'),(12,1,'published'),(13,2,'published');
+        INSERT INTO publication_certificates VALUES (11, 1, 'pending',11), (12, 1, 'pending',12), (13, 2, 'pending',13);
         INSERT INTO cart_items (user_id, item_type, item_id) VALUES (1, 'publication_cert', 11);
         SQL);
     return $db;
@@ -205,6 +207,9 @@ retryAssert(!$order->attachVerifiedCartPayment($changed)
 
 $db = retryDatabase();
 $neverLookup = static function (): void { throw new LogicException('Лишний запрос в ЮKassa'); };
+$db->exec("UPDATE publications SET status='pending' WHERE id=11");
+retryMustStop(fn () => retryResolve($db, $neverLookup), 'Свидетельство нельзя купить до публикации');
+$db->exec("UPDATE publications SET status='published' WHERE id=11");
 retryAssert(retryResolve($db, $neverLookup) === null, 'Первичная оплата без резерва должна быть доступна');
 retryMustStop(fn () => retryResolve($db, $neverLookup, sessionUserId: 0), 'Гость подтверждает право на каждый документ');
 grantGuestResource('publication_cert', 11, 1);

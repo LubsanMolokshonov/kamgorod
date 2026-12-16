@@ -76,7 +76,7 @@ class PublicationCertificate {
      */
     public function getById($id) {
         return $this->db->queryOne(
-            "SELECT pc.*, p.title as publication_title, p.slug as publication_slug,
+            "SELECT pc.*, p.title as publication_title, p.slug as publication_slug, p.status as publication_status, p.user_id as publication_owner,
                     ct.name as template_name, ct.template_image
              FROM publication_certificates pc
              JOIN publications p ON pc.publication_id = p.id

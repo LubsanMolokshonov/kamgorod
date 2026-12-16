@@ -72,6 +72,17 @@ try {
             return;
         }
     }
+    if (!$accountId && $available) {
+        $groups = cartOwnerGroups($available);
+        $key = $_POST['cart_group'] ?? '';
+        if (is_string($key) && isset($groups[$key])) {
+            $available = $groups[$key];
+        } elseif (count($groups) > 1 || $key !== '') {
+            $db->rollBack();
+            echo json_encode(['success'=>false, 'refresh_cart'=>true]);
+            return;
+        }
+    }
     $quote = quoteCart($db, $available, $accountId);
     if (!is_string($_POST['cart_revision'] ?? null) || !hash_equals($quote['revision'], $_POST['cart_revision'])) {
         $db->rollBack();

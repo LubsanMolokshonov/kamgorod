@@ -59,9 +59,7 @@ function addPendingItem(PDO $db, int $userId, string $type, int $itemId): bool {
     $select = $type === 'publication'
         ? "SELECT pc.user_id, pc.status
            FROM publication_certificates pc JOIN publications p ON p.id = pc.publication_id
-           WHERE pc.id = ? AND (p.status = 'published' OR EXISTS (
-               SELECT 1 FROM order_items oi WHERE oi.certificate_id = pc.id
-           ))"
+           WHERE pc.id = ? AND p.status = 'published' AND p.user_id=pc.user_id"
         : "SELECT user_id, status FROM {$table} WHERE id = ?";
     $stmt = $db->prepare($select);
     $stmt->execute([$itemId]);

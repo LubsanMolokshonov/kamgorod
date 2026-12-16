@@ -26,7 +26,11 @@ $accountId = verifiedAccountId($db);
 refreshCheckoutCart($accountId);
 $documents = loadCartDocuments($db, $accountId);
 $openOrders = CartPaymentRetry::openOrders($db, $accountId);
-$quote = quoteCart($db, CartPaymentRetry::unreservedItems($documents, $openOrders), $accountId);
+$available = CartPaymentRetry::unreservedItems($documents, $openOrders);
+$groups = !$accountId ? cartOwnerGroups($available) : [];
+$groupKey = is_string($_GET['for'] ?? null) ? $_GET['for'] : '';
+if (!isset($groups[$groupKey])) $groupKey = array_key_first($groups);
+$quote = quoteCart($db, $groups[$groupKey] ?? $available, $accountId);
 $pmIsSubscriber = $quote['subscriber'];
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
 $allItems = $quote['items'];
@@ -115,6 +119,16 @@ include __DIR__ . '/../includes/header.php';
             <?php endif; ?>
         </div>
 
+        <?php if (count($groups) > 1): ?>
+            <nav aria-label="Отдельные заказы" class="price-summary">
+                <p>Документы оформлены на разные адреса. Оплатите их по отдельности. Оставшиеся документы сохранятся в корзине.</p>
+                <?php foreach (array_keys($groups) as $i => $key): ?>
+                    <a href="/korzina/?for=<?= rawurlencode($key) ?>" <?= $key === $groupKey ? 'aria-current="page"' : '' ?>>
+                        <?= $key === $groupKey ? '✓ ' : '' ?>Заказ <?= $i + 1 ?> (<?= count($groups[$key]) ?> шт.)
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+        <?php endif; ?>
         <?php if (isset($_GET['updated'])): ?>
             <p role="status">Корзина обновилась. Проверьте документы и итоговую сумму.</p>
         <?php endif; ?>
@@ -161,32 +175,6 @@ include __DIR__ . '/../includes/header.php';
             </div>
             <?php endif; ?>
             <?php if (!$pmSubscriptionOnly && !$pmIsSubscriber): ?>
-            <!-- Promotion Banner -->
-            <?php if ($promotionApplied): ?>
-                <div class="promotion-banner">
-                    <div class="promotion-icon">🎁</div>
-                    <div class="promotion-content">
-                        <h3>Акция применена!</h3>
-                        <p>При оформлении трёх одиночных мероприятий одно бесплатно. Вы экономите <?php echo groupFormatMoney($discount); ?> ₽</p>
-                    </div>
-                </div>
-            <?php elseif ($eligibleCount > 0 && $eligibleCount < 3): ?>
-                <div class="promotion-banner">
-                    <div class="promotion-icon">✨</div>
-                    <div class="promotion-content">
-                        <h3>Специальное предложение!</h3>
-                        <p>При оформлении трёх одиночных мероприятий одно бесплатно.
-                        <?php $remaining = 3 - $eligibleCount; ?>
-                        <?php if ($remaining == 2): ?>
-                            Добавьте еще 2 мероприятия, чтобы получить скидку.
-                        <?php elseif ($remaining == 1): ?>
-                            Добавьте ещё одно одиночное мероприятие. Самое дешёвое из трёх будет бесплатным.
-                        <?php endif; ?>
-                        </p>
-                    </div>
-                </div>
-            <?php endif; ?>
-
             <?php if ($hasLoyalty && $loyaltyDiscount > 0): ?>
                 <div class="loyalty-banner">
                     <div class="loyalty-banner-icon">🏆</div>
@@ -249,28 +237,6 @@ include __DIR__ . '/../includes/header.php';
                 <?php endforeach; ?>
             </div>
 
-            <?php if (!$pmSubscriptionOnly && !$pmIsSubscriber): // Подписчику не предлагаем платные документы. ?>
-            <!-- Smart Recommendations (loaded via AJAX) -->
-            <div id="recommendations-section" class="recommendations-section" style="display:none;">
-                <div class="recommendations-header">
-                    <h3>Рекомендуем для вас</h3>
-                    <p id="promo-hint" class="promo-hint"></p>
-                </div>
-                <div id="recommendations-grid" class="recommendations-grid">
-                    <!-- Filled dynamically via JS -->
-                </div>
-            </div>
-            <?php endif; ?>
-
-            <?php if (!$pmSubscriptionOnly): ?>
-            <!-- Add More Button -->
-            <div class="add-more-section">
-                <a href="/?from=cart" class="add-more-btn add-more-btn-secondary">
-                    + Добавить ещё мероприятие
-                </a>
-            </div>
-            <?php endif; ?>
-
             <?php if (!$pmSubscriptionOnly): ?>
             <!-- Price Summary -->
             <div class="price-summary">
@@ -327,6 +293,9 @@ include __DIR__ . '/../includes/header.php';
                 <?php else: ?>
                     <form action="/ajax/create-payment.php" method="POST" id="paymentForm" class="cart-checkout-form">
                         <input type="hidden" name="csrf_token" value="<?php echo generateCSRFToken(); ?>">
+                        <?php if (count($groups) > 1): ?>
+                            <input type="hidden" name="cart_group" value="<?= htmlspecialchars($groupKey, ENT_QUOTES, 'UTF-8') ?>">
+                        <?php endif; ?>
                         <input type="hidden" name="cart_revision" value="<?= $quote['revision'] ?>">
                         <button type="submit" class="btn btn-danger payment-btn">
                             <?= $pmIsSubscriber ? 'Получить документы за 0 ₽' : 'Перейти к оплате (' . groupFormatMoney($grandTotal) . ' ₽)' ?>
@@ -338,6 +307,54 @@ include __DIR__ . '/../includes/header.php';
                     </p>
                 <?php endif; ?>
             </div>
+
+            <?php if (!$pmSubscriptionOnly && !$pmIsSubscriber && count($groups) <= 1): // Подписчику не предлагаем платные документы. ?>
+            <!-- Promotion Banner -->
+            <?php if ($promotionApplied): ?>
+                <div class="promotion-banner">
+                    <div class="promotion-icon">🎁</div>
+                    <div class="promotion-content">
+                        <h3>Акция применена!</h3>
+                        <p>При оформлении трёх одиночных мероприятий одно бесплатно. Вы экономите <?php echo groupFormatMoney($discount); ?> ₽</p>
+                    </div>
+                </div>
+            <?php elseif ($eligibleCount > 0 && $eligibleCount < 3): ?>
+                <div class="promotion-banner">
+                    <div class="promotion-icon">✨</div>
+                    <div class="promotion-content">
+                        <h3>Специальное предложение!</h3>
+                        <p>При оформлении трёх одиночных мероприятий одно бесплатно.
+                        <?php $remaining = 3 - $eligibleCount; ?>
+                        <?php if ($remaining == 2): ?>
+                            Добавьте еще 2 мероприятия, чтобы получить скидку.
+                        <?php elseif ($remaining == 1): ?>
+                            Добавьте ещё одно одиночное мероприятие. Самое дешёвое из трёх будет бесплатным.
+                        <?php endif; ?>
+                        </p>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <!-- Smart Recommendations (loaded via AJAX) -->
+            <div id="recommendations-section" class="recommendations-section" style="display:none;">
+                <div class="recommendations-header">
+                    <h3>Рекомендуем для вас</h3>
+                    <p id="promo-hint" class="promo-hint"></p>
+                </div>
+                <div id="recommendations-grid" class="recommendations-grid">
+                    <!-- Filled dynamically via JS -->
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if (!$pmSubscriptionOnly): ?>
+            <!-- Add More Button -->
+            <div class="add-more-section">
+                <a href="/?from=cart" class="add-more-btn add-more-btn-secondary">
+                    + Добавить ещё мероприятие
+                </a>
+            </div>
+            <?php endif; ?>
 
             <!-- Info Block -->
             <?php if ($pmSubscriptionOnly): ?>
@@ -369,6 +386,20 @@ include __DIR__ . '/../includes/header.php';
 <script>
 // Cart page handler
 document.addEventListener('DOMContentLoaded', function() {
+    function goal(name) {
+        try { if (typeof window.ym === 'function') window.ym(106465857, 'reachGoal', name); } catch (_) {}
+    }
+    const hasPublication = Boolean(document.querySelector('[data-certificate-id]'));
+    const payButton = document.querySelector('#paymentForm .payment-btn');
+    if (hasPublication && payButton && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function(entries) {
+            if (entries.some(entry => entry.isIntersecting)) {
+                observer.disconnect();
+                goal('pub_payment_visible');
+            }
+        });
+        observer.observe(payButton);
+    }
     // Payment form handler
     document.querySelectorAll('.cart-checkout-form').forEach(function(form) {
         window.addEventListener('pageshow', function(event) {
@@ -379,6 +410,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const btn = this.querySelector('button[type="submit"]');
             if (btn.disabled) return;
+            if (hasPublication && this.id === 'paymentForm') goal('pub_payment_click');
             const label = btn.textContent;
             const message = form.querySelector('[role="alert"]');
             const formData = new FormData(this);
@@ -389,6 +421,7 @@ document.addEventListener('DOMContentLoaded', function() {
             message.hidden = true;
 
             function showPaymentError(text) {
+                if (hasPublication && form.id === 'paymentForm') goal('pub_payment_error');
                 message.textContent = text;
                 message.hidden = false;
                 btn.textContent = label;

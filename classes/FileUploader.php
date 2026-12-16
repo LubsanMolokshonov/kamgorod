@@ -10,6 +10,16 @@ class FileUploader {
     private $maxSize;
     private $allowedExtensions;
     private $errors = [];
+    private $detectedType;
+
+    /** При превышении post_max_size PHP оставляет обе суперглобальные переменные пустыми. */
+    public static function publicationRequestTooLarge(): bool {
+        $file = $_FILES['publication_file'] ?? [];
+        $postLimit = function_exists('ini_parse_quantity') ? ini_parse_quantity(ini_get('post_max_size')) : 0;
+        return in_array($file['error'] ?? null, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+            || (int)($file['size'] ?? 0) > 10 * 1024 * 1024
+            || (!$_POST && !$_FILES && $postLimit > 0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $postLimit);
+    }
 
     /**
      * Constructor
@@ -78,7 +88,7 @@ class FileUploader {
             'filename' => $filename,
             'original_name' => $file['name'],
             'size' => $file['size'],
-            'type' => $file['type']
+            'type' => $this->detectedType
         ];
     }
 
@@ -88,6 +98,7 @@ class FileUploader {
      * @return bool Valid
      */
     public function validate($file) {
+        $this->errors = [];
         // Check for upload errors
         if ($file['error'] !== UPLOAD_ERR_OK) {
             $this->errors[] = $this->getUploadErrorMessage($file['error']);
@@ -104,20 +115,39 @@ class FileUploader {
         // Check MIME type
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mimeType = $finfo->file($file['tmp_name']);
+        $extension = strtolower($this->getExtension($file['name']));
 
-        if (!in_array($mimeType, $this->allowedTypes)) {
+        // Некоторые DOCX определяются как ZIP. Проверяем структуру, не разрешая произвольные архивы.
+        $docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        if ($extension === 'docx' && in_array($docx, $this->allowedTypes, true)
+            && in_array($mimeType, [$docx, 'application/zip', 'application/octet-stream', 'application/x-zip-compressed'], true)
+            && class_exists(ZipArchive::class)) {
+            $mimeType = null;
+            $zip = new ZipArchive();
+            if ($zip->open($file['tmp_name'], ZipArchive::RDONLY) === true) {
+                $xml = $zip->statName('word/document.xml');
+                if ($xml && $xml['size'] > 0 && $xml['size'] <= 32 * 1024 * 1024
+                    && $zip->locateName('[Content_Types].xml') !== false && $zip->locateName('word/vbaProject.bin') === false) {
+                    $mimeType = $docx;
+                }
+                $zip->close();
+            }
+        }
+
+        $documentTypes = ['docx' => $docx, 'pdf' => 'application/pdf', 'doc' => 'application/msword'];
+        if (!in_array($mimeType, $this->allowedTypes, true)
+            || (isset($documentTypes[$extension]) && $documentTypes[$extension] !== $mimeType)) {
             $this->errors[] = 'Неподдерживаемый тип файла. Разрешены: ' . strtoupper(implode(', ', $this->allowedExtensions));
             return false;
         }
 
         // Additional check by extension
-        $extension = strtolower($this->getExtension($file['name']));
-
         if (!in_array($extension, $this->allowedExtensions)) {
             $this->errors[] = 'Неподдерживаемое расширение файла';
             return false;
         }
 
+        $this->detectedType = $mimeType;
         return true;
     }
 

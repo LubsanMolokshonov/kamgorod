@@ -9,15 +9,17 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/EmailJourney.php';
 
-$token = $_GET['token'] ?? '';
+$token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
 $success = false;
 $error = '';
 $alreadyUnsubscribed = false;
 
 // Handle POST request (form submission)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $token = $_POST['token'] ?? '';
-    $reason = $_POST['reason'] ?? '';
+    // One-Click передаёт токен в URL заголовка List-Unsubscribe.
+    $token = $_POST['token'] ?? (($_POST['List-Unsubscribe'] ?? '') === 'One-Click' ? ($_GET['token'] ?? '') : '');
+    if (!is_string($token)) $token = '';
+    $reason = is_string($_POST['reason'] ?? null) ? $_POST['reason'] : '';
 
     if ($token) {
         $journey = new EmailJourney($db);
@@ -41,7 +43,7 @@ if (!empty($token) && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $decoded = base64_decode($token);
     if ($decoded !== false) {
         $parts = explode(':', $decoded);
-        if (count($parts) === 2) {
+        if (count($parts) === 2 && hash_equals($journey->generateUnsubscribeToken($parts[0]), $token)) {
             $email = $parts[0];
             if ($journey->isUnsubscribed($email)) {
                 $alreadyUnsubscribed = true;

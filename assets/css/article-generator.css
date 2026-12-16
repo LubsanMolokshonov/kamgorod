@@ -366,3 +366,25 @@
 
 /* Spinner для loader-spinner — алиас на rdSpin (на случай если уже определён в другом файле) */
 @keyframes rdSpin { to { transform: rotate(360deg); } }
+
+/* Состояния формы и сообщения после повторных запросов */
+#resumeGeneratorBtn[hidden],
+#generatorWizard [hidden] { display: none; }
+#generatorWizard { overflow-wrap: anywhere; scroll-margin-top: 85px; }
+#generatorMessage,
+#genLimitNotice { padding: 14px 16px; margin-bottom: 16px; border-radius: 12px; }
+#generatorMessage { color: #912018; background: #fff0ed; scroll-margin-top: 85px; }
+#genLimitNotice { color: var(--ink-900); background: var(--indigo-50); }
+#generatorWizard .gen-optional summary { cursor: pointer; color: var(--indigo-700); padding: 12px 0; }
+#generatorWizard button:disabled { opacity: .65; cursor: default; }
+#generatorWizard .hint-text { margin-top: 6px; color: var(--ink-600); font-size: 13px; }
+@media (max-width: 640px) {
+  #generatorWizard .progress-line { min-width: 0; margin: 0; }
+  #generatorWizard .rd-form-row { display: block; }
+  #generatorWizard .rd-form-group { min-width: 0; }
+  #generatorWizard .form-control { font-size: 16px; min-width: 0; }
+  #generatorWizard .confirm-item { flex-direction: column; gap: 4px; }
+  #generatorWizard .section-header { flex-wrap: wrap; }
+  #generatorWizard .edit-actions { flex-wrap: wrap; }
+  #generatorWizard .success-actions { flex-direction: column-reverse; }
+}

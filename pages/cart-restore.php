@@ -103,6 +103,7 @@ foreach ($order['items'] as $item) {
         $certId = (int)$item['certificate_id'];
         $row = (new Database($db))->queryOne(
             "SELECT pc.id FROM publication_certificates pc
+             JOIN publications p ON p.id=pc.publication_id AND p.status='published' AND p.user_id=pc.user_id
              WHERE pc.id = ? AND pc.user_id = ? AND pc.status = 'pending'
                AND NOT EXISTS (
                    SELECT 1 FROM order_items oi2

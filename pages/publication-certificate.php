@@ -36,7 +36,8 @@ if (!$publication) {
 
 // Кабинет или браузер, в котором отправлен материал.
 if (!canAccessPurchaseResource($db, 'publication', (int)$publicationId, (int)$publication['user_id'])) {
-    header('Location: /vhod/?return=' . rawurlencode('/pages/publication-certificate.php?id=' . (int)$publicationId));
+    $switch = verifiedAccountId($db) !== null ? '&switch=1' : '';
+    header('Location: /vhod/?return=' . rawurlencode('/sertifikat-publikacii/?id=' . (int)$publicationId) . $switch, true, 303);
     exit;
 }
 
@@ -68,16 +69,30 @@ $templates = [
     ['id' => 6, 'name' => 'Бирюзовый']
 ];
 
-// Get user data
-$userStmt = $db->prepare("SELECT * FROM users WHERE id = ?");
-$userStmt->execute([verifiedAccountId($db) ?? 0]);
-$userData = $userStmt->fetch(PDO::FETCH_ASSOC) ?: [];
-if (verifiedAccountId($db) === null) {
-    $userData = [
-        'full_name' => $existingCert['author_name'] ?? '', 'organization' => $existingCert['organization'] ?? '',
-        'city' => $existingCert['city'] ?? '', 'profession' => $existingCert['position'] ?? '',
-    ];
-    $publication['author_name'] = $userData['full_name'];
+// При возврате из письма важны данные именно этой работы. Гостю профиль не показываем.
+if ($existingCert && (int)$existingCert['user_id'] !== (int)$publication['user_id']) {
+    http_response_code(409);
+    exit('Для проверки владельца свидетельства обратитесь в поддержку.');
+}
+$account = verifiedAccountId($db);
+$userData = $account ? ($database->queryOne(
+    'SELECT full_name,organization,city,profession FROM users WHERE id=?', [$account]
+) ?: []) : [];
+foreach (['full_name'=>'author_name','organization'=>'organization','city'=>'city','profession'=>'position'] as $field=>$saved) {
+    $value = trim((string)($existingCert[$saved] ?? ''));
+    if ($value !== '') $userData[$field] = $value;
+}
+$publication['author_name'] = $userData['full_name'] ?? '';
+$selectedTemplate = (int)($existingCert['template_id'] ?? 1);
+if (!in_array($selectedTemplate, array_column($templates, 'id'), true)) $selectedTemplate = 1;
+$publicationDate = date('Y-m-d');
+foreach ([$existingCert['publication_date'] ?? null, $publication['published_at'] ?? null, $publication['created_at'] ?? null] as $candidate) {
+    $value = substr((string)$candidate, 0, 10);
+    if (preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D', $value, $parts)
+        && checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1])) {
+        $publicationDate = $value;
+        break;
+    }
 }
 
 // A/B-тест: в варианте B свидетельство выдаётся только по подписке (не-подписчику).
@@ -96,10 +111,10 @@ $previewData = [
     'publication_title'  => $publication['title'],
     'publication_type'   => $publication['type_name'] ?? '',
     'direction'          => $directionTag,
-    'publication_date'   => date('Y-m-d'),
+    'publication_date'   => $publicationDate,
     'certificate_number' => ''
 ];
-$initialPreview = new CertificatePreview(1, $previewData);
+$initialPreview = new CertificatePreview($selectedTemplate, $previewData);
 $initialPreviewUri = $initialPreview->getDataUri();
 
 // Социальное доказательство для блока «поделитесь» на success-экране
@@ -194,7 +209,7 @@ include __DIR__ . '/../includes/header.php';
                     <form id="certificateForm" method="POST">
                         <input type="hidden" name="csrf_token" value="<?php echo generateCSRFToken(); ?>">
                         <input type="hidden" name="publication_id" value="<?php echo $publicationId; ?>">
-                        <input type="hidden" name="template_id" id="selectedTemplateId" value="<?php echo $templates[0]['id'] ?? 1; ?>">
+                        <input type="hidden" name="template_id" id="selectedTemplateId" value="<?php echo $selectedTemplate; ?>">
 
                         <div class="form-section-title">Данные для свидетельства</div>
 
@@ -214,7 +229,7 @@ include __DIR__ . '/../includes/header.php';
                             <input type="text"
                                    class="form-control"
                                    id="organization"
-                                   name="organization"
+                                   name="organization" maxlength="255"
                                    value="<?php echo htmlspecialchars($userData['organization'] ?? ''); ?>"
                                    placeholder="Образовательное учреждение"
                                    required>
@@ -225,7 +240,7 @@ include __DIR__ . '/../includes/header.php';
                             <input type="text"
                                    class="form-control"
                                    id="city"
-                                   name="city"
+                                   name="city" maxlength="255"
                                    value="<?php echo htmlspecialchars($userData['city'] ?? ''); ?>"
                                    placeholder="Населенный пункт">
                         </div>
@@ -234,7 +249,7 @@ include __DIR__ . '/../includes/header.php';
                             <input type="text"
                                    class="form-control"
                                    id="position"
-                                   name="position"
+                                   name="position" maxlength="255"
                                    value="<?php echo htmlspecialchars($userData['profession'] ?? ''); ?>"
                                    placeholder="Должность">
                         </div>
@@ -245,7 +260,7 @@ include __DIR__ . '/../includes/header.php';
                                    class="form-control"
                                    id="publication_date"
                                    name="publication_date"
-                                   value="<?php echo date('Y-m-d'); ?>"
+                                   value="<?php echo $publicationDate; ?>"
                                    required>
                             <div class="error-message" style="display:none; color: #ef4444; font-size: 12px; margin-top: 4px;"></div>
                         </div>
@@ -294,7 +309,7 @@ include __DIR__ . '/../includes/header.php';
                         <?php foreach ($templates as $index => $template):
                             $thumbFile = '/assets/images/diplomas/templates/backgrounds/template-' . $template['id'] . '.svg';
                         ?>
-                            <div class="diploma-gallery-item <?php echo $index === 0 ? 'active' : ''; ?>"
+                            <div class="diploma-gallery-item <?php echo $template['id'] === $selectedTemplate ? 'active' : ''; ?>"
                                  data-template-id="<?php echo $template['id']; ?>">
                                 <img src="<?php echo $thumbFile; ?>"
                                      alt="<?php echo htmlspecialchars($template['name']); ?>">

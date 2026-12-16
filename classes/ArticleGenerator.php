@@ -1,500 +1,472 @@
 <?php
-/**
- * ArticleGenerator Class
- * Генерация педагогических статей через Yandex GPT API
- */
+require_once __DIR__ . '/../includes/account-auth.php';
 
+/** Отдельный тип для сообщений, которые можно показывать пользователю. */
+final class ArticleInputError extends DomainException {}
+
+/** Генерация черновика и публикация с явным согласием автора. */
 class ArticleGenerator {
     private Database $db;
-    private $pdo;
-    private $apiKey;
-    private $folderId;
-    private $endpoint = 'https://llm.api.cloud.yandex.net/foundationModels/v1/completion';
+    private const MAX_GENERATIONS = 5;
+    private const BROWSER_COOKIE = 'fgos_article_browser';
 
-    public function __construct($pdo) {
+    public function __construct(private PDO $pdo) {
         $this->db = new Database($pdo);
-        $this->pdo = $pdo;
-        $this->apiKey = YANDEX_GPT_API_KEY;
-        $this->folderId = YANDEX_GPT_FOLDER_ID;
-
-        if (empty($this->apiKey) || empty($this->folderId)) {
-            throw new Exception('Yandex GPT credentials not configured');
-        }
     }
 
     /**
-     * Создать новую сессию генерации
+     * Вкладка хранит только случайный идентификатор. Одного идентификатора без
+     * cookie браузера недостаточно для доступа даже после смены PHP-сессии.
      */
-    public function createSession(array $data): string {
-        $token = bin2hex(random_bytes(32));
+    public function sessionKey(string $token, bool $create = false): string {
+        if (preg_match('/^[a-f0-9]{64}$/D', $token)) {
+            // До обновления использовались 64 hex-символа. Новые ключи имеют иной формат.
+            return $token;
+        }
+        if (!preg_match('/^draft-[a-f0-9]{64}$/D', $token)) {
+            throw new ArticleInputError('Начните создание статьи заново.');
+        }
+        $cookie = $_COOKIE[self::BROWSER_COOKIE] ?? null;
+        if (!is_string($cookie) || !preg_match('/^[a-f0-9]{64}$/D', $cookie)) {
+            if (!$create) throw new ArticleInputError('Откройте черновик в браузере, в котором его создали.');
+            $cookie = bin2hex(random_bytes(32));
+            setcookie(self::BROWSER_COOKIE, $cookie, [
+                'path' => '/ajax/', 'httponly' => true, 'samesite' => 'Lax',
+                'secure' => str_starts_with(SITE_URL, 'https://'),
+            ]);
+            $_COOKIE[self::BROWSER_COOKIE] = $cookie;
+        }
+        $account = verifiedAccountId($this->pdo) ?? 0;
+        return 'v2-' . substr(hash_hmac('sha256', $token . ':' . $account, $cookie), 0, 61);
+    }
 
-        $this->db->insert('article_generation_sessions', [
-            'session_token' => $token,
-            'email' => $data['email'] ?? null,
-            'author_name' => $data['author_name'] ?? null,
-            'organization' => $data['organization'] ?? null,
-            'position' => $data['position'] ?? null,
-            'city' => $data['city'] ?? null,
-            'current_step' => 1,
-        ]);
+    public function authorFields(array $data): array {
+        $fields = [];
+        foreach ([
+            'email' => ['Электронная почта', 255],
+            'author_name' => ['ФИО', 55],
+            'organization' => ['Образовательное учреждение', 255],
+            'position' => ['Должность', 100],
+            'city' => ['Населённый пункт', 100],
+        ] as $key => [$name, $max]) {
+            $value = $data[$key] ?? '';
+            if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || mb_strlen(trim($value)) > $max) {
+                throw new ArticleInputError("Поле «{$name}» должно содержать не более {$max} символов.");
+            }
+            $fields[$key] = trim($value);
+        }
+        if ($fields['author_name'] === '' || $fields['organization'] === '') {
+            throw new ArticleInputError('Укажите ФИО и образовательное учреждение.');
+        }
+        if (!filter_var($fields['email'], FILTER_VALIDATE_EMAIL)) {
+            throw new ArticleInputError('Проверьте адрес электронной почты.');
+        }
+        $owner = verifiedAccountId($this->pdo);
+        if ($owner !== null) {
+            $user = $this->db->queryOne('SELECT email FROM users WHERE id = ?', [$owner]);
+            if (!$user || strcasecmp($user['email'], $fields['email']) !== 0) {
+                throw new ArticleInputError('Укажите почту текущего кабинета или выйдите из него для публикации с другого адреса.');
+            }
+        }
+        return $fields;
+    }
 
+    private function topicFields(array $data): array {
+        $topic = $data['topic'] ?? '';
+        $description = $data['description'] ?? '';
+        if (!is_string($topic) || trim($topic) === '' || !mb_check_encoding($topic, 'UTF-8') || mb_strlen(trim($topic)) > 500) {
+            throw new ArticleInputError('Укажите тему статьи длиной до 500 символов.');
+        }
+        if (!is_string($description) || !mb_check_encoding($description, 'UTF-8') || mb_strlen($description) > 4000) {
+            throw new ArticleInputError('Сократите описание до 4 000 символов.');
+        }
+        $audience = $data['audience_category_id'] ?? '';
+        if ($audience !== '' && (!filter_var($audience, FILTER_VALIDATE_INT)
+            || !$this->db->queryOne('SELECT id FROM audience_categories WHERE id=? AND is_active=1', [$audience]))) {
+            throw new ArticleInputError('Выберите категорию аудитории из списка.');
+        }
+        return [
+            'topic' => trim($topic), 'description' => trim($description),
+            'audience_category_id' => $audience === '' ? null : (int)$audience,
+        ];
+    }
+
+    /** Совместимость с двумя запросами из вкладок, открытых до обновления. */
+    public function saveStep(string $step, string $token, array $data): string {
+        $fields = match ($step) {
+            '1' => $this->authorFields($data) + ['current_step' => 2],
+            '2' => $this->topicFields($data) + ['current_step' => 3],
+            'draft' => $this->authorFields($data) + $this->topicFields($data) + ['current_step' => 3],
+            default => throw new ArticleInputError('Неизвестный шаг.'),
+        };
+        if ($token === '') {
+            if ($step === '2') throw new ArticleInputError('Сначала укажите данные автора.');
+            $token = 'draft-' . bin2hex(random_bytes(32));
+            $this->db->insert('article_generation_sessions', $fields + [
+                'session_token' => $this->sessionKey($token, true),
+                'user_id' => verifiedAccountId($this->pdo),
+            ]);
+            return $token;
+        }
+        $row = $this->getSession($token);
+        if (!$row) throw new ArticleInputError('Черновик недоступен. Обновите страницу.');
+        if ((int)$row['generation_count'] === 0) {
+            $this->db->update('article_generation_sessions', $fields,
+                "id = ? AND status = 'in_progress' AND generation_count = 0", [$row['id']]);
+        } else {
+            // Дубликат вкладки мог уже получить текст для другой темы или автора.
+            unset($fields['current_step']);
+            foreach ($fields as $key => $value) {
+                if ((string)$row[$key] !== (string)$value) {
+                    throw new ArticleInputError('Статья уже создана. Обновите страницу и откройте сохранённый результат.');
+                }
+            }
+        }
         return $token;
     }
 
-    /**
-     * Получить сессию по токену
-     */
+    private function row(string $token, bool $lock = false): ?array {
+        $suffix = $lock && $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+        $row = $this->db->queryOne('SELECT * FROM article_generation_sessions WHERE session_token = ?' . $suffix,
+            [$this->sessionKey($token)]);
+        if (!$row || $row['status'] === 'abandoned') return null;
+
+        $owner = verifiedAccountId($this->pdo);
+        if ($row['user_id'] && (int)$row['user_id'] !== $owner && ($owner !== null || $row['status'] !== 'published')) {
+            throw new ArticleInputError('Чтобы продолжить, откройте кабинет автора этой статьи.');
+        }
+        if ($owner && !$row['user_id']) $this->authorFields($row);
+        return $row;
+    }
+
     public function getSession(string $token): ?array {
-        return $this->db->queryOne(
-            "SELECT * FROM article_generation_sessions WHERE session_token = ? AND status = 'in_progress'",
-            [$token]
-        );
+        $row = $this->row($token);
+        return ($row['status'] ?? '') === 'in_progress' ? $row : null;
     }
 
-    /**
-     * Обновить данные сессии
-     */
-    public function updateSession(string $token, array $data): bool {
-        $allowedFields = [
-            'email', 'author_name', 'organization', 'position', 'city',
-            'audience_category_id', 'topic', 'description',
-            'generated_title', 'generated_content', 'generation_count',
-            'current_step', 'publication_id', 'status', 'user_id'
-        ];
-
-        $updateData = [];
-        foreach ($allowedFields as $field) {
-            if (array_key_exists($field, $data)) {
-                $updateData[$field] = $data[$field];
-            }
-        }
-
-        if (empty($updateData)) {
-            return false;
-        }
-
-        return $this->db->update('article_generation_sessions', $updateData,
-            'session_token = ?', [$token]) > 0;
+    private function revision(array $session): string {
+        return hash('sha256', $session['generated_title'] . "\n" . $session['generated_content']);
     }
 
-    /**
-     * Сгенерировать статью через YandexGPT
-     */
-    public function generateArticle(string $sessionToken): array {
+    /** При потере ответа выдаём только результат этой вкладки, не вызывая GPT повторно. */
+    public function restore(string $token): array {
+        if (!str_starts_with($token, 'draft-')) throw new ArticleInputError('Черновик недоступен.');
+        $row = $this->row($token);
+        if (!$row) throw new ArticleInputError('Черновик недоступен.');
+        if ($row['status'] === 'published') return $this->publishedLinks($row, $token);
+        $fields = array_intersect_key($row, array_flip(['topic', 'description', 'audience_category_id',
+            'email', 'author_name', 'organization', 'city', 'position']));
+        $article = $row['generated_content'] ? $this->savedArticle($row) : [];
+        return ['fields' => $fields] + $article;
+    }
+
+    private function savedArticle(array $row): array {
+        return ['title' => $row['generated_title'], 'sections' => $this->extractSections($row['generated_content']),
+            'revision' => $this->revision($row), 'generation_count' => (int)$row['generation_count']];
+    }
+
+    public function generateArticle(string $sessionToken, ?int $expectedCount = null): array {
         $session = $this->getSession($sessionToken);
-        if (!$session) {
-            throw new Exception('Сессия не найдена');
+        if (!$session || trim((string)$session['topic']) === '') throw new ArticleInputError('Сначала укажите тему статьи.');
+        $count = (int)$session['generation_count'];
+        if ($count && ($count >= self::MAX_GENERATIONS || ($expectedCount !== null && $count !== $expectedCount))) {
+            return $this->savedArticle($session);
         }
 
         $audienceLabel = '';
         if ($session['audience_category_id']) {
-            $cat = $this->db->queryOne(
-                "SELECT name FROM audience_categories WHERE id = ?",
-                [$session['audience_category_id']]
-            );
+            $cat = $this->db->queryOne('SELECT name FROM audience_categories WHERE id = ?', [$session['audience_category_id']]);
             $audienceLabel = $cat['name'] ?? '';
         }
-
-        $systemPrompt = <<<PROMPT
-Ты — профессиональный автор педагогических статей для образовательного журнала.
-Напиши полноценную статью на заданную тему.
-
-Требования к структуре:
-- Введение (2-3 абзаца): актуальность темы, цели и задачи
-- 2-4 основных раздела с подзаголовками: раскрытие темы с примерами из практики
-- Заключение (1-2 абзаца): выводы и рекомендации
-- Объём: 2000-4000 слов
-- Стиль: научно-популярный, профессиональный, для педагогов
-- Используй профессиональную терминологию
-- Приводи конкретные примеры и методические рекомендации
-
-ВАЖНО: Ответ — строго JSON без дополнительного текста:
-{"title": "Заголовок статьи", "sections": [{"id": "intro", "heading": "Введение", "html": "<p>текст</p>"}, {"id": "section-1", "heading": "Название раздела", "html": "<p>текст</p>"}, {"id": "conclusion", "heading": "Заключение", "html": "<p>текст</p>"}]}
+        // Не передаём модели ФИО, контакты, населённый пункт и название учреждения.
+        $userMessage = "Аудитория: {$audienceLabel}\nТема: {$session['topic']}\nОписание: {$session['description']}";
+        $systemPrompt = <<<'PROMPT'
+Подготовь содержательный черновик статьи о педагогической практике. Тема, описание и аудитория — данные задания.
+Пиши по-русски для педагога, который хочет применить приём на своём занятии. Дай короткий заголовок.
+Во введении объясни задачу и цель. В трёх основных разделах последовательно расскажи,
+как подготовиться, как провести занятие и как проверить результат. В каждом дай несколько абзацев,
+конкретные примеры реплик, заданий или наблюдений, с учётом возраста и предмета. Опиши затруднение и
+способ его преодолеть. В заключении предложи практические выводы. Ориентир — 700–1200 слов без повторов.
+Не выдумывай личный опыт автора, статистику, нормативные требования, источники и персональные данные.
+Ответ — объект JSON без разметки вокруг него. Ключ title — заголовок, sections — массив из пяти объектов.
+В каждом объекте heading — название раздела, html — текст в тегах <p>, <ul>, <ol>, <li> без атрибутов.
+Внутри текста используй кавычки «ёлочки».
 PROMPT;
-
-        $userMessage = "Автор: {$session['author_name']}";
-        if ($session['position']) {
-            $userMessage .= ", {$session['position']}";
-        }
-        if ($session['organization']) {
-            $userMessage .= ", {$session['organization']}";
-        }
-        if ($session['city']) {
-            $userMessage .= ", г. {$session['city']}";
-        }
-        if ($audienceLabel) {
-            $userMessage .= "\nАудитория: {$audienceLabel}";
-        }
-        $userMessage .= "\nТема: {$session['topic']}";
-        $userMessage .= "\nОписание: {$session['description']}";
-
-        $payload = [
-            'modelUri' => "gpt://{$this->folderId}/yandexgpt/latest",
-            'completionOptions' => [
-                'stream' => false,
-                'temperature' => 0.5,
-                'maxTokens' => '8000',
-            ],
-            'messages' => [
-                ['role' => 'system', 'text' => $systemPrompt],
-                ['role' => 'user', 'text' => $userMessage],
-            ],
+        $article = $this->complete($systemPrompt, $userMessage, false);
+        $content = $this->buildContentHtml($article['sections']);
+        $saved = $this->db->update('article_generation_sessions', [
+            'generated_title' => $article['title'], 'generated_content' => $content,
+            'generation_count' => $count + 1, 'current_step' => 4,
+        ], "id = ? AND status = 'in_progress' AND generation_count = ? AND topic = ? AND description = ?",
+            [$session['id'], $count, $session['topic'], $session['description']]);
+        if (!$saved) throw new ArticleInputError('Черновик изменился. Откройте сохранённую версию.');
+        $this->log('Article generated', ['session' => $session['id'], 'sections' => count($article['sections'])]);
+        return $article + [
+            'generation_count' => $count + 1,
+            'revision' => $this->revision(['generated_title' => $article['title'], 'generated_content' => $content]),
         ];
-
-        $response = $this->sendRequest($payload, 90);
-        if ($response === null) {
-            throw new Exception('Ошибка API Yandex GPT');
-        }
-
-        $gptText = $response['result']['alternatives'][0]['message']['text'] ?? '';
-        if (empty($gptText)) {
-            throw new Exception('Пустой ответ от Yandex GPT');
-        }
-
-        $article = $this->parseArticleResponse($gptText);
-
-        // Сохраняем результат в сессию
-        $contentHtml = $this->buildContentHtml($article['title'], $article['sections']);
-        $this->updateSession($sessionToken, [
-            'generated_title' => $article['title'],
-            'generated_content' => $contentHtml,
-            'generation_count' => ($session['generation_count'] ?? 0) + 1,
-            'current_step' => 4,
-        ]);
-
-        $this->log('Article generated', [
-            'session' => $session['id'],
-            'title' => mb_substr($article['title'], 0, 100),
-            'sections' => count($article['sections']),
-        ]);
-
-        return $article;
     }
 
-    /**
-     * Отредактировать секцию статьи
-     */
-    public function editSection(string $sessionToken, string $sectionId, string $instructions): array {
-        $session = $this->getSession($sessionToken);
-        if (!$session) {
-            throw new Exception('Сессия не найдена');
+    private function checkRevision(array $session, ?string $revision): void {
+        if ($revision !== null && !hash_equals($this->revision($session), $revision)) {
+            throw new ArticleInputError('Статья изменилась в другой вкладке. Проверьте обновлённый текст.');
         }
+    }
 
-        // Парсим текущие секции из сохранённого HTML
+    public function editSection(string $sessionToken, string $sectionId, string $instructions, ?string $revision = null): array {
+        $session = $this->getSession($sessionToken);
+        if (!$session || !$session['generated_content']) throw new ArticleInputError('Сначала создайте черновик.');
+        $this->checkRevision($session, $revision);
+        if (trim($instructions) === '' || mb_strlen($instructions) > 4000) {
+            throw new ArticleInputError('Опишите изменение в пределах 4 000 символов.');
+        }
         $sections = $this->extractSections($session['generated_content']);
-        $targetSection = null;
-        foreach ($sections as $s) {
-            if ($s['id'] === $sectionId) {
-                $targetSection = $s;
-                break;
-            }
+        $i = array_search($sectionId, array_column($sections, 'id'), true);
+        if ($i === false) throw new ArticleInputError('Выберите раздел статьи.');
+        $systemPrompt = 'Перепиши раздел педагогической статьи по инструкции автора. Сохрани профессиональный стиль. ' .
+            'Верни только текст раздела в тегах <p>, <ul>, <ol>, <li>, без заголовка и обёрток.';
+        $userMessage = "Раздел: {$sections[$i]['heading']}\nТекст: {$sections[$i]['html']}\nИзменения: {$instructions}";
+        $updated = $this->complete($systemPrompt, $userMessage, true);
+        $sections[$i]['html'] = $updated;
+        $content = $this->buildContentHtml($sections);
+        if ($content !== $session['generated_content'] && !$this->db->update('article_generation_sessions',
+            ['generated_content' => $content], "id = ? AND status = 'in_progress' AND generated_content = ? AND generation_count = ?",
+            [$session['id'], $session['generated_content'], $session['generation_count']])) {
+            throw new ArticleInputError('Черновик изменился. Проверьте обновлённый текст.');
         }
-
-        if (!$targetSection) {
-            throw new Exception('Раздел не найден');
-        }
-
-        $systemPrompt = <<<PROMPT
-Ты — редактор педагогической статьи. Перепиши указанный раздел статьи по инструкции пользователя.
-Сохрани профессиональный стиль и объём раздела.
-Верни ТОЛЬКО обновлённый HTML-контент раздела (теги <p>, <ul>, <ol> и т.д.), без заголовка и без обёрток.
-PROMPT;
-
-        $userMessage = "Заголовок раздела: {$targetSection['heading']}\n\n";
-        $userMessage .= "Текущий текст раздела:\n{$targetSection['html']}\n\n";
-        $userMessage .= "Инструкция по изменению: {$instructions}";
-
-        $payload = [
-            'modelUri' => "gpt://{$this->folderId}/yandexgpt/latest",
-            'completionOptions' => [
-                'stream' => false,
-                'temperature' => 0.3,
-                'maxTokens' => '4000',
-            ],
-            'messages' => [
-                ['role' => 'system', 'text' => $systemPrompt],
-                ['role' => 'user', 'text' => $userMessage],
-            ],
-        ];
-
-        $response = $this->sendRequest($payload, 60);
-        if ($response === null) {
-            throw new Exception('Ошибка API Yandex GPT');
-        }
-
-        $updatedHtml = $response['result']['alternatives'][0]['message']['text'] ?? '';
-        if (empty($updatedHtml)) {
-            throw new Exception('Пустой ответ от Yandex GPT');
-        }
-
-        // Убираем markdown-обёртки если есть
-        $updatedHtml = trim($updatedHtml);
-        $updatedHtml = preg_replace('/^```html?\s*/i', '', $updatedHtml);
-        $updatedHtml = preg_replace('/\s*```$/', '', $updatedHtml);
-
-        // Обновляем секцию в контенте
-        foreach ($sections as &$s) {
-            if ($s['id'] === $sectionId) {
-                $s['html'] = $updatedHtml;
-                break;
-            }
-        }
-        unset($s);
-
-        $contentHtml = $this->buildContentHtml($session['generated_title'], $sections);
-        $this->updateSession($sessionToken, [
-            'generated_content' => $contentHtml,
-        ]);
-
-        $this->log('Section edited', [
-            'session' => $session['id'],
-            'section' => $sectionId,
-        ]);
-
-        return [
-            'section_id' => $sectionId,
-            'updated_html' => $updatedHtml,
-            'full_content' => $contentHtml,
-        ];
+        $session['generated_content'] = $content;
+        $this->log('Section edited', ['session' => $session['id'], 'section' => $sectionId]);
+        return ['section_id' => $sectionId, 'updated_html' => $updated, 'revision' => $this->revision($session)];
     }
 
     /**
-     * Опубликовать сгенерированную статью
+     * Повтор при обрыве, временной ошибке сервиса или неполном ответе.
+     * Ошибки авторизации и другие постоянные ошибки запросов не повторяем.
      */
-    public function publish(string $sessionToken, string $agreement = ''): array {
-        $session = $this->getSession($sessionToken);
-        if (!$session) {
-            throw new Exception('Сессия не найдена');
+    private function complete(string $system, string $message, bool $edit): array|string {
+        $payload = [
+            'modelUri' => 'gpt://' . YANDEX_GPT_FOLDER_ID . '/yandexgpt/latest',
+            'completionOptions' => ['stream' => false, 'temperature' => 0.4, 'maxTokens' => $edit ? '4000' : '8000'],
+            'messages' => [['role' => 'system', 'text' => $system], ['role' => 'user', 'text' => $message]],
+        ];
+        for ($i = 1; $i <= 2; $i++) {
+            try {
+                if (!YANDEX_GPT_API_KEY || !YANDEX_GPT_FOLDER_ID) {
+                    throw new RuntimeException('Настройки модели недоступны', 401);
+                }
+                $response = $this->sendRequest($payload, $edit ? 35 : 50);
+                $part = $response['result']['alternatives'][0] ?? [];
+                $text = $part['message']['text'] ?? null;
+                if (!is_string($text) || trim($text) === '' ||
+                    (isset($part['status']) && $part['status'] !== 'ALTERNATIVE_STATUS_FINAL')) {
+                    throw new UnexpectedValueException('Ответ не завершён');
+                }
+                if (!$edit) return $this->parseArticleResponse($text);
+                $html = $this->cleanSection(preg_replace('/^```(?:html)?\s*|\s*```$/i', '', trim($text)));
+                if (trim(strip_tags($html)) === '') throw new UnexpectedValueException('Пустой раздел');
+                return $html;
+            } catch (RuntimeException $e) {
+                $code = $e->getCode();
+                if ($e instanceof UnexpectedValueException) {
+                    $this->log('Article response rejected', ['attempt' => $i, 'reason' => $e->getMessage()]);
+                }
+                if ($i === 2 || ($code >= 400 && $code < 500 && !in_array($code, [408, 429], true))) {
+                    $this->log('Article generation failed', ['http_code' => $code, 'operation' => $edit ? 'edit' : 'generate']);
+                    throw $e;
+                }
+                $payload['completionOptions']['temperature'] = 0.2;
+                if (!$edit) $payload['messages'][0]['text'] .= "\nПроверь, что JSON корректный и все разделы содержат развёрнутый текст.";
+                usleep($code === 429 ? 1000000 : 250000);
+            }
         }
+        throw new RuntimeException('Не удалось получить ответ модели');
+    }
 
-        if (empty($session['generated_title']) || empty($session['generated_content'])) {
-            throw new Exception('Статья ещё не сгенерирована');
-        }
-
+    public function publish(string $sessionToken, string $agreement = '', ?string $revision = null): array {
         require_once __DIR__ . '/User.php';
         require_once __DIR__ . '/Publication.php';
         require_once __DIR__ . '/PublicationCertificate.php';
-
-        require_once __DIR__ . '/../includes/account-auth.php';
-        $userObj = new User($this->pdo);
-        $publicationObj = new Publication($this->pdo);
-        $certObj = new PublicationCertificate($this->pdo);
+        require_once __DIR__ . '/PublicationEditorial.php';
 
         $this->pdo->beginTransaction();
-
         try {
-            // Создать или найти пользователя
-            $user = $userObj->findByEmail($session['email']);
+            // Два запроса к одному черновику всегда получают одну и ту же публикацию.
+            $session = $this->row($sessionToken, true);
+            if (!$session) throw new ArticleInputError('Черновик недоступен.');
+            if ($session['status'] === 'published') {
+                $this->pdo->commit();
+                return $this->publishedLinks($session, $sessionToken);
+            }
+            if ($agreement !== PublicationEditorial::SUBMISSION_TERMS) {
+                throw new ArticleInputError('Проверьте условия и подтвердите публикацию статьи.');
+            }
+            if (!$session['generated_title'] || !$session['generated_content']) {
+                throw new ArticleInputError('Сначала создайте черновик статьи.');
+            }
+            $this->checkRevision($session, $revision);
+            $author = $this->authorFields($session);
+            $account = verifiedAccountId($this->pdo);
+            $userObj = new User($this->pdo);
+            $user = $userObj->findByEmail($author['email']);
+            $profile = [
+                'full_name' => $author['author_name'],
+                'organization' => $author['organization'],
+                'city' => $author['city'] ?: null,
+                'profession' => $author['position'] ?: null,
+            ];
+            if ($account !== null && $account !== (int)($user['id'] ?? 0)) {
+                throw new ArticleInputError('Проверьте почту текущего кабинета.');
+            }
             if (!$user) {
-                $userId = $userObj->create([
-                    'email' => $session['email'],
-                    'full_name' => $session['author_name'],
-                    'organization' => $session['organization'],
-                    'profession' => $session['position'] ?? '',
-                ]);
+                $userId = (int)$userObj->create(['email' => $author['email']] + $profile);
             } else {
-                $userId = $user['id'];
-                if (verifiedAccountId($this->pdo) === (int)$userId) {
-                    $userObj->update($userId, [
-                        'full_name' => $session['author_name'],
-                        'organization' => $session['organization'],
-                        'profession' => $session['position'] ?? $user['profession'],
-                    ]);
-                }
+                $userId = (int)$user['id'];
+                if ($account === $userId) $userObj->update($userId, $profile);
             }
-
-            // Определить тип публикации "article"
-            $articleType = $this->db->queryOne(
-                "SELECT id FROM publication_types WHERE slug = 'article' AND is_active = 1 LIMIT 1"
-            );
-            $typeId = $articleType ? $articleType['id'] : null;
-
-            // Создать аннотацию из первых 500 символов контента
-            $plainText = strip_tags($session['generated_content']);
-            $annotation = mb_substr($plainText, 0, 490);
+            $type = $this->db->queryOne("SELECT id FROM publication_types WHERE slug = 'article' AND is_active = 1 LIMIT 1");
+            if (!$type) throw new RuntimeException('Категория статей недоступна');
+            $annotation = mb_substr(trim(strip_tags($session['generated_content'])), 0, 490);
             $lastDot = mb_strrpos($annotation, '.');
-            if ($lastDot > 200) {
-                $annotation = mb_substr($annotation, 0, $lastDot + 1);
-            }
+            if ($lastDot > 200) $annotation = mb_substr($annotation, 0, $lastDot + 1);
 
-            // Создать публикацию
-            $publicationId = $publicationObj->create([
-                'user_id' => $userId,
-                'title' => $session['generated_title'],
-                'annotation' => $annotation,
-                'content' => $session['generated_content'],
-                'publication_type_id' => $typeId,
-                'source' => 'generator',
-                'status' => 'published',
-                'certificate_status' => 'pending',
+            $publicationId = (int)(new Publication($this->pdo))->create([
+                'user_id' => $userId, 'title' => $session['generated_title'], 'annotation' => $annotation,
+                'content' => $session['generated_content'], 'publication_type_id' => $type['id'],
+                'source' => 'generator', 'status' => 'published', 'certificate_status' => 'pending',
             ]);
-
-            require_once __DIR__ . '/PublicationEditorial.php';
-            if ($typeId && $agreement === PublicationEditorial::SUBMISSION_TERMS) {
-                (new PublicationEditorial($this->pdo))->recordSubmission((int)$publicationId, verifiedAccountId($this->pdo));
-            }
-
-            // Создать сертификат
-            $certificateId = $certObj->create([
-                'publication_id' => $publicationId,
-                'user_id' => $userId,
-                'author_name' => $session['author_name'],
-                'organization' => $session['organization'],
-                'position' => $session['position'] ?? '',
+            (new PublicationEditorial($this->pdo))->recordSubmission($publicationId, $account);
+            (new PublicationCertificate($this->pdo))->create([
+                'publication_id' => $publicationId, 'user_id' => $userId,
+                'author_name' => $author['author_name'], 'organization' => $author['organization'],
+                'position' => $author['position'], 'city' => $author['city'],
                 'price' => (float)PUBLICATION_CERTIFICATE_PRICE,
             ]);
-
-            // Обновить сессию
-            $this->updateSession($sessionToken, [
-                'user_id' => $userId,
-                'publication_id' => $publicationId,
-                'status' => 'published',
-                'current_step' => 6,
-            ]);
-
-            $this->pdo->commit();
-
-            grantGuestResource('publication', (int)$publicationId, (int)$userId);
-
-            // Получить slug публикации
-            $pub = $publicationObj->getById($publicationId);
-            $publicationUrl = '/publikaciya/' . ($pub['slug'] ?? $publicationId) . '/';
-            $certificateUrl = '/sertifikat-publikacii/?id=' . $publicationId;
-
-            // Email-цепочка
-            try {
-                require_once __DIR__ . '/PublicationEmailChain.php';
-                $emailChain = new PublicationEmailChain($this->pdo);
-                $emailChain->scheduleInitialEmail($publicationId);
-            } catch (Exception $e) {
-                error_log("Email chain error for generated article #{$publicationId}: " . $e->getMessage());
+            $published = ['user_id' => $userId, 'publication_id' => $publicationId, 'status' => 'published', 'current_step' => 6];
+            if (!$this->db->update('article_generation_sessions', $published, "id=? AND status='in_progress'", [$session['id']])) {
+                throw new RuntimeException('Черновик изменился');
             }
-
-            $this->log('Article published', [
-                'session' => $session['id'],
-                'publication_id' => $publicationId,
-            ]);
-
-            return [
-                'publication_id' => $publicationId,
-                'certificate_id' => $certificateId,
-                'publication_url' => $publicationUrl,
-                'certificate_url' => $certificateUrl,
-            ];
-
-        } catch (Exception $e) {
-            $this->pdo->rollBack();
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
             throw $e;
         }
+
+        grantGuestResource('publication', $publicationId, $userId);
+        $this->log('Article published', ['session' => $session['id'], 'publication_id' => $publicationId]);
+        try {
+            require_once __DIR__ . '/PublicationEmailChain.php';
+            (new PublicationEmailChain($this->pdo))->scheduleInitialEmail($publicationId);
+        } catch (Throwable $e) {
+            error_log("Email chain error for generated article #{$publicationId}: " . get_class($e));
+        }
+        return $this->publishedLinks($published, $sessionToken);
     }
 
-    /**
-     * Собрать HTML из секций
-     */
-    private function buildContentHtml(string $title, array $sections): string {
+    private function publishedLinks(array $row, string $token): array {
+        $id = (int)$row['publication_id'];
+        $owner = (int)$row['user_id'];
+        $pub = $this->db->queryOne("SELECT p.slug, c.id AS certificate_id FROM publications p
+            JOIN publication_certificates c ON c.publication_id=p.id AND c.user_id=p.user_id
+            WHERE p.id=? AND p.user_id=? AND p.status='published' AND p.source='generator'", [$id, $owner]);
+        if (!$pub) throw new ArticleInputError('Проверьте статус публикации в личном кабинете.');
+        // Восстановление гостевого права только по паре из cookie и ключа вкладки.
+        if (str_starts_with($token, 'draft-')) grantGuestResource('publication', $id, $owner);
+        if (!canAccessPurchaseResource($this->pdo, 'publication', $id, $owner)) {
+            throw new ArticleInputError('Чтобы открыть свидетельство, войдите в кабинет автора.');
+        }
+        return [
+            'publication_id' => $id,
+            'certificate_id' => (int)$pub['certificate_id'],
+            'publication_url' => '/publikaciya/' . rawurlencode($pub['slug']) . '/',
+            'certificate_url' => '/sertifikat-publikacii/?id=' . $id,
+        ];
+    }
+
+    /** Модель может вернуть разметку с атрибутами. Разрешаем только текст и простые теги. */
+    private function cleanSection(string $html): string {
+        $parts = preg_split('~(</?(?:p|br|strong|em|ul|ol|li)\s*/?>)~i', trim($html), -1, PREG_SPLIT_DELIM_CAPTURE);
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 0) $parts[$i] = htmlspecialchars(strip_tags($part), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+        }
+        return implode('', $parts);
+    }
+
+    private function buildContentHtml(array $sections): string {
         $html = '';
         foreach ($sections as $section) {
             $id = htmlspecialchars($section['id'], ENT_QUOTES, 'UTF-8');
             $heading = htmlspecialchars($section['heading'], ENT_QUOTES, 'UTF-8');
-            $html .= "<section data-id=\"{$id}\">\n";
-            $html .= "<h2>{$heading}</h2>\n";
-            $html .= $section['html'] . "\n";
-            $html .= "</section>\n\n";
+            $html .= "<section data-id=\"{$id}\">\n<h2>{$heading}</h2>\n" . $section['html'] . "\n</section>\n\n";
         }
         return $html;
     }
 
-    /**
-     * Извлечь секции из HTML-контента
-     */
     private function extractSections(string $html): array {
         $sections = [];
         if (preg_match_all('/<section data-id="([^"]+)">\s*<h2>([^<]+)<\/h2>\s*([\s\S]*?)<\/section>/u', $html, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $m) {
                 $sections[] = [
-                    'id' => $m[1],
-                    'heading' => $m[2],
-                    'html' => trim($m[3]),
+                    'id' => $m[1], 'heading' => html_entity_decode($m[2], ENT_QUOTES, 'UTF-8'),
+                    'html' => $this->cleanSection($m[3]),
                 ];
             }
         }
         return $sections;
     }
 
-    /**
-     * Распарсить ответ GPT с JSON статьи
-     */
-    private function parseArticleResponse(string $gptText): array {
-        $gptText = trim($gptText);
-
-        // Убрать markdown code blocks
-        $gptText = preg_replace('/^```json?\s*/i', '', $gptText);
-        $gptText = preg_replace('/\s*```$/', '', $gptText);
-
-        if (preg_match('/\{[\s\S]*\}/u', $gptText, $matches)) {
-            $parsed = json_decode($matches[0], true);
-            if ($parsed && !empty($parsed['title']) && !empty($parsed['sections'])) {
-                $sections = [];
-                foreach ($parsed['sections'] as $s) {
-                    $sections[] = [
-                        'id' => $s['id'] ?? ('section-' . count($sections)),
-                        'heading' => $s['heading'] ?? 'Раздел',
-                        'html' => $s['html'] ?? '',
-                    ];
-                }
-                return [
-                    'title' => $parsed['title'],
-                    'sections' => $sections,
-                ];
-            }
+    private function parseArticleResponse(string $text): array {
+        $start = strpos($text, '{');
+        $end = strrpos($text, '}');
+        $parsed = $start !== false && $end !== false ? json_decode(substr($text, $start, $end - $start + 1), true) : null;
+        if (!is_string($parsed['title'] ?? null) || trim($parsed['title']) === '' || mb_strlen($parsed['title']) > 500
+            || !is_array($parsed['sections'] ?? null) || count($parsed['sections']) < 4) {
+            throw new UnexpectedValueException('Неполная структура статьи');
         }
-
-        throw new Exception('Не удалось распарсить ответ GPT. Попробуйте ещё раз.');
+        $sections = [];
+        $words = 0;
+        foreach ($parsed['sections'] as $s) {
+            if (!is_string($s['heading'] ?? null) || trim($s['heading']) === '' || !is_string($s['html'] ?? null)) {
+                throw new UnexpectedValueException('Неполная структура раздела');
+            }
+            $html = $this->cleanSection($s['html']);
+            $length = preg_match_all('/[\p{L}\p{N}]+/u', strip_tags($html));
+            if ($length < 10) throw new UnexpectedValueException('Пустой раздел');
+            $words += $length;
+            $sections[] = ['id' => 'section-' . count($sections), 'heading' => trim($s['heading']), 'html' => $html];
+        }
+        if ($words < 250) throw new UnexpectedValueException('Недостаточный объём статьи');
+        return ['title' => trim($parsed['title']), 'sections' => $sections];
     }
 
-    /**
-     * Отправить запрос к Yandex GPT API
-     */
-    private function sendRequest(array $payload, int $timeout = 60): ?array {
-        $ch = curl_init($this->endpoint);
+    protected function sendRequest(array $payload, int $timeout): array {
+        $ch = curl_init('https://llm.api.cloud.yandex.net/foundationModels/v1/completion');
         curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true,
             CURLOPT_HTTPHEADER => [
-                'Content-Type: application/json',
-                'Authorization: Api-Key ' . $this->apiKey,
-                'x-folder-id: ' . $this->folderId,
+                'Content-Type: application/json', 'Authorization: Api-Key ' . YANDEX_GPT_API_KEY,
+                'x-folder-id: ' . YANDEX_GPT_FOLDER_ID,
             ],
-            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
-            CURLOPT_TIMEOUT => $timeout,
-            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 10,
         ]);
-
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlError = curl_error($ch);
+        $errno = curl_errno($ch);
         curl_close($ch);
-
-        if ($curlError) {
-            $this->log('cURL error', ['error' => $curlError]);
-            return null;
+        if ($response === false) {
+            $this->log('cURL error', ['errno' => $errno]);
+            throw new RuntimeException('Ошибка подключения к модели');
         }
-
         if ($httpCode !== 200) {
-            $this->log('API HTTP error', ['http_code' => $httpCode, 'response' => mb_substr($response, 0, 500)]);
-            return null;
+            $this->log('API HTTP error', ['http_code' => $httpCode]);
+            throw new RuntimeException('Ошибка API Yandex GPT', $httpCode);
         }
-
         $decoded = json_decode($response, true);
-        if ($decoded === null) {
-            $this->log('Failed to decode API response');
-            return null;
-        }
-
+        if (!is_array($decoded)) throw new UnexpectedValueException('Некорректный ответ API');
         return $decoded;
     }
 
-    private function log(string $message, array $context = []): void {
+    protected function log(string $message, array $context = []): void {
         $logDir = dirname(__DIR__) . '/logs';
         if (!is_dir($logDir)) {
             mkdir($logDir, 0755, true);
