@@ -82,6 +82,9 @@ class PublicationEmailChain {
                 WHERE p.source IN ('generator','upload') AND p.status IN ('published','rejected')
                   AND p.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
                   AND p.certificate_status IN ('none','pending') AND pc.status='pending'
+                  AND NOT EXISTS (SELECT 1 FROM publication_email_log l WHERE l.email=u.email
+                                  AND l.status='skipped' AND l.error_message='Сервис отклонил адрес получателя'
+                                  AND l.updated_at>NOW()-INTERVAL 30 DAY)
                   AND TRIM(pc.author_name)<>'' AND TRIM(pc.author_name)=TRIM(u.full_name)
                   AND COALESCE(p.redirect_to_slug,'')='' AND pc.price>0
                   AND NOT EXISTS (SELECT 1 FROM dismissed_pending_items di
@@ -266,7 +269,7 @@ class PublicationEmailChain {
         // Отдельный журнал учитывает и принятые сервисом письма без записи трекинга.
         if ($this->hasResumeOutbox && $this->db->queryOne(
             "SELECT 1 FROM publication_resume_outbox WHERE campaign='pub_resume_dec26'
-             AND (user_id=? OR recipient_hash=?) AND status IN ('sending','sent','review')
+             AND (user_id=? OR recipient_hash=?) AND status IN ('queued','sending','sent','review','skipped')
              AND updated_at > NOW() - INTERVAL 7 DAY LIMIT 1",
             [$pub['user_id'], hash('sha256', strtolower(trim($pub['email'])), true)]
         )) return true;
@@ -289,6 +292,11 @@ class PublicationEmailChain {
             || recipientReachedDailyCap($this->pdo, $pub['email'], CHAIN_DAILY_CAP_PER_RECIPIENT);
     }
 
+    public static function recipientRejected(Throwable $e): bool {
+        return str_starts_with($e->getMessage(), 'Unisender:')
+            && str_ends_with($e->getMessage(), '(HTTP 400, code 204)');
+    }
+
     private function deliver(array $log, array $pub, array $tp): string {
         $id = (int)$log['id'];
         $claimed = $this->db->execute(
@@ -299,6 +307,9 @@ class PublicationEmailChain {
         try {
             EmailDispatcher::send($this->message($pub, $tp, $id));
         } catch (Throwable $e) {
+            if (self::recipientRejected($e)) {
+                return $this->finish($id, 'skipped', 'Сервис отклонил адрес получателя');
+            }
             if ($e instanceof RuntimeException && str_starts_with($e->getMessage(), 'EmailDispatcher:')) {
                 $this->db->execute(
                     "UPDATE publication_email_log SET attempts=attempts-1,scheduled_at=NOW()+INTERVAL 30 MINUTE,

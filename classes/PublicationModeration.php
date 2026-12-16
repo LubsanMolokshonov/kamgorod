@@ -61,13 +61,31 @@ final class PublicationModeration
         return $row;
     }
 
+    private static function normalizedWords(string $html): string
+    {
+        // Сохраняем границы слов между абзацами, строками таблицы и заголовками.
+        $html = preg_replace('~</?(?:p|br|div|li|td|th|tr|h[1-6]|section|blockquote)\b[^>]*>~i', ' ', $html);
+        $plain = mb_strtolower(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $plain));
+    }
+
+    /** Множество уникальных последовательностей из пяти слов. */
+    private static function shingles(string $text): array
+    {
+        $words = explode(' ', $text);
+        $set = [];
+        for ($i = 0, $last = count($words) - 5; $i <= $last; $i++) {
+            $set[hash('xxh3', implode(' ', array_slice($words, $i, 5)), true)] = true;
+        }
+        return $set;
+    }
+
     private function duplicate(int $userId, string $html): bool
     {
-        $normalize = static fn(string $text) => preg_replace(
-            '/[^\p{L}\p{N}]+/u', '', mb_strtolower(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
-        );
-        $key = $normalize($html);
-        if (!$key) return false;
+        $words = self::normalizedWords($html);
+        if ($words === '') return false;
+        $key = str_replace(' ', '', $words);
+        $incoming = null;
         // Совпадение названий у двух самостоятельных материалов не является дублем.
         $stmt = $this->pdo->prepare(
             "SELECT content, content_original FROM publications WHERE user_id = ? AND status = 'published'"
@@ -75,7 +93,22 @@ final class PublicationModeration
         $stmt->execute([$userId]);
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             foreach ($row as $text) {
-                if ($text && $key === $normalize($text)) return true;
+                if (!$text) continue;
+                $published = self::normalizedWords($text);
+                if ($key === str_replace(' ', '', $published)) return true;
+                // Допускаем короткую шапку или подпись. Одинаковый шаблон либо цитата
+                // в более объёмной самостоятельной работе не должны блокировать автора.
+                $incoming ??= self::shingles($words);
+                if (count($incoming) < 80) continue;
+                $other = self::shingles($published);
+                $small = min(count($incoming), count($other));
+                $large = max(count($incoming), count($other));
+                if ($small < 80 || $small < $large * 0.90) continue;
+                $common = 0;
+                foreach ($other as $hash => $_) {
+                    if (isset($incoming[$hash])) $common++;
+                }
+                if ($common >= $small * 0.95 && $common >= $large * 0.90) return true;
             }
         }
         return false;
@@ -246,11 +279,11 @@ final class PublicationModeration
                 'moderated_at' => date('Y-m-d H:i:s'),
                 'gpt_confidence' => $result['confidence'],
             ];
-            $duplicate = $failures && $this->duplicate((int)$before['user_id'], (string)$before['content']);
+            $duplicate = $this->duplicate((int)$before['user_id'], (string)$before['content']);
             if ($duplicate || (!$approve && $hasPayment)) {
                 // Не записываем отказ и не меняем документ. Эта заявка больше не попадает в cron.
                 $fields['moderation_type'] = 'pending_manual';
-                $fields['moderation_comment'] = $duplicate ? 'Нужна ручная проверка. У автора опубликован такой же текст.'
+                $fields['moderation_comment'] = $duplicate ? 'Нужна ручная проверка. Текст почти или полностью совпадает с опубликованной работой автора.'
                     : 'Нужна ручная проверка работы с заказом. Мнение модели — ' . $reason;
                 $pub->update($id, $fields);
                 $this->pdo->commit();

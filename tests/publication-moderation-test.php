@@ -82,6 +82,22 @@ try {
     checkModeration($service->check(5, 6, $approve)['status'] === 'skipped', 'Проверка лимита');
     $service->check(7, 0, $fail);
     checkModeration($service->check(7, 1, $approve)['status'] === 'manual', 'Дубль нормализованного текста');
+    // У исходного текста 440 уникальных пятисловных фрагментов, с шапкой — 470.
+    $words = array_map(static fn($i) => "Упражнение$i", range(1, 444));
+    $body = implode(' ', $words);
+    $header = implode(' ', array_map(static fn($i) => "Реквизит$i", range(1, 30)));
+    $copy = "<h2>$header</h2><p>" . mb_strtolower(implode('&nbsp;', $words)) . '</p>';
+    $db->execute("INSERT INTO publications(id,source,status,content,content_original)
+        VALUES(8,'generator','published','Редакция',?)", [$body]);
+    $db->execute("INSERT INTO publications(id,content,certificate_status) VALUES (9,?,'pending'),(10,?,'paid')", [$copy, $copy]);
+    checkModeration($service->check(9, 0, $approve)['status'] === 'manual', 'Первичная загрузка с дополнительной шапкой');
+    $service->check(10, 0, $fail);
+    checkModeration($service->check(10, 1, $approve)['status'] === 'manual', 'Повтор проверки копии с шапкой');
+    checkModeration($pub->getById(10)['status'] === 'pending' && $pub->getById(10)['certificate_status'] === 'paid', 'Дубль оставлен для редактора');
+    $db->execute('INSERT INTO publications(id,content) VALUES (11,?)', [$body . ' ' . str_repeat('Новая часть ', 3) . implode(' ', range(1, 160))]);
+    checkModeration($service->check(11, 0, $approve)['status'] === 'approved', 'Самостоятельное расширение материала');
+    $db->execute('INSERT INTO publications(id,user_id,content) VALUES (12,2,?)', [$copy]);
+    checkModeration($service->check(12, 0, $approve)['status'] === 'approved', 'Не смешиваем авторов');
     $service->check(2, 0, $approve);
     checkModeration($pub->getById(2)['status'] === 'pending', 'Ручная проверка не заменяется автоматической');
     checkModeration(!class_exists('PublicationEmailChain', false), 'Почта по оплаченным работам');
@@ -96,7 +112,8 @@ try {
     checkModeration($service->legacyPaid(6, false) === 'unreadable', 'Файл не найден');
     if (trim((string)shell_exec('command -v pdftotext'))) {
         // Минимальный одностраничный PDF с текстовым слоем.
-        $stream = "BT /F1 10 Tf 20 750 Td 15 TL\n" . str_repeat("(Students compare two numbers in a mathematics lesson.) Tj T*\n", 12) . "ET\n";
+        $lines = array_map(static fn($i) => "Students compare two numbers in a mathematics lesson. Exercise $i.", range(1, 25));
+        $stream = "BT /F1 10 Tf 20 750 Td 15 TL\n(Additional lesson header) Tj T*\n(" . implode(") Tj T*\n(", $lines) . ") Tj T*\nET\n";
         $objects = [
             '<< /Type /Catalog /Pages 2 0 R >>',
             '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -113,6 +130,10 @@ try {
         $pdf .= $xref . "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" . strlen($pdf) . "\n%%EOF\n";
         file_put_contents("$dir/lesson.pdf", $pdf);
         $db->execute("UPDATE publications SET file_path='lesson.pdf', file_size=? WHERE id=6", [strlen($pdf)]);
+        $db->execute("INSERT INTO publications(id,status,content) VALUES (13,'published',?)", [implode(' ', $lines)]);
+        checkModeration($service->legacyPaid(6, false) === 'duplicate', 'Архив с отличающейся шапкой');
+        checkModeration($service->legacyPaid(6, true, $fail) === 'duplicate' && !$pub->getById(6)['content'], 'Архивный дубль без запроса и записи');
+        $pdo->exec('DELETE FROM publications WHERE id=13');
         checkModeration($service->legacyPaid(6, false) === 'eligible' && !$pub->getById(6)['content'], 'Предпросмотр архива');
         checkModeration($service->legacyPaid(6, true, $reject) === 'manual' && !$pub->getById(6)['content'], 'Отказ без изменения архива');
         $refund = static function () use ($pdo, $approved) {

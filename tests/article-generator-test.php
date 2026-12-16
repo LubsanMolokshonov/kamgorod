@@ -100,6 +100,15 @@ $_COOKIE = $cookie;
 $sample = json_encode(['title' => 'Тема', 'sections' => array_fill(0, 5, [
     'heading' => 'А & Б', 'html' => '<img src=x onerror=alert(1)><p>' . str_repeat('Работа в парах. ', 22) . '</p>',
 ])], JSON_THROW_ON_ERROR);
+$other = new TestArticleGenerator($pdo);
+$otherToken = $other->saveStep('draft', '', $fields);
+$structured = ['heading'=>'Проверка', 'explanation'=>'<img src=x onerror=alert(1)>Решаем задачу вместе с классом.',
+    'practice'=>'Первый шаг на уроке.', 'example'=>'Рассмотрим решение примера в парах.', 'conclusion'=>'Обсудим ошибки с классом.'];
+$other->responses = [json_encode(['title'=>'Тема', 'sections'=>array_fill(0,7,$structured)]), '{}'];
+$short = $other->generateArticle($otherToken, 0);
+assertGenerator($other->calls === 2 && count($short['sections']) === 7 &&
+    substr_count($short['sections'][0]['html'],'<p>') === 4 && !str_contains($short['sections'][0]['html'], 'onerror'),
+    'Утерян короткий полноценный черновик при ошибке повторного запроса');
 $generator->responses = ['{"title":', $sample];
 $first = $generator->generateArticle($token, 0);
 assertGenerator($generator->calls === 2 && $first['generation_count'] === 1, 'Повтор неполного JSON');

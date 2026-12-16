@@ -4,6 +4,10 @@ if (php_sapi_name() !== 'cli') { http_response_code(403); die('CLI only'); }
 
 require __DIR__ . '/publication-email-fixture.php';
 
+checkPublicationEmail(PublicationEmailChain::recipientRejected(
+    new RuntimeException('Unisender: No valid recipients (HTTP 400, code 204)'))
+    && !PublicationEmailChain::recipientRejected(new RuntimeException('Unisender: temporary (HTTP 500, code 150)')),
+    'Отклонение адреса без повтора');
 $reflection = new ReflectionClass(PublicationEmailChain::class);
 $chain = $reflection->newInstanceWithoutConstructor();
 $publication = [

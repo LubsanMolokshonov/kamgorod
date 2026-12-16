@@ -124,6 +124,12 @@ final class PublicationResumeCampaign
                 try {
                     $result = EmailDispatcher::send($this->message($row, $id));
                 } catch (Throwable $e) {
+                    if (PublicationEmailChain::recipientRejected($e)) {
+                        $this->db->execute("UPDATE publication_resume_outbox SET status='skipped' WHERE id=?", [$id]);
+                        $counts['skipped']++;
+                        usleep(250000);
+                        continue;
+                    }
                     // Только подтверждённая блокировка ДО транспорта допускает повтор.
                     if (str_starts_with($e->getMessage(), 'EmailDispatcher:')) {
                         $this->defer($id);
