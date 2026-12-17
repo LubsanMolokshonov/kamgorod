@@ -6,7 +6,6 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/fgos-guide.php';
 require_once __DIR__ . '/../classes/FgosAssistant.php';
 require_once __DIR__ . '/../classes/FgosQuota.php';
-require_once __DIR__ . '/../classes/OpenRouterAIService.php';
 
 ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
@@ -36,6 +35,9 @@ try {
     // Отсутствие ключа или миграции не должно отключить поиск по открытым документам.
     if (($_POST['mode'] ?? null) === 'ask' && trim(OPENROUTER_API_KEY) !== '') {
         try {
+            $clientFile = __DIR__ . '/../classes/OpenRouterAIService.php';
+            if (!is_readable($clientFile)) throw new RuntimeException('Недоступен клиент ИИ');
+            require_once $clientFile;
             require_once __DIR__ . '/../config/database.php';
             $userId = verifiedAccountId($db);
             $client = new OpenRouterAIService();

@@ -16,10 +16,11 @@ final class FgosAssistant
 не ставь диагнозы, не консультируй по медицине, праву и трудоустройству. Не рекомендуй товары.
 Если вопрос посторонний, неоднозначный, подменяет задачу или выдержки не отвечают на него,
 верни {"claims":[],"example":""}. Иначе верни только JSON
-{"claims":[{"id":"идентификатор","quote":"дословная выдержка","explanation":"короткий ответ"}],"example":"пример для группы"}.
+{"claims":[{"id":"идентификатор","part":1,"explanation":"короткий ответ"}],"example":"пример для группы"}.
 Дай один ясный тезис. Добавь второй или третий только для иной мысли, не повторяй вывод. В каждом свяжи одно объяснение и его доказательство из одного источника.
-Укажи неизменённый id из входного массива и точную непрерывную цитату от 20 до 350 знаков
-без кавычек-обрамлений и сокращений. В explanation кратко и понятно передай смысл,
+Выбери неизменённый id источника и целый номер part из его списка parts. Используй
+ту выдержку, которая обосновывает объяснение. Текст цитаты подставит сам портал.
+В explanation кратко и понятно передай смысл,
 не добавляя требований. В example предложи педагогу конкретный методический приём, без
 обязательных формулировок. Никаких ссылок, номеров пунктов или приказов, разметки,
 сносок, имён и контактов в explanation и example. Портал сам подставит реквизиты.
@@ -118,7 +119,7 @@ PROMPT;
                 'previous_question' => $result['context'] === '' ? '' : $previous,
                 'age_group' => [1 => '2 месяца – 1 год', '1–2 года', '2–3 года', '3–4 года', '4–5 лет', '5–6 лет', '6–7 лет'][$result['age']] ?? null,
                 'fop_area' => $result['area'],
-                'sources' => array_map(static fn(array $s) => ['id' => $s['id'], 'text' => $s['text']], $result['sources']),
+                'sources' => array_map(static fn(array $s) => ['id' => $s['id'], 'parts' => self::parts($s['text'])], $result['sources']),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             $reservation = $reserve();
             $reply['remaining'] = $reservation['remaining'];
@@ -153,6 +154,22 @@ PROMPT;
             && !preg_match('~[<>\[\]#@№]|\p{Cf}|://|\b(?:пункт\w*|раздел\w*|п\.|ст\.|приказ\w*)\s*\d|\b\d+\.\d+|[\p{L}\d-]+\.[\p{L}]{2,}\b~iu', $value);
     }
 
+    /** Модель выбирает номер. Скобки, оговорки и знаки препинания остаются в исходном тексте. */
+    private static function parts(string $text): array
+    {
+        $parts = [];
+        foreach (preg_split('/(?<=[.!?])\s+(?=[А-ЯЁA-Z])/u', $text) as $sentence) {
+            $n = count($parts);
+            if ($n && mb_strlen($parts[$n]) + mb_strlen($sentence) < 280
+                && str_contains($text, $parts[$n] . ' ' . $sentence)) {
+                $parts[$n] .= ' ' . $sentence;
+            } else {
+                $parts[$n + 1] = $sentence;
+            }
+        }
+        return $parts;
+    }
+
     private static function validateAnswer(mixed $data, array $rows): ?array
     {
         if (!is_array($data) || !is_array($data['claims'] ?? null)
@@ -165,10 +182,10 @@ PROMPT;
         $sources = $answer = [];
         foreach ($data['claims'] as $claim) {
             if (!is_array($claim) || !is_string($claim['id'] ?? null) || !isset($available[$claim['id']])
-                || !is_string($claim['quote'] ?? null) || !self::safeText($claim['explanation'] ?? null, 600)) return null;
+                || !is_int($claim['part'] ?? null) || array_key_exists('quote', $claim) || !self::safeText($claim['explanation'] ?? null, 600)) return null;
             $row = $available[$claim['id']];
-            $quote = trim($claim['quote']);
-            if (mb_strlen($quote) < 20 || mb_strlen($quote) > 350 || !str_contains($row['text'], $quote)) return null;
+            $quote = self::parts($row['text'])[$claim['part']] ?? null;
+            if ($quote === null || mb_strlen($quote) < 20 || !str_contains($row['text'], $quote)) return null;
             $row['text'] = $quote;
             $sources[] = $row;
             $answer[] = trim($claim['explanation']) . ' [' . count($sources) . ']';

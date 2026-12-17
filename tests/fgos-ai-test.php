@@ -128,7 +128,7 @@ $reserve = static function () use (&$reservations): array {
 };
 $testSource = runGuide('ФГОС ДО 4.3')['sources'][0];
 $example = 'Понаблюдайте за игрой и предложите детям выбрать материалы для постройки.';
-$claim = ['id' => $testSource['id'], 'quote' => mb_substr($testSource['text'], 0, 60), 'explanation' => 'Целевые ориентиры не оценивают напрямую.'];
+$claim = ['id' => $testSource['id'], 'part' => 1, 'explanation' => 'Целевые ориентиры не оценивают напрямую.'];
 $chat = static function (array $messages) use (&$calls, $claim, $example): string {
     $calls++;
     checkGuide(count($messages) === 2 && count(json_decode($messages[1]['content'], true)['sources']) === 1, 'Точный пункт');
@@ -136,7 +136,21 @@ $chat = static function (array $messages) use (&$calls, $claim, $example): strin
 };
 $result = runGuide('ФГОС ДО 4.3', [], $reserve, $chat);
 checkGuide($result['mode'] === 'answer' && $result['remaining'] === 2 && $result['sources'][0]['url'] === $testSource['url']
-    && $result['sources'][0]['text'] === $claim['quote'] && $result['example'] === $example, 'Удачный ответ с цитатой');
+    && str_starts_with($testSource['text'], $result['sources'][0]['text']) && $result['example'] === $example, 'Удачный ответ с цитатой');
+
+// Раньше модель пропускала текст в скобках и портал отклонял ответ целиком.
+$compare = runGuide('Чем ФГОС ДО отличается от ФОП ДО?', [],
+    static fn() => ['allowed'=>true, 'remaining'=>1],
+    static function (array $messages) use ($example) {
+        $sources = array_column(json_decode($messages[1]['content'], true)['sources'], null, 'id');
+        checkGuide(str_contains($sources['fgos:1.1']['parts'][1], '(далее - Стандарт)'), 'Полная выдержка в запросе');
+        return json_encode(['claims' => [
+            ['id'=>'fgos:1.1', 'part'=>1, 'explanation'=>'Стандарт задаёт требования.'],
+            ['id'=>'fop:4', 'part'=>1, 'explanation'=>'Программа раскрывает обязательную часть.'],
+        ], 'example'=>$example]);
+    });
+checkGuide($compare['mode'] === 'answer' && str_contains($compare['sources'][0]['text'], '(далее - Стандарт)')
+    && str_contains($compare['sources'][1]['text'], '(далее - Программа)'), 'Оговорки обоих документов на месте');
 
 $previous = 'Какие есть задачи по развитию речи в старшей группе?';
 foreach (['А для средней группы?' => $previous, 'А что такое РППС?' => '', 'Что записать после наблюдения за игрой?' => ''] as $next => $expected) {
@@ -166,7 +180,7 @@ foreach (['ФОП 99.99.99', 'Как приготовить борщ?', 'Бит�
 runGuide('ФГОС ДО 4.3', ['mode' => 'search'], $reserve, $chat);
 $limit = runGuide('ФГОС ДО 4.3', [], static fn() => ['allowed' => false, 'remaining' => 0, 'message' => 'Лимит', 'login' => true], $chat);
 checkGuide($limit['mode'] === 'limit' && $limit['login'] && $limit['sources'] && $calls === 1 && $reservations === 1, 'Без лишних платных вызовов');
-foreach ([['id' => 'fop:1'], ['id' => 'fgos:999'], ['quote' => 'Вместо выдержки подставлен выдуманный текст.'],
+foreach ([['id' => 'fop:1'], ['id' => 'fgos:999'], ['part'=>0], ['part'=>99], ['part'=>'1'], ['quote' => 'Вместо выдержки подставлен выдуманный текст.'],
           ['explanation' => 'Пункт 3.1 это требует'], ['explanation' => 'Сайт https://example.invalid']] as $bad) {
     $wrong = runGuide('ФГОС ДО 4.3', [], $reserve, static fn() => json_encode(['claims' => [$bad + $claim], 'example' => $example]));
     checkGuide($wrong['mode'] === 'search' && !$wrong['answer'] && $wrong['sources'], 'Ответ с ложным основанием отклонён целиком');
