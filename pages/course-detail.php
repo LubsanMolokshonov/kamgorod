@@ -27,7 +27,7 @@ $course = $courseObj->getBySlug($slug);
 
 if (!$course) {
     http_response_code(404);
-    $pageTitle = 'Курс не найден | ' . SITE_NAME;
+    $pageTitle = 'Курс не найден | ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Запрашиваемый курс не найден';
     $noindex = true;
     $rdActivePage = 'kursy';
@@ -53,6 +53,15 @@ $abPrice = CoursePriceAB::getAdjustedPrice((float)$course['price'], $abVariant, 
 $abBasePrice = (float)$course['price'];
 $hasDiscount = $abVariant !== 'A';
 $discountPercent = CoursePriceAB::getDiscountPercent($abVariant, $course['program_type'] ?? null);
+
+// В карточке подписчика показываем его цену и размер скидки от публичной цены.
+$courseSubscriptionRate = (new SubscriptionService($db))->getCourseDiscountPercent(verifiedAccountId($db));
+if ($courseSubscriptionRate > 0) {
+    $abBasePrice = $abPrice;
+    $abPrice = coursePriceWithSubscription($abPrice, $courseSubscriptionRate);
+    $discountPercent = $courseSubscriptionRate;
+    $hasDiscount = true;
+}
 
 // Get course data
 $experts = $courseObj->getExperts($course['id']);
@@ -80,7 +89,7 @@ $credentialTypeInstrumental = $course['program_type'] === 'pp'
     : 'удостоверением о повышении квалификации';
 $catalogChoice = empty($modules) ? catalogChoiceContent('/kursy/' . $course['slug'] . '/') : null;
 
-$pageTitle = htmlspecialchars($course['title']) . ' — ' . $programLabel . ' | ' . SITE_NAME;
+$pageTitle = htmlspecialchars($course['title']) . ' — ' . $programLabel . ' | ' . PUBLIC_SITE_NAME;
 $pageDescription = htmlspecialchars(mb_substr(strip_tags($course['description']), 0, 120))
     . '. ' . Course::formatHours($course['hours']) . '. ' . $credentialType . '.';
 
@@ -101,7 +110,8 @@ $jsonLd = [
     'image' => $ogImage,
     'provider' => [
         '@type' => 'Organization',
-        'name' => SITE_NAME,
+        '@id' => rtrim(SITE_URL, '/') . '/#organization',
+        'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL . '/',
         'logo' => SITE_URL . '/assets/images/logo.svg'
     ],
@@ -138,20 +148,17 @@ if (!empty($experts)) {
 }
 
 // FAQ-блок + микроразметка Schema.org/FAQPage.
-// Гибрид: пул с названием курса ({product}) → детерминированный поднабор по id курса.
 require_once __DIR__ . '/../includes/faq-helper.php';
-require_once __DIR__ . '/../includes/faq-pool-helper.php';
-$faqPool = [
-    ['q' => 'Какой документ я получу после курса «{product}»?', 'a' => $credentialType . ' установленного образца. Сведения о выданном документе вносятся в ФИС ФРДО.'],
-    ['q' => 'Как проходит обучение на курсе «{product}»?', 'a' => 'Обучение проходит дистанционно. Учебные материалы можно изучать в удобном темпе, без отрыва от работы.'],
-    ['q' => 'Принимает ли работодатель такой документ?', 'a' => 'Документ подтверждает получение дополнительного профессионального образования. Требования к квалификации для вашей должности уточните у работодателя, условия учёта при аттестации — у комиссии.'],
-    ['q' => 'Где проверить сведения о документе?', 'a' => 'Сведения о выданном документе можно проверить в ФИС ФРДО по его реквизитам.'],
-    ['q' => 'Когда можно начать обучение?', 'a' => Course::ACCESS_AFTER_PAYMENT_TEXT],
-    ['q' => 'Сколько длится обучение на курсе «{product}»?', 'a' => 'Продолжительность зависит от объёма программы. Жёстких дедлайнов нет — вы проходите материалы в удобном темпе, а при необходимости доступ можно продлить.'],
-    ['q' => 'Можно ли оплатить курс «{product}» от организации?', 'a' => 'Да. Для юридических лиц и образовательных организаций оформляем договор и акт, работаем по счёту и безналичному расчёту. Доступна рассрочка для физических лиц.'],
-    ['q' => 'Нужно ли где-то присутствовать очно?', 'a' => 'Нет. Обучение и итоговая аттестация проходят дистанционно — присутствие в аудитории не требуется, учитесь из любого региона.'],
+require_once __DIR__ . '/../includes/commercial-answers.php';
+$courseDuration = Course::formatHours((int)$course['hours']);
+$faqItems = [
+    ['q' => 'Какой документ я получу?', 'a' => $credentialType . ' после успешного завершения программы. Сведения о документе передаются в ФИС ФРДО. ' . courseDocumentSamples($course['program_type'])],
+    ['q' => 'Какой объём программы и сколько стоит обучение?', 'a' => 'Объём — ' . $courseDuration . '. Стоимость обучения — ' . formatRub($abPrice) . '. Календарные сроки уточните у методиста.'],
+    ['q' => 'Когда откроется доступ к занятиям?', 'a' => courseStartAnswer()],
+    ['q' => 'Как узнать, подойдёт ли документ для аттестации?', 'a' => 'Сравните часы и содержание программы с требованиями вашей комиссии. Для консультации по зачислению оставьте заявку на этой странице.'],
+    ['q' => 'Можно ли оплатить обучение от организации?', 'a' => 'Да. Для оплаты по счёту сообщите методисту реквизиты организации и данные слушателя.'],
+    ['q' => 'Где проходят занятия?', 'a' => 'Программа проходит дистанционно. Для учёбы нужен доступ к интернету.'],
 ];
-$faqItems = buildLandingFaq($faqPool, 'course:' . (int)$course['id'], ['product' => $course['title'] ?? ''], 5);
 // Отзывы продукта + микроразметка рейтинга (aggregateRating/review)
 require_once __DIR__ . '/../classes/Review.php';
 require_once __DIR__ . '/../includes/review-schema-helper.php';
@@ -181,14 +188,6 @@ $additionalJS[] = '/assets/js/reviews.js?v=' . filemtime(__DIR__ . '/../assets/j
 
 include __DIR__ . '/../includes/header-redesign.php';
 
-// В карточке подписчика показываем его цену и размер скидки от публичной цены.
-$courseSubscriptionRate = (new SubscriptionService($db))->getCourseDiscountPercent(verifiedAccountId($db));
-if ($courseSubscriptionRate > 0) {
-    $abBasePrice = $abPrice;
-    $abPrice = coursePriceWithSubscription($abPrice, $courseSubscriptionRate);
-    $discountPercent = $courseSubscriptionRate;
-    $hasDiscount = true;
-}
 $priceFormatted = number_format($abPrice, fmod($abPrice, 1.0) == 0.0 ? 0 : 2, ',', ' ');
 $basePriceFormatted = number_format($abBasePrice, 0, ',', ' ');
 $installment = calculateInstallment($abPrice);
@@ -225,6 +224,7 @@ $installment = calculateInstallment($abPrice);
         </div>
 
         <h1 class="cd-hero-title reveal"><?php echo htmlspecialchars(seoHeading($course['title'])); ?></h1>
+        <p class="rd-hero-sub"><?= htmlspecialchars($programShortLabel, ENT_QUOTES, 'UTF-8') ?> · <?= $courseDuration ?> · <?= formatRub($abPrice) ?></p>
         <?= renderSeoEditorial($seoPage ?? []) ?>
 
         <div class="cd-hero-bullets reveal-stagger">
@@ -529,7 +529,7 @@ $installment = calculateInstallment($abPrice);
         </div>
         <div class="g">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-          <span>Возврат средств при отмене обучения</span>
+          <span>Условия возврата определены договором</span>
         </div>
       </div>
     </div>

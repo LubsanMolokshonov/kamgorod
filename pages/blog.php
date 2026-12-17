@@ -91,6 +91,7 @@ $jsonLd = [
     '@id' => $canonicalUrl . '#collection',
     'isPartOf' => [
         '@type' => 'WebSite',
+        '@id' => rtrim(SITE_URL, '/') . '/#website',
         'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL
     ]

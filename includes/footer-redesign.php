@@ -5,7 +5,7 @@
     <div class="rd-foot-about">
       <a class="rd-logo rd-logo-foot" href="/" style="display:inline-flex;margin-bottom:16px;" aria-label="<?php
 if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(403); die('CLI only'); } echo htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
-        <img src="/assets/images/logo.svg" alt="<?= PUBLIC_SITE_NAME ?>">
+        <img src="/assets/images/logo.svg" alt="<?= htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8') ?>">
       </a>
       <p>Педагогический портал — платформа для проведения всероссийских и международных конкурсов для педагогов и школьников.</p>
       <p style="margin-top:16px;color:#c2cdff;">+7 (922) 304-44-13<br>info@fgos.pro<br>Ежедневно 9:00–21:00</p>

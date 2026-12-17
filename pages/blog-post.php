@@ -16,6 +16,7 @@ require_once __DIR__ . '/../includes/course-card.php';
 require_once __DIR__ . '/../classes/BlogComment.php';
 require_once __DIR__ . '/../includes/blog-discussion.php';
 require_once __DIR__ . '/../includes/catalog-choice-content.php';
+require_once __DIR__ . '/../includes/blog-editorial.php';
 
 $publicationObj = new Publication($db);
 
@@ -161,8 +162,11 @@ $ogImage = !empty($publication['cover_image_url'])
     ? (preg_match('~^https?://~i', $publication['cover_image_url']) ? $publication['cover_image_url'] : SITE_URL . '/' . ltrim($publication['cover_image_url'], '/'))
     : SITE_URL . '/assets/images/og-journal.jpg';
 
+$blogSeoPage = seoPageData($db, '/blog/' . $articleSlug . '/');
+$practiceMaterial = blogPracticeMaterial($db, $publication['slug']);
+
 // Разметка редакционной статьи и опубликованного обсуждения.
-$pageEditorial = seoEditorial(seoPageData($db), $publication);
+$pageEditorial = blogEditorialFields($publication, $blogSeoPage);
 $byline = seoBlogAuthor($pageEditorial);
 $bylineUrl = $pageEditorial['author_url'] ?? '/redakciya/';
 $articlePublishedTime = seoPublicationTime($publication['published_at']);
@@ -180,6 +184,7 @@ $jsonLd = [
     'image' => $ogImage,
     'publisher' => [
         '@type' => 'Organization',
+        '@id' => rtrim(SITE_URL, '/') . '/#organization',
         'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL . '/',
         'logo' => SITE_URL . '/assets/images/logo.svg'
@@ -217,7 +222,8 @@ ob_start(static function (string $html): string {
                 '',
                 $match[0]
             );
-            return substr($tag, 0, -1) . ' target="_blank" rel="noopener noreferrer">';
+            $rel = str_contains($match[0], 'rel="author"') ? 'author noopener noreferrer' : 'noopener noreferrer';
+            return substr($tag, 0, -1) . ' target="_blank" rel="' . $rel . '">';
         },
         $html
     ) ?? $html;
@@ -242,7 +248,7 @@ include __DIR__ . '/../includes/header-redesign.php';
         <div class="pub-meta">
           <div class="author-block">
             <div class="author-info">
-              <a class="author-name" href="<?= htmlspecialchars($bylineUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($byline['name'], ENT_QUOTES, 'UTF-8') ?></a>
+              <a class="author-name" rel="author" href="<?= htmlspecialchars($bylineUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($byline['name'], ENT_QUOTES, 'UTF-8') ?></a>
               <?php if (!empty($pageEditorial['author_role'])): ?>
                 <span class="author-org"><?= htmlspecialchars($pageEditorial['author_role'], ENT_QUOTES, 'UTF-8') ?></span>
               <?php endif; ?>
@@ -315,6 +321,13 @@ include __DIR__ . '/../includes/header-redesign.php';
         if ($guidePath): ?>
           <p class="pub-annotation"><a href="<?= htmlspecialchars($guidePath, ENT_QUOTES, 'UTF-8') ?>">Справочник воспитателя — <?= fgosEscape(fgosGuidePages()[$guidePath]['h1']) ?></a></p>
         <?php endif; ?>
+        <?php if ($practiceMaterial): ?>
+          <section class="seo-editorial" aria-label="Материал к занятию">
+            <strong>Бесплатно к занятию</strong>
+            <p><a href="/material/<?= rawurlencode($practiceMaterial['slug']) ?>/"><?= htmlspecialchars($practiceMaterial['title'], ENT_QUOTES, 'UTF-8') ?></a></p>
+          </section>
+        <?php endif; ?>
+
         <?php if ($hasEditorialRecommendations): ?>
           <section class="pub-body catalog-choice" data-blog-course-recommendation="<?= catalogChoiceEscape($articleSlug) ?>">
             <?php if ($isClassroomArticle): ?>

@@ -1,0 +1,15 @@
+.seo-edit { max-width: 900px; overflow-wrap: anywhere; }
+.seo-edit .content-card { padding: clamp(14px, 3vw, 28px); }
+.seo-edit h1, .seo-edit h2 { line-height: 1.2; margin-bottom: 12px; }
+.seo-edit h2 { margin-top: 28px; }
+.seo-edit p { margin-bottom: 18px; color: #475569; }
+.seo-edit .seo-path { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.seo-edit .seo-path label { flex: 1 1 260px; margin-bottom: 0; min-width: 0; }
+.seo-edit .form-control { display: block; min-width: 0; max-width: 100%; margin-top: 6px; font-size: 16px; }
+.seo-edit fieldset { border: 1px solid #dce2ec; border-radius: 12px; padding: 14px; min-width: 0; }
+.seo-edit legend { padding: 0 6px; font-weight: 600; }
+.seo-edit [role="alert"] { color: #98211b; }
+.seo-edit [role="status"] { color: #046c51; }
+@media (min-width: 1024px) {
+    .seo-edit fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+}

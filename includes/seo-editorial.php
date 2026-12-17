@@ -75,11 +75,51 @@ function seoReadableDate(string $iso): string {
     return $date->format('j') . ' ' . $months[$date->format('n') - 1] . ' ' . $date->format('Y');
 }
 
-function seoEditorial(array $page, ?array $document = null): array {
+function seoEditorialForm(array $input): array {
+    $data = [];
+    foreach ($input as $key => $value) {
+        if (!is_string($value)) throw new InvalidArgumentException('Некорректное редакционное поле');
+        $value = trim($value);
+        if ($value === '') continue;
+        $data[$key] = $key === 'sources'
+            ? array_values(array_unique(preg_split('/\s+/u', $value, -1, PREG_SPLIT_NO_EMPTY)))
+            : $value;
+    }
+    foreach (['author', 'editor'] as $role) {
+        if (empty($data[$role . '_name'])) {
+            unset($data[$role . '_type']);
+            if (!empty($data[$role . '_role'])) throw new InvalidArgumentException('Для должности заполните имя и профиль');
+        }
+    }
+    return $data;
+}
+
+function seoPublicSource($url): bool {
+    if (!is_string($url) || !filter_var($url, FILTER_VALIDATE_URL)) return false;
+    $parts = parse_url($url);
+    if (!$parts || !in_array($parts['scheme'], ['http', 'https'], true) || isset($parts['user']) || isset($parts['pass'])) return false;
+    $host = strtolower(rtrim($parts['host'] ?? '', '.'));
+    if (!str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP)
+        || str_starts_with($host, '[') || preg_match('~(?:^|\.)(?:localhost|local|internal|drive\.google\.com|docs\.google\.com)$~D', $host)) return false;
+    $path = rawurldecode($parts['path'] ?? '/');
+    return !preg_match('~^/(?:editorial|admin|scripts|api|ajax|m|r|c)(?:/|$)~i', $path);
+}
+
+function seoEditorial(array $page, ?array $document = null, array $defaults = []): array {
     $data = json_decode($page['editorial_json'] ?? '{}', true);
     if (!is_array($data)) return [];
     $publishedAt = $document === null ? null : ($document['published_at'] ?? '');
-    if (!seoEditorialDate($data['content_updated_at'] ?? null, $publishedAt)) unset($data['content_updated_at']);
+    if (!seoEditorialDate($data['content_updated_at'] ?? null, $publishedAt)) {
+        unset($data['content_updated_at']);
+        if ($verifiedDate = seoEditorialDate($defaults['content_updated_at'] ?? null, $publishedAt)) {
+            $data['content_updated_at'] = $verifiedDate;
+        }
+    }
+    // Сведения комплекта не подтверждают факт проверки текста редактором.
+    $data += array_intersect_key($defaults, array_flip(['author_name', 'author_url', 'author_type', 'source_titles', 'sources']));
+    if (isset($data['sources'])) {
+        $data['sources'] = array_values(array_unique(array_filter((array)$data['sources'], 'seoPublicSource')));
+    }
 
     $reviewed = seoEditorialDate($data['reviewed_at'] ?? null);
     if ($document === null || !$reviewed || empty($data['editor_name']) || empty($data['editor_url'])
@@ -87,18 +127,22 @@ function seoEditorial(array $page, ?array $document = null): array {
         || !hash_equals(seoReviewHash($document), $data['review_sha256'])
         || $reviewed < ($data['content_updated_at'] ?? '')) {
         // Без подтверждения текущей версии не приписываем проверку человеку или организации.
-        unset($data['reviewed_at'], $data['review_scope'], $data['editor_name'], $data['editor_url'], $data['editor_role'], $data['editor_type']);
+        unset($data['reviewed_at'], $data['review_scope'], $data['review_sha256'], $data['editor_name'], $data['editor_url'], $data['editor_role'], $data['editor_type']);
     }
     return $data;
 }
 
 function seoBlogAuthor(array $editorial = []): array {
     if (!empty($editorial['author_name']) && !empty($editorial['author_url'])) {
-        return [
+        $author = [
             '@type' => ($editorial['author_type'] ?? '') === 'Organization' ? 'Organization' : 'Person',
             'name' => $editorial['author_name'],
             'url' => rtrim(SITE_URL, '/') . $editorial['author_url'],
         ];
+        if ($author['@type'] === 'Person' && !empty($editorial['author_role'])) {
+            $author['jobTitle'] = $editorial['author_role'];
+        }
+        return $author;
     }
     return ['@type' => 'Organization', 'name' => 'Редакция ФГОС-практикума', 'url' => rtrim(SITE_URL, '/') . '/redakciya/'];
 }
@@ -110,8 +154,9 @@ function seoEditorialSchema(array $schema, array $editorial): array {
         $schema['author'] = seoBlogAuthor($editorial);
     }
     // schema.org/editor принимает только Person. Редакцию-организацию указываем в видимой подписи.
-    if (!empty($editorial['editor_name']) && ($editorial['editor_type'] ?? 'Person') === 'Person') {
+    if (!empty($editorial['editor_name']) && !empty($editorial['editor_url']) && ($editorial['editor_type'] ?? 'Person') === 'Person') {
         $schema['editor'] = ['@type' => 'Person', 'name' => $editorial['editor_name'], 'url' => rtrim(SITE_URL, '/') . $editorial['editor_url']];
+        if (!empty($editorial['editor_role'])) $schema['editor']['jobTitle'] = $editorial['editor_role'];
     }
     if (!empty($editorial['content_updated_at'])) $schema['dateModified'] = $editorial['content_updated_at'];
     if (!empty($editorial['sources'])) $schema['citation'] = array_values($editorial['sources']);
@@ -142,7 +187,7 @@ function renderSeoEditorial(array $page, ?array $fields = null, ?string $bylineU
     }
     if (!empty($d['sources'])) {
         $html .= '<p>Первоисточники</p><ul>';
-        foreach ($d['sources'] as $source) $html .= '<li><a href="' . $e($source) . '" rel="noopener">' . $e($source) . '</a></li>';
+        foreach ($d['sources'] as $source) $html .= '<li><a href="' . $e($source) . '" rel="noopener">' . $e($d['source_titles'][$source] ?? $source) . '</a></li>';
         $html .= '</ul>';
     }
     if (!empty($page['intro_text'])) $html = '<p>' . nl2br($e($page['intro_text'])) . '</p>' . $html;

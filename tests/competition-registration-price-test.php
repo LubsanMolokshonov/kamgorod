@@ -31,12 +31,13 @@ $sql = file_get_contents(__DIR__ . '/../database/migrations/210_competition_pric
 // В SQLite нет настроек движка и кодировки таблицы.
 $sql = preg_replace('/ ENGINE=InnoDB[^;]+;/', ';', $sql);
 $db->exec($sql);
+$sql = file_get_contents(__DIR__ . '/../database/migrations/211_competition_price_169.sql');
+$db->exec($sql);
 $db->exec($sql);
 $locked = static fn(): array => $db->query('SELECT registration_id FROM competition_registration_prices ORDER BY registration_id')->fetchAll(PDO::FETCH_COLUMN);
 checkPriceHistory($locked() === [1, 2], 'Сохранить только неоплаченные заявки с изменяемым тарифом');
 
-$db->exec("UPDATE competitions SET price=169 WHERE id IN (1,2);
-           INSERT INTO registrations VALUES (8,1,'pending',7,'З',8);");
+$db->exec("INSERT INTO registrations VALUES (8,1,'pending',7,'З',8);");
 $db->exec($sql);
 checkPriceHistory($locked() === [1, 2], 'Повтор после изменения тарифа не захватывает новые заявки');
 checkPriceHistory($price(1) === 149.0 && $price(2) === 149.0 && $price(8) === 169.0, 'Старая и новая заявки');

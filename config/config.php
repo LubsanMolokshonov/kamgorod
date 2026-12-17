@@ -539,7 +539,8 @@ if (!file_exists(THUMBNAILS_DIR)) {
 if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.cookie_httponly', 1);
     ini_set('session.cookie_samesite', 'Strict');
-    if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
+    // На рабочем сайте TLS завершается на nginx перед Apache.
+    if (($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
         ini_set('session.cookie_secure', 1);
     }
     ini_set('session.use_strict_mode', 1);

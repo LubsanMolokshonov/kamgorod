@@ -69,7 +69,8 @@ function competitionDiscountText(): string {
     require_once __DIR__ . '/group-pricing.php';
     $groups = [];
     foreach (groupDiscountTiers() as $tier) $groups[] = $tier['min'] . '–' . $tier['max'] . ' участников — ' . $tier['percent'] . '%';
-    return 'Акция 2+1 применяется к одиночным позициям общей корзины: после сортировки по убыванию цены бесплатна каждая третья позиция. Групповые позиции в акции 2+1 не участвуют. Скидка группы: ' . implode('; ', $groups) . '. Итоговая сумма с доступными скидками показывается до оплаты.';
+    $groupTerms = $groups ? ' Скидка для группы зависит от числа участников. ' . implode(', ', $groups) . '.' : '';
+    return 'По акции 2+1 в общей корзине бесплатна каждая третья одиночная позиция после сортировки от дорогих к дешёвым. Группы в акции не участвуют.' . $groupTerms . ' Итоговая сумма видна до оплаты.';
 }
 
 function competitionDeadline(array $content): string {

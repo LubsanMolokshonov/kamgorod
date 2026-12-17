@@ -14,6 +14,7 @@ require_once __DIR__ . "/../includes/catalog-meta.php";
 
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/document-terms.php';
+require_once __DIR__ . '/../includes/commercial-answers.php';
 require_once __DIR__ . '/../includes/webinar-schema-helper.php';
 require_once __DIR__ . '/../classes/WebinarQuiz.php';
 
@@ -91,7 +92,8 @@ if (!empty($selectedSpec)) {
     $filters['specialization_slug'] = $selectedSpec;
 }
 
-$totalWebinars = $catalogListing->count();
+$webinarPrices = $catalogListing->priceSummary();
+$totalWebinars = $webinarPrices['count'];
 if ($catalogRequest['page'] > max(1, (int)ceil($totalWebinars / CatalogListing::PAGE_SIZE))) catalogNotFound();
 $webinars = $catalogListing->page($catalogRequest['page']);
 $counts = [];
@@ -208,8 +210,9 @@ $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
 
 // FAQ-блок + микроразметка Schema.org/FAQPage
 require_once __DIR__ . "/../includes/faq-helper.php";
+$certificatePrice = commercialPriceLabel($webinarPrices);
 $certificateTerms = $pmIsSubscriber ? 'Сертификат входит в вашу подписку.'
-    : ($pmSubscriptionOnly ? 'Сертификат можно оформить по подписке.' : 'Стоимость сертификата указана в карточке мероприятия.');
+    : ($pmSubscriptionOnly ? 'Сертификат можно оформить по подписке.' : ($certificatePrice !== '' ? 'Сертификат — ' . $certificatePrice . '.' : 'Стоимость сертификата указана в карточке мероприятия.'));
 $faqItems = [
     ['q' => 'Сколько стоит участие?', 'a' => 'Бесплатные эфиры и видеолекции отмечены в каталоге. Сертификат оформляется по желанию. ' . $certificateTerms],
     ['q' => 'Как зарегистрироваться?', 'a' => 'Откройте карточку, проверьте формат и заполните форму регистрации. Ваши мероприятия появятся в личном кабинете.'],
@@ -281,12 +284,12 @@ include __DIR__ . "/../includes/header-redesign.php";
       <div class="rd-blob"></div>
       <div class="hero-diploma" style="position:absolute;inset:0;padding:0;">
         <div class="diploma-stack">
-          <div class="diploma-item diploma-1"><img src="/assets/images/diplomas/previews/diploma-1.svg" alt="Сертификат вариант 1" loading="lazy" decoding="async"></div>
-          <div class="diploma-item diploma-2"><img src="/assets/images/diplomas/previews/diploma-2.svg" alt="Сертификат вариант 2" loading="lazy" decoding="async"></div>
-          <div class="diploma-item diploma-3"><img src="/assets/images/diplomas/previews/diploma-3.svg" alt="Сертификат вариант 3" loading="lazy" decoding="async"></div>
-          <div class="diploma-item diploma-4"><img src="/assets/images/diplomas/previews/diploma-4.svg" alt="Сертификат вариант 4" loading="lazy" decoding="async"></div>
-          <div class="diploma-item diploma-5"><img src="/assets/images/diplomas/previews/diploma-5.svg" alt="Сертификат вариант 5" loading="lazy" decoding="async"></div>
-          <div class="diploma-item diploma-6"><img src="/assets/images/diplomas/previews/diploma-6.svg" alt="Сертификат вариант 6" loading="lazy" decoding="async"></div>
+          <div class="diploma-item diploma-1"><img src="/assets/images/diplomas/previews/diploma-1.svg" alt="Вариант оформления документа 1" loading="lazy" decoding="async"></div>
+          <div class="diploma-item diploma-2"><img src="/assets/images/diplomas/previews/diploma-2.svg" alt="Вариант оформления документа 2" loading="lazy" decoding="async"></div>
+          <div class="diploma-item diploma-3"><img src="/assets/images/diplomas/previews/diploma-3.svg" alt="Вариант оформления документа 3" loading="lazy" decoding="async"></div>
+          <div class="diploma-item diploma-4"><img src="/assets/images/diplomas/previews/diploma-4.svg" alt="Вариант оформления документа 4" loading="lazy" decoding="async"></div>
+          <div class="diploma-item diploma-5"><img src="/assets/images/diplomas/previews/diploma-5.svg" alt="Вариант оформления документа 5" loading="lazy" decoding="async"></div>
+          <div class="diploma-item diploma-6"><img src="/assets/images/diplomas/previews/diploma-6.svg" alt="Вариант оформления документа 6" loading="lazy" decoding="async"></div>
         </div>
       </div>
       <div class="rd-float-card rd-fc-cat-1">

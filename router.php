@@ -72,6 +72,11 @@ $routes = [
     // Homepage
     ["#^$#", 'index.php', []],
 
+    // Посадочные до общего маршрута карточки, как в .htaccess.
+    ["#^publikaciya-dlya-pedagogov/(?:metodicheskaya-razrabotka/)?$#", 'pages/seo-landing.php', []],
+    ["#^konkursy/dlya-attestacii/(?:page/[^/]+/)?$#", 'pages/seo-landing.php', []],
+    ["#^kursy/povyshenie-kvalifikatsii/dlya-uchiteley/(?:page/[^/]+/)?$#", 'pages/seo-landing.php', []],
+
     // ---- КОНКУРСЫ ----
     ["#^konkursyb/?$#", 'competitions-b.php', []],
     ["#^konkursy/(federalnye|profmasterstvo)(/.*)?$#", 'pages/seo-catalog-router.php', []],

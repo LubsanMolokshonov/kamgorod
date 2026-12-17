@@ -112,7 +112,8 @@ if (!empty($selectedSpec)) {
 }
 
 $perPage = CatalogListing::PAGE_SIZE;
-$totalOlympiads = $catalogListing->count();
+$olympiadPrices = $catalogListing->priceSummary();
+$totalOlympiads = $olympiadPrices['count'];
 if ($catalogRequest['page'] > max(1, (int)ceil($totalOlympiads / CatalogListing::PAGE_SIZE))) catalogNotFound();
 $olympiads = $catalogListing->page($catalogRequest['page']);
 $hasMore = $totalOlympiads > $catalogRequest['page'] * $perPage;
@@ -253,7 +254,7 @@ $pmUserId = (int)($_SESSION['user_id'] ?? 0);
 $pmIsSubscriber = $pmUserId > 0 && (new SubscriptionService($db))->coversCertificates($pmUserId);
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() || $pmIsSubscriber;
 $diplomaText = $totalOlympiads > 0
-    ? olympiadDiplomaTerms($pmSubscriptionOnly ? 0 : $catalogListing->minimumOlympiadPrice(), $pmIsSubscriber, $pmSubscriptionOnly, true)
+    ? olympiadDiplomaTerms((float)$olympiadPrices['min'], $pmIsSubscriber, $pmSubscriptionOnly, $olympiadPrices['min'] < $olympiadPrices['max'])
     : 'Условия оформления диплома указаны в карточке олимпиады.';
 $faqItems = olympiadFaqWithTerms(buildLandingFaq(olympiadsLandingFaqPool(), $pageKey, [
     'count' => $totalOlympiads,
@@ -301,7 +302,7 @@ include __DIR__ . '/includes/header-redesign.php';
       <?= renderSeoEditorial($seoPage ?? []) ?>
       <p class="rd-hero-sub"><?php echo $h1Subtext; ?></p>
       <div class="rd-hero-bullets reveal-stagger">
-        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Тест бесплатно · 10 вопросов</div>
+        <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Задания и проверка ответов бесплатно</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Результат сразу после теста</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Диплом для портфолио</div>
         <div class="rd-hb"><span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Хранение в личном кабинете</div>
@@ -310,7 +311,7 @@ include __DIR__ . '/includes/header-redesign.php';
         <a href="#catalog" class="rd-btn rd-btn-primary">Выбрать олимпиаду
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
-        <span style="font-size:13px;color:var(--ink-500);"><?= htmlspecialchars($diplomaText, ENT_QUOTES, 'UTF-8') ?></span>
+        <span style="font-size:13px;color:var(--ink-500);"><?= htmlspecialchars($diplomaText, ENT_QUOTES, 'UTF-8') ?> <a href="/assets/images/diplomas/previews/diploma-1.svg">Образец диплома</a></span>
       </div>
     </div>
 
@@ -329,7 +330,7 @@ include __DIR__ . '/includes/header-redesign.php';
       </div>
       <div class="rd-float-card rd-fc-cat-1">
         <div class="rd-fc-icon">⚡</div>
-        <div class="rd-fc-text"><div class="rd-fc-t">Онлайн-тест</div><div class="rd-fc-s">10 вопросов</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t">Онлайн-тест</div><div class="rd-fc-s">по выбранной теме</div></div>
       </div>
       <div class="rd-float-card rd-fc-cat-2">
         <div class="rd-fc-icon">🎓</div>
@@ -530,7 +531,7 @@ include __DIR__ . '/includes/header-redesign.php';
       <div class="rd-step">
         <div class="rd-step-n">2</div>
         <h4>Пройдите тест</h4>
-        <p>10 вопросов в формате теста. Время не ограничено. Бесплатно.</p>
+        <p>Ответьте на вопросы теста в удобном темпе. Оплачивать прохождение не нужно.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">3</div>

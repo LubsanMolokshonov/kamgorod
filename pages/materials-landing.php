@@ -62,7 +62,7 @@ $schema = [
     'name'     => 'ИИ-генератор и адаптер материалов ФОП',
     'description' => $pageDescription,
     'url'      => $canonicalUrl,
-    'provider' => ['@type' => 'Organization', 'name' => PUBLIC_SITE_NAME, 'url' => SITE_URL],
+    'provider' => ['@type' => 'Organization', '@id' => rtrim(SITE_URL, '/') . '/#organization', 'name' => PUBLIC_SITE_NAME, 'url' => SITE_URL],
     'areaServed' => 'RU',
     'audience'   => ['@type' => 'EducationalAudience', 'educationalRole' => 'teacher'],
 ];

@@ -1,0 +1,212 @@
+{
+  "chtenie-vo-vtoroy-mladshey-gruppe": {
+    "references": {
+      "https://deti.spb.ru/books/proza/kur-rjaba": "«Курочка Ряба» в электронной детской библиотеке",
+      "https://www.garant.ru/products/ipo/prime/doc/405942493/": "Федеральная образовательная программа дошкольного образования, приказ № 1028"
+    },
+    "sha256": "0056aa890d1674e832496944c32349deaea77a72a1fe820e981be1f0e73a9201"
+  },
+  "den-otca-v-detskom-sadu": {
+    "references": {
+      "http://publication.pravo.gov.ru/Document/View/0001202110040015": "Указ Президента РФ от 04.10.2021 № 573 «О Дне отца»"
+    },
+    "sha256": "80581c1961188459fc84b02d62a908d4f2e7c8380fa11038532e7d35a13fa0d4"
+  },
+  "detskie-schitalki": {
+    "references": {
+      "https://arzamas.academy/materials/1340": "Arzamas. Как устроены детские считалки"
+    },
+    "sha256": "def1a72371ad1a265f465d9ffafdc3fa63c6bfb45567655b60d46123fc574e02"
+  },
+  "etapy-uroka-po-fgos": {
+    "references": {
+      "https://edsoo.ru/wp-content/uploads/2023/08/%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7-%E2%84%96-287-%D0%BE%D1%82-31.05.2021-%D0%A4%D0%93%D0%9E%D0%A1_%D0%9E%D0%9E%D0%9E.pdf": "ФГОС ООО, приказ №287",
+      "https://edsoo.ru/wp-content/uploads/2023/08/%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7-%E2%84%96-413-%D0%BE%D1%82-17.05.2012-%D0%A4%D0%93%D0%9E%D0%A1_%D0%A1%D0%9E%D0%9E.pdf": "ФГОС СОО, приказ №413",
+      "https://edsoo.ru/wp-content/uploads/2023/08/%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7-%E2%84%96286-%D0%BE%D1%82-31.05.2021-%D0%A4%D0%93%D0%9E%D0%A1_%D0%9D%D0%9E%D0%9E.pdf": "ФГОС НОО, приказ №286",
+      "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_matematika-5-9_baza.pdf": "ФРП Математика 5–9, базовый уровень, 2025"
+    },
+    "sha256": "bdca9e03719e13146bc1d64febdc39694d44a04ac304c795cae3c089116e53e9"
+  },
+  "fgos-2026-2027-izmeneniya-dlya-uchitelya": {
+    "references": {
+      "https://edsoo.ru/wp-content/uploads/2026/02/prikaz-729.pdf": "Приказ Минпросвещения России № 729",
+      "https://edsoo.ru/wp-content/uploads/2026/03/03-320-prilozhenie-versiya-2.pdf": "Приложение к письму Минпросвещения России от 02.03.2026 № 03-320",
+      "https://edsoo.ru/wp-content/uploads/2026/04/prikaz_ministerstva_prosveschenia_rossiyskoy_federatsii_ot_10.pdf": "Приказ Минпросвещения России № 808",
+      "https://edsoo.ru/wp-content/uploads/2026/08/inostrannyj-yazyk.pdf": "ЕДСОО. Иностранный язык",
+      "https://edsoo.ru/wp-content/uploads/2026/08/istoriya.pdf": "ЕДСОО. История",
+      "https://edsoo.ru/wp-content/uploads/2026/08/obshhestvoznanie.pdf": "ЕДСОО. Обществознание"
+    },
+    "sha256": "bbfb673f3d4d1b9ddc6af1c1faa91eb538721e0b1276406214f6358e43391313"
+  },
+  "frazovyy-konstruktor-dlya-doshkolnikov": {
+    "references": {
+      "https://www.garant.ru/products/ipo/prime/doc/405942493/": "Федеральная образовательная программа дошкольного образования, приказ № 1028"
+    },
+    "sha256": "bc0a43dbc419c6511dcc437453a0c743458200d9211505076570ecd7e528ab58"
+  },
+  "gde-skachat-materialy-razgovory-o-vazhnom": {
+    "references": {
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/": "Официальный сайт курса: навигация на 21.09.2026",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/01-09-2026/": "Занятие 01.09.2026: разделение файлов внутри группы",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/07-09-2026/": "Занятие 07.09.2026: фактические комплекты",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/07-09-2026/1-2/3p/1_2.pdf": "Презентация для 1–2 классов к 07.09.2026"
+    },
+    "sha256": "8221575397b839d9db45416655fe46135c7806dc97649568df790438001109b1"
+  },
+  "integrirovannyy-urok": {
+    "references": {
+      "https://weather.metoffice.gov.uk/guides/observations/latest-weather-observations-guide": "Met Office. Руководство по наблюдениям за погодой"
+    },
+    "sha256": "9377f324a739ada5b6c70cd7e7530a0952cfa246ab717f22aae02361b938a2ce"
+  },
+  "issledovatelskaya-deyatelnost-shkolnikov": {
+    "references": {
+      "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_okruzhayushhij-mir_1-4.pdf#page=13": "Федеральная рабочая программа «Окружающий мир» для 1–4 классов"
+    },
+    "sha256": "75876e9e7f98758e748a6f6a38551c1590a0df6e94df8c0a71aad8a31d8b7324"
+  },
+  "itogovoe-sobesedovanie-po-russkomu-yazyku-v-9-klasse": {
+    "references": {
+      "https://doc.fipi.ru/itogovoye-sobesedovaniye/RU-9_demo_itog_sobesedovanie_2027.pdf": "ФИПИ. Демонстрационный вариант итогового собеседования 2027 года",
+      "https://doc.fipi.ru/itogovoye-sobesedovaniye/RU-9_spec_itog_sobesedovanie_2027.pdf": "ФИПИ. Спецификация итогового собеседования 2027 года",
+      "https://fipi.ru/itogovoye-sobesedovaniye": "ФИПИ. Итоговое собеседование по русскому языку"
+    },
+    "sha256": "0635015e06c2d450d93cb5cbe68b109d6ffbd25e75bfc55f20e84e7329d40e6c"
+  },
+  "kak-podgotovit-7-klass-k-vpr-po-angliyskomu-yazyku": {
+    "references": {
+      "https://fioco.ru/obraztsi_i_opisaniya_vpr": "ФИОКО. Образцы и описания проверочных работ"
+    },
+    "sha256": "056a93b87529131dbf11f5843822155d754dc10b96600cf9b1590582f5ce6e88"
+  },
+  "kak-provodit-razgovory-o-vazhnom": {
+    "references": {
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/": "Официальный сайт курса: навигация на 21.09.2026",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/docs/metodicheskie-rekomendacii-2026-2027.pdf?v=5": "Методические рекомендации курса, Москва 2026, версия сайта v=5"
+    },
+    "sha256": "d8ef5c2a328a9d6cbd039ebc439b78793c44da8e2a9f0a57c5ebfe98c8b9d634",
+    "updated": "2026-09-29"
+  },
+  "kak-vybrat-kurs-povysheniya-kvalifikatsii-vospitatelyu": {
+    "references": {
+      "https://fgos.pro/assets/docs/razreshenie-skolkovo-068.pdf#page=3": "Разрешение Фонда «Сколково» на осуществление образовательной деятельности на территории ИЦ «Сколково» от 16.03.2026 № 068, приложение № 1"
+    },
+    "sha256": "14e81daeeb715a97f552a7a8151ae7dca58b9857881a02bdbd21ef84af85ec9e"
+  },
+  "kalendarno-tematicheskoe-planirovanie": {
+    "references": {
+      "https://edsoo.ru/konstruktor-rabochih-programm/": "ЕДСОО: Конструктор рабочих программ"
+    },
+    "sha256": "9dc5c6c1e06966ebb7fc78b20f8e1486b7e08d777a7cf3f75e1c751867daf7a3",
+    "updated": "2026-09-09"
+  },
+  "konsultatsiya-logopeda-dlya-roditeley-v-detskom-sadu": {
+    "references": {
+      "https://www.garant.ru/products/ipo/prime/doc/405942493/": "Федеральная образовательная программа дошкольного образования, приказ № 1028"
+    },
+    "sha256": "d8da0b436b4cb2a20ecc6449a5bf2412813585fd4d3477539691a3b1b6ae657e"
+  },
+  "narodnaya-skazka-na-novyj-lad": {
+    "references": {
+      "https://ru.wikisource.org/wiki/%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5_%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B5_%D1%81%D0%BA%D0%B0%D0%B7%D0%BA%D0%B8_(%D0%90%D1%84%D0%B0%D0%BD%D0%B0%D1%81%D1%8C%D0%B5%D0%B2)/%D0%9A%D0%BE%D0%BB%D0%BE%D0%B1%D0%BE%D0%BA": "А. Н. Афанасьев. Народные русские сказки. «Колобок»"
+    },
+    "sha256": "1f01d95be4f6a7ae5d41bd37a3758457caff055308369a7306ebfb97e71d17f8"
+  },
+  "poslovicy-o-trude": {
+    "references": {
+      "https://ru.wikisource.org/wiki/%D0%9F%D0%BE%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%86%D1%8B_%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D0%B0_(%D0%94%D0%B0%D0%BB%D1%8C)/%D0%A0%D0%B0%D0%B1%D0%BE%D1%82%D0%B0_%E2%80%94_%D0%9F%D1%80%D0%B0%D0%B7%D0%B4%D0%BD%D0%BE%D1%81%D1%82%D1%8C": "В. И. Даль. Работа — Праздность",
+      "https://ru.wikisource.org/wiki/%D0%9F%D0%BE%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%86%D1%8B_%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D0%B0_(%D0%94%D0%B0%D0%BB%D1%8C)/%D0%A0%D0%B5%D0%BC%D0%B5%D1%81%D0%BB%D0%BE_%E2%80%94_%D0%A1%D0%BD%D0%B0%D1%80%D1%8F%D0%B4": "В. И. Даль. Ремесло — Снаряд",
+      "https://ru.wikisource.org/wiki/%D0%9F%D0%BE%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%86%D1%8B_%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D0%B0_(%D0%94%D0%B0%D0%BB%D1%8C)/%D0%A2%D0%B5%D1%80%D0%BF%D0%B5%D0%BD%D0%B8%D0%B5_%E2%80%94_%D0%9D%D0%B0%D0%B4%D0%B5%D0%B6%D0%B4%D0%B0": "В. И. Даль. Терпение — Надежда"
+    },
+    "sha256": "235055e22b212897bf5191fed6c1c813bc064dc4c67771f5b46e6eddb8e9a326"
+  },
+  "poslovicy-o-vremenah-goda": {
+    "references": {
+      "https://ru.wikisource.org/wiki/%D0%9F%D0%BE%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%86%D1%8B_%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D0%B0_(%D0%94%D0%B0%D0%BB%D1%8C)/%D0%97%D0%B5%D0%BC%D0%BB%D0%B5%D0%B4%D0%B5%D0%BB%D0%B8%D0%B5": "В. И. Даль. Земледелие"
+    },
+    "sha256": "448c93c5f07140c3b4d84714a026f4b3a17ba9ccc579c8d501d84ec6cbac98da"
+  },
+  "postroenie-chertezha-v-sapr-na-uroke-tekhnologii-v-8-klasse": {
+    "references": {
+      "https://docs.librecad.org/en/latest/guides/cmdline.html": "Документация LibreCAD. Командная строка",
+      "https://docs.librecad.org/en/latest/ref/draw-prefs.html": "Документация LibreCAD. Параметры чертежа"
+    },
+    "sha256": "d6a7e9ce3d68f1074aba08fa848ab879909d20857c0fdc088b3e4af9d6b5d0ce"
+  },
+  "pravila-gruppy-detskogo-sada": {
+    "references": {
+      "https://www.garant.ru/products/ipo/prime/doc/405942493/": "Федеральная образовательная программа дошкольного образования, приказ № 1028"
+    },
+    "sha256": "554af27d0358346ada60c5074022c7cfc79491b4a5111bc6a82583b2846ec913"
+  },
+  "proekt-po-khimii-v-9-klasse": {
+    "references": {
+      "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas": "OpenStax Chemistry 2e. Определение эмпирических и молекулярных формул",
+      "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Ar": "NIST. Изотопный состав и атомная масса элемента Ar",
+      "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Ca": "NIST. Изотопный состав и атомная масса элемента Ca",
+      "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=K": "NIST. Изотопный состав и атомная масса элемента K"
+    },
+    "sha256": "f50b10f2704fc28a49c4f2b0e374528310741bc2cd8d06b7b1b66addcc5404fe"
+  },
+  "razgovory-o-vazhnom-2026-2027": {
+    "references": {
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/docs/metodicheskie-rekomendacii-2026-2027.pdf": "Методические рекомендации по реализации курса внеурочной деятельности «Разговоры о важном», ФГБНУ «ИИДСВ», 2026",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/docs/planirovanie-kursa-vneurochnoj-deyatelnosti.pdf": "Тематическое планирование курса внеурочной деятельности «Разговоры о важном». Среднее профессиональное образование, 2026/2027 учебный год",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/docs/programma-2026-2027.pdf": "Рабочая программа курса внеурочной деятельности «Разговоры о важном» на 2026/2027 учебный год (НОО, ООО, СОО), ФГБНУ «ИИДСВ»"
+    },
+    "sha256": "816f5bac84079e2203b8f04052e2866931588ee48d55fcf072d4e4b8bc8219c8"
+  },
+  "razgovory-o-vazhnom-po-klassam": {
+    "references": {
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/": "Официальный сайт курса: навигация на 21.09.2026",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/01-09-2026/": "Занятие 01.09.2026: разделение файлов внутри группы",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/07-09-2026/": "Занятие 07.09.2026: фактические комплекты",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/docs/metodicheskie-rekomendacii-2026-2027.pdf?v=5": "Методические рекомендации курса, Москва 2026, версия сайта v=5",
+      "https://xn--80aafadvc9bifbaeqg0p.xn--p1ai/docs/programma-2026-2027.pdf?v=6": "Рабочая программа «Разговоры о важном» 2026/2027, версия сайта v=6"
+    },
+    "sha256": "4c070745921328669a0e7a47a23e3adcd7e6f17747dee78307b03187cb2d5b9d"
+  },
+  "reversivnoe-nastavnichestvo-v-shkole": {
+    "references": {
+      "https://link.springer.com/article/10.1007/s42010-023-00183-0": "Bertram и соавторы. Исследование реверсивного наставничества"
+    },
+    "sha256": "2c8021b3044e6f7112eed929f4e3f256da14f232006f927406618f192d2801e5"
+  },
+  "samoanaliz-otkrytogo-uroka-po-fgos": {
+    "references": {
+      "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_matematika_1-4.pdf": "Федеральная рабочая программа по математике для 1–4 классов"
+    },
+    "sha256": "4ca0ab71e855397610609f33de83f7a85695515295522798214cf7bba9a98429"
+  },
+  "svoya-igra-matematika-3-klass": {
+    "references": {
+      "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_matematika_1-4.pdf": "Федеральная рабочая программа по математике для 1–4 классов"
+    },
+    "sha256": "e02cf8061065caa67840b0c20b6700a0ca9d929e723930ba4a329854717459b5"
+  },
+  "teatralizovannaya-deyatelnost-v-sredney-gruppe": {
+    "references": {
+      "https://www.garant.ru/products/ipo/prime/doc/405942493/": "Федеральная образовательная программа дошкольного образования, приказ № 1028"
+    },
+    "sha256": "55eef693bacea4479d6bea1d3f08c41818de4356ef0330dcb21d136ac6b4e66e"
+  },
+  "tehnologicheskaya-karta-uroka-po-fgos": {
+    "references": {
+      "https://edsoo.ru/wp-content/uploads/2023/08/%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7-%E2%84%96-287-%D0%BE%D1%82-31.05.2021-%D0%A4%D0%93%D0%9E%D0%A1_%D0%9E%D0%9E%D0%9E.pdf": "ФГОС основного общего образования, приказ Минпросвещения России от 31.05.2021 № 287",
+      "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_matematika-5-9_baza.pdf": "Федеральная рабочая программа «Математика. 5–9 классы», базовый уровень"
+    },
+    "sha256": "c294079bb1f1851e80c69653dceab9b089c57dcf202ed2e5e1fb7dd2398ab0d3"
+  },
+  "ugolok-eksperimentirovaniya-v-detskom-sadu": {
+    "references": {
+      "https://www.garant.ru/products/ipo/prime/doc/405942493/": "Федеральная образовательная программа дошкольного образования, приказ № 1028"
+    },
+    "sha256": "9275e83ffdac7fc5b6601d975f1416801251beba7eaa851ab200bdc7e199aca2"
+  },
+  "vnutrishkolnyy-kontrol": {
+    "references": {
+      "https://www.consultant.ru/document/cons_doc_LAW_140174/552097cad5942f36c9484dbde7ebf92db1f783f3/": "Статья 28 закона № 273-ФЗ «Об образовании в Российской Федерации»"
+    },
+    "sha256": "bc576ee07f1b65d244fb8d876e3ff2ac7242d149c73c62a2eb245de647ff754c"
+  }
+}

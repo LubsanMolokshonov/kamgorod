@@ -29,7 +29,7 @@ $rdActivePage = 'novosti';
 $additionalCSS = ['/assets/css/news.css'];
 $ogType = 'article';
 $image = $origin . $story['cover_url'];
-$ogImage = htmlspecialchars($image, ENT_QUOTES, 'UTF-8');
+$ogImage = $image;
 $paragraphs = News::paragraphs($story);
 $sourceLinks = [];
 foreach (['source_url' => $story['source_name'], 'document_url' => 'Официальный документ'] as $field => $label) {
@@ -51,7 +51,7 @@ $jsonLd = [
     'image' => ['@type' => 'ImageObject', 'url' => $image, 'width' => 1200, 'height' => 630],
     'author' => $author,
     'publisher' => [
-        '@type' => 'Organization', 'name' => 'ФГОС-практикум', 'url' => $origin . '/',
+        '@type' => 'Organization', '@id' => $origin . '/#organization', 'name' => PUBLIC_SITE_NAME, 'url' => $origin . '/',
         'logo' => ['@type' => 'ImageObject', 'url' => $origin . '/assets/images/logo.svg'],
     ],
     'datePublished' => $articlePublishedTime,
@@ -90,7 +90,7 @@ $escape = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES,
     <?php foreach ($sourceLinks as $link => $name): ?>
       <a class="news-source" href="<?= $escape($link) ?>" rel="noopener noreferrer" target="_blank"><?= $escape($name) ?> <span aria-hidden="true">↗</span></a>
     <?php endforeach; ?>
-    <p>ChatGPT подготовил текст и автоматически сверил факты с первоисточником. <a href="/novosti/redakciya/#ispravleniya">Сообщить об ошибке</a></p>
+    <p><a href="/novosti/redakciya/#ispravleniya">Сообщить об ошибке</a></p>
   </footer>
   <a class="news-more" href="/novosti/">Все новости <span aria-hidden="true">→</span></a>
 </article>

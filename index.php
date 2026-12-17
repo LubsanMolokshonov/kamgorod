@@ -16,7 +16,8 @@ require_once __DIR__ . '/includes/document-terms.php';
 require_once __DIR__ . '/includes/material-terms.php';
 require_once __DIR__ . '/includes/public-brand.php';
 require_once __DIR__ . '/includes/webinar-schema-helper.php';
-require_once __DIR__ . '/includes/competition-presentation.php';
+require_once __DIR__ . '/classes/CoursePriceAB.php';
+require_once __DIR__ . '/includes/commercial-answers.php';
 require_once __DIR__ . '/includes/faq-helper.php';
 
 $pageTitle = PUBLIC_SITE_NAME . ' — конкурсы, курсы и вебинары для педагогов';
@@ -73,13 +74,13 @@ $courseObj      = new Course($db);
 // изолирован, при сбое секция просто отрисуется с нулевыми/пустыми данными.
 try {
     $competitionListing = new CatalogListing($db, 'konkursy');
-    $totalCompetitions = $competitionListing->count();
-    $competitionMinimum = $competitionListing->minimumCompetitionPrice();
+    $competitionPrices = $competitionListing->priceSummary();
+    $totalCompetitions = $competitionPrices['count'];
     $topCompetitions   = $competitionObj->getTopCompetitions(6);
 } catch (Throwable $e) {
     error_log('index.php competitions block: ' . $e->getMessage());
+    $competitionPrices = ['count' => 0];
     $totalCompetitions = 0;
-    $competitionMinimum = 0;
     $topCompetitions   = [];
 }
 
@@ -129,7 +130,7 @@ try {
 $inPlan = !empty($_SESSION['user_id']) && (new SubscriptionService($db))->coversCertificates((int)$_SESSION['user_id']);
 $showUnitPrice = !$inPlan && !PricingMode::isSubscriptionOnly();
 $competitionCost = $showUnitPrice
-    ? ($competitionMinimum > 0 ? 'Индивидуальное участие — от ' . groupFormatMoney((float)$competitionMinimum) . ' ₽.' : 'Стоимость указана в карточке конкурса.')
+    ? (competitionPaymentText($competitionPrices, false) ?: 'Стоимость указана в карточке конкурса.')
     : ($inPlan ? 'Диплом входит в вашу подписку.' : 'Оформление диплома доступно по подписке.');
 $homeFaq = [
     ['q' => 'Как оформить участие в конкурсе?', 'a' => competitionProcessText()],
@@ -142,22 +143,25 @@ $homeFaq = [
 if ($showUnitPrice) {
     $homeFaq[] = ['q' => 'Как действует акция «2+1»?', 'a' => competitionPromotionText()];
 }
+$homeFaq[] = ['q' => 'В чём разница между курсом и вебинаром?', 'a' => 'После <a href="/vebinary/">вебинара</a> можно оформить сертификат участника. После успешного завершения <a href="/kursy/povyshenie-kvalifikatsii/">курса повышения квалификации</a> вы получите удостоверение.'];
+$homeFaq[] = ['q' => 'Что можно получить бесплатно?', 'a' => 'В <a href="/olimpiady/">олимпиадах</a> можно пройти тест и узнать результат. В <a href="/publikaciya-dlya-pedagogov/">журнале</a> можно опубликовать материал после проверки. Диплом и свидетельство о публикации оформляются отдельно по желанию.'];
 $jsonLd['@graph'][] = buildFaqJsonLd($homeFaq);
 
 // Данные для JS-табов
+$homeVariant = CoursePriceAB::getVariant();
 $offersData = [
-    'kursy' => array_map(function ($c) {
+    'kursy' => array_map(function ($c) use ($homeVariant) {
         return [
             'tag'   => ($c['program_type'] === 'pp' ? 'Переподготовка' : 'Повышение квалификации') . ' · ' . $c['hours'] . ' ч',
             'title' => $c['title'],
             'meta'  => $c['hours'] . ' ч · ' . ($c['program_type'] === 'pp' ? 'диплом' : 'удостоверение'),
-            'price' => number_format($c['price'], 0, ',', ' ') . ' ₽',
+            'price' => formatRub(CoursePriceAB::getAdjustedPrice((float)$c['price'], $homeVariant, $c['program_type'])),
             'url'   => getCourseUrl($c['slug'], $c['id']),
         ];
     }, $topCourses),
     'konk' => array_map(function ($c) use ($showUnitPrice) {
         return [
-            'tag'   => 'Конкурс · ' . htmlspecialchars($c['category_name'] ?? '', ENT_QUOTES, 'UTF-8'),
+            'tag'   => 'Конкурс',
             'title' => $c['title'],
             'meta'  => 'Индивидуальное участие',
             'price' => $showUnitPrice ? groupFormatMoney((float)$c['price']) . ' ₽' : 'По подписке',
@@ -347,7 +351,7 @@ include __DIR__ . '/includes/header-redesign.php';
   <div class="rd-wrap">
     <div class="reveal">
       <div class="rd-eyebrow">Почему мы</div>
-      <h2 class="rd-section-title">Почему педагоги выбирают «<?= PUBLIC_SITE_NAME ?>»</h2>
+      <h2 class="rd-section-title">Почему педагоги выбирают «<?= htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8') ?>»</h2>
     </div>
     <ul class="rd-advantages reveal">
       <li>✅ Готовый диплом — в личном кабинете после подтверждения оплаты или оформления по подписке</li>

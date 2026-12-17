@@ -36,6 +36,6 @@ if (!$competition) {
 
 echo json_encode([
     'success' => true,
-    'content' => generateRegulationsContent($competition),
+    'content' => generateRegulationsContent($competition, null, competitionSubscriptionTerms($db)),
     'download_url' => '/ajax/download-regulations.php?competition_id=' . (int)$competition['id']
 ]);

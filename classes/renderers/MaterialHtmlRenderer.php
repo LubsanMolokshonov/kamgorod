@@ -38,6 +38,7 @@ class MaterialHtmlRenderer
     public function render(array $data, bool $withAnswers = true): string
     {
         $html = '';
+        $preschool = !empty($data['_preschool']);
 
         if (!empty($data['title'])) {
             $html .= '<h1>' . $this->esc($data['title']) . '</h1>';
@@ -132,9 +133,9 @@ class MaterialHtmlRenderer
 
         // Этапы урока — таблица для техкарт, последовательные блоки для конспектов
         if (!empty($data['stages']) && is_array($data['stages'])) {
-            $html .= '<h2>Этапы урока</h2>';
+            $html .= $preschool ? '<h2>Ход занятия</h2>' : '<h2>Этапы урока</h2>';
             if ($this->hasField($data['stages'], 'teacher_activity')) {
-                $html .= $this->renderStagesTable($data['stages']);
+                $html .= $this->renderStagesTable($data['stages'], $preschool);
             } else {
                 $html .= $this->renderStagesNarrative($data['stages']);
             }
@@ -160,9 +161,10 @@ class MaterialHtmlRenderer
         if ($withAnswers) {
             $answerKey = $this->buildAnswerKey($data);
             if ($answerKey !== '') {
-                $html .= '<h2>Ключи для учителя</h2>'
-                      . '<p><em>Этот раздел не печатайте ученику.</em></p>'
-                      . $answerKey;
+                $html .= $preschool
+                    ? '<h2>Ответы для воспитателя</h2><p><em>Этот раздел не печатайте детям.</em></p>'
+                    : '<h2>Ключи для учителя</h2><p><em>Этот раздел не печатайте ученику.</em></p>';
+                $html .= $answerKey;
             }
         }
 
@@ -187,7 +189,7 @@ class MaterialHtmlRenderer
 
         // Критерии оценивания (формирующее оценивание)
         if (!empty($data['criteria'])) {
-            $html .= '<h2>Критерии оценивания</h2>';
+            $html .= $preschool ? '<h2>Что заметить во время игры</h2>' : '<h2>Критерии оценивания</h2>';
             $html .= is_array($data['criteria'])
                 ? $this->renderList($data['criteria'])
                 : '<p>' . $this->esc((string)$data['criteria']) . '</p>';
@@ -226,6 +228,9 @@ class MaterialHtmlRenderer
         // КТП/материалов ДОО), оно иначе потерялось бы и файл скачивался бы пустым.
         // Выводим неизвестные непустые поля парами «ключ: значение», чтобы контент уцелел.
         $html .= $this->renderUnknownFields($data);
+        if (!empty($data['_sourceName'])) {
+            $html .= '<p><em>' . $this->esc($data['_sourceName']) . '.</em></p>';
+        }
 
         return $html;
     }
@@ -320,7 +325,9 @@ class MaterialHtmlRenderer
         }
 
         // ── Часть 1. Материалы для учителя ──────────────────────────────
-        $html .= '<h2 class="md-part md-part-teacher">Материалы для учителя</h2>';
+        $preschool = !empty($data['_preschool']);
+        $html .= '<h2 class="md-part md-part-teacher">'
+              . ($preschool ? 'Материалы для воспитателя' : 'Материалы для учителя') . '</h2>';
 
         if (!empty($data['umk'])) {
             $html .= '<p><strong>УМК:</strong> ' . $this->esc($this->stringifyAnswer($data['umk'])) . '</p>';
@@ -334,7 +341,7 @@ class MaterialHtmlRenderer
 
         // Критерии оценивания — методический ориентир учителя.
         if (!empty($data['criteria'])) {
-            $html .= '<h3>Критерии оценивания</h3>';
+            $html .= $preschool ? '<h3>Что заметить во время игры</h3>' : '<h3>Критерии оценивания</h3>';
             $html .= is_array($data['criteria'])
                 ? $this->renderList($data['criteria'])
                 : '<p>' . $this->esc((string)$data['criteria']) . '</p>';
@@ -346,13 +353,20 @@ class MaterialHtmlRenderer
             $html .= '<h3>Ключи и ответы</h3>' . $answerKey;
         }
 
-        // ── Часть 2. Материалы для ученика (с новой страницы) ───────────
-        $html .= '<h2 class="md-part md-part-student">Материалы для ученика</h2>';
-        $html .= '<table class="md-signbar"><tr>'
-              . '<td class="md-signlabel" style="width:23%;">Фамилия, имя:</td><td class="md-signline" style="width:40%;"></td>'
-              . '<td class="md-signlabel" style="width:9%;">Класс:</td><td class="md-signline" style="width:9%;"></td>'
-              . '<td class="md-signlabel" style="width:8%;">Дата:</td><td class="md-signline" style="width:11%;"></td>'
-              . '</tr></table>';
+        if (!empty($data['_sourceName'])) {
+            $html .= '<p><em>' . $this->esc($data['_sourceName']) . '.</em></p>';
+        }
+
+        // Часть ребёнка начинается с новой страницы.
+        $html .= '<h2 class="md-part md-part-student">'
+              . ($preschool ? 'Давай поиграем вместе' : 'Материалы для ученика') . '</h2>';
+        if (!$preschool) {
+            $html .= '<table class="md-signbar"><tr>'
+                  . '<td class="md-signlabel" style="width:23%;">Фамилия, имя:</td><td class="md-signline" style="width:40%;"></td>'
+                  . '<td class="md-signlabel" style="width:9%;">Класс:</td><td class="md-signline" style="width:9%;"></td>'
+                  . '<td class="md-signlabel" style="width:8%;">Дата:</td><td class="md-signline" style="width:11%;"></td>'
+                  . '</tr></table>';
+        }
 
         if (!empty($data['tasks']) && is_array($data['tasks'])) {
             $html .= '<h3>Задания</h3>' . $this->renderTasks($data['tasks']);
@@ -448,18 +462,21 @@ class MaterialHtmlRenderer
         return false;
     }
 
-    private function renderStagesTable(array $stages): string
+    private function renderStagesTable(array $stages, bool $preschool): string
     {
         $html = '<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse; width:100%;">';
+        // PHPWord делит ширину поровну, если размеры ячеек не заданы на каждой строке.
         $html .= '<thead><tr>'
-              . '<th>Этап</th><th>Мин</th><th>Деятельность учителя</th><th>Деятельность учеников</th>'
+              . '<th style="width:20%;">Этап</th><th style="width:7%;">Мин</th>'
+              . '<th style="width:37%;">' . ($preschool ? 'Действия воспитателя' : 'Деятельность учителя') . '</th>'
+              . '<th style="width:36%;">' . ($preschool ? 'Действия детей' : 'Деятельность учеников') . '</th>'
               . '</tr></thead><tbody>';
         foreach ($stages as $s) {
             $html .= '<tr>'
-                  . '<td>' . $this->esc($s['name'] ?? '') . '</td>'
-                  . '<td>' . $this->esc((string)($s['duration_min'] ?? '')) . '</td>'
-                  . '<td>' . $this->esc($s['teacher_activity'] ?? '') . '</td>'
-                  . '<td>' . $this->esc($s['student_activity'] ?? '') . '</td>'
+                  . '<td style="width:20%;">' . $this->esc($s['name'] ?? '') . '</td>'
+                  . '<td style="width:7%;">' . $this->esc((string)($s['duration_min'] ?? '')) . '</td>'
+                  . '<td style="width:37%;">' . $this->esc($s['teacher_activity'] ?? '') . '</td>'
+                  . '<td style="width:36%;">' . $this->esc($s['student_activity'] ?? '') . '</td>'
                   . '</tr>';
             if (!empty($s['methods']) && is_array($s['methods'])) {
                 $html .= '<tr><td colspan="4"><em>Методы: '
