@@ -262,6 +262,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
         <div class="rd-nav-dd">
           <a class="rd-sd-item" href="/kursy/povyshenie-kvalifikatsii/"><div class="ico">📚</div><div><div class="t">Курсы повышения квалификации</div><div class="s">КПК · удостоверение установленного образца</div></div></a>
           <a class="rd-sd-item" href="/kursy/perepodgotovka/"><div class="ico">🎓</div><div><div class="t">Курсы переподготовки</div><div class="s">Профпереподготовка · диплом</div></div></a>
+          <a class="rd-sd-item" href="/professii/"><div class="ico">🧭</div><div><div class="t">Навигатор профессий</div><div class="s">Сравнить профессии и выбрать обучение</div></div></a>
         </div>
       </div>
       <div class="rd-nav-item rd-has-dd">
@@ -350,6 +351,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
     <a class="rd-mm-link" href="/kursy/">Курсы</a>
     <a class="rd-mm-link rd-mm-sub" href="/kursy/povyshenie-kvalifikatsii/">— Повышение квалификации</a>
     <a class="rd-mm-link rd-mm-sub" href="/kursy/perepodgotovka/">— Переподготовка</a>
+    <a class="rd-mm-link rd-mm-sub" href="/professii/">— Навигатор профессий</a>
     <a class="rd-mm-link" href="/zhurnal/">Журнал</a>
     <a class="rd-mm-link rd-mm-sub" href="/publikaciya-dlya-pedagogov/">— Условия публикации</a>
     <a class="rd-mm-link rd-mm-sub" href="/publikacii/">— Работы педагогов</a>

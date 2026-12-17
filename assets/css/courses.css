@@ -1260,3 +1260,24 @@
     color: var(--ink-700);
     line-height: 1.4;
 }
+
+/* Переход к выбору профессии перед поиском конкретной программы. */
+.course-professions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 20px;
+    padding: 14px 22px;
+    border-radius: 16px;
+    background: var(--indigo-50);
+    color: var(--ink-700);
+    font: 400 15px/1.45 var(--font-sans);
+}
+.course-professions strong { display: block; font-size: 18px; color: var(--ink-900); }
+.course-professions b { margin-left: auto; color: var(--indigo-600); white-space: nowrap; }
+.course-professions:hover b { text-decoration: underline; }
+@media (max-width: 760px) {
+    .course-professions { align-items: start; flex-direction: column; gap: 8px; padding: 16px; }
+    .course-professions img { display: none; }
+    .course-professions b { margin-left: 0; white-space: normal; }
+}

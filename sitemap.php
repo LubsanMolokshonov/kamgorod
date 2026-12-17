@@ -149,6 +149,7 @@ sitemapUrl($baseUrl . '/zhurnal/', '0.9', 'weekly', $maxPublications);
 $maxBlog = $db->query("SELECT MAX(updated_at) FROM publications WHERE status = 'published' AND source = 'blog' AND noindex = 0 AND (redirect_to_slug IS NULL OR redirect_to_slug = '') AND indexable_at IS NOT NULL AND indexable_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR)")->fetchColumn();
 sitemapUrl($baseUrl . '/blog/', '0.9', 'weekly', $maxBlog ?: fileLastmod($rootDir . '/pages/blog.php'));
 sitemapUrl($baseUrl . '/publikacii/', '0.9', 'weekly', $maxPublications);
+sitemapUrl($baseUrl . '/professii/', '0.8', 'weekly');
 sitemapUrl($baseUrl . '/materialy/', '0.8', 'monthly', fileLastmod($rootDir . '/pages/materials-landing.php'));
 require_once __DIR__ . '/includes/fop-do/tools.php';
 foreach (FOP_TOOLS as $slug => $tool) {

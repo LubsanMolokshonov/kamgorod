@@ -44,6 +44,7 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
                     <p>
                         <a href="/kursy/povyshenie-kvalifikatsii/">Повышение квалификации</a><br>
                         <a href="/kursy/perepodgotovka/">Профессиональная переподготовка</a><br>
+                        <a href="/professii/">Навигатор педагогических профессий</a><br>
                         <a href="/kursy/">Все курсы</a>
                     </p>
                 </div>

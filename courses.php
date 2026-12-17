@@ -484,6 +484,13 @@ include __DIR__ . '/includes/header-redesign.php';
       </button>
     </div>
 
+    <?php if ($catalogRequest['page'] === 1 && $catalogRequest['q'] === '' && in_array($catalogRequest['base'], ['/kursy/', '/kursy/perepodgotovka/'], true)): ?>
+      <a class="course-professions" href="/professii/">
+        <img src="/assets/images/professions-compass.svg" alt="" width="90" height="55">
+        <span><strong>Какой курс подойдёт для новой работы?</strong>Сравните обязанности и требования к образованию в навигаторе педагогических профессий.</span>
+        <b>Подобрать профессию →</b>
+      </a>
+    <?php endif; ?>
     <div class="rd-catalog">
       <!-- Поиск (на мобильных — над фильтрами) -->
       <div class="rd-course-search" style="margin-bottom:16px;">
