@@ -68,7 +68,7 @@ $bodyHtml = ob_get_clean();
 preg_match_all('~<section\b[^>]*\bid="([a-z0-9-]+)"[^>]*>\s*<h2>(.*?)</h2>~su', $bodyHtml, $sections, PREG_SET_ORDER);
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="fg-wrap" data-guide="<?= fgosEscape($guidePath) ?>">
+<div class="fg-wrap rd-wrap" data-guide="<?= fgosEscape($guidePath) ?>">
     <header class="fg-banner <?= $home ? 'fg-cover' : '' ?>">
         <div>
             <span class="fg-kicker"><?= fgosIcon($career ? 'career' : 'book') ?> <?= $career ? 'Профессия воспитателя' : ($home ? 'Дошкольное образование' : fgosEscape($guide['label'])) ?></span>

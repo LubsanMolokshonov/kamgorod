@@ -1,5 +1,4 @@
 /* Инструменты воспитателя. */
-.seo-page-breadcrumbs, .fop.rd-wrap { max-width: 1220px; padding-inline: 24px; }
 .fop {
   --line: #dce3ee;
   --quiet: #515c78;
@@ -152,7 +151,6 @@
   .fop-observation { grid-template-columns: 1fr; gap: 14px; }
 }
 @media screen and (max-width: 760px) {
-  .seo-page-breadcrumbs, .fop.rd-wrap { padding-inline: 16px; }
   .fop-hero { padding: 20px; position: relative; }
   .fop-hero img { width: 106px; position: absolute; top: 26px; right: 12px; }
   .fop-eyebrow { font-size: 11px; }
