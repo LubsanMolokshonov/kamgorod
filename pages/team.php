@@ -91,7 +91,7 @@ foreach ($coreTeam as $m) {
         'name' => $m['name'],
         'jobTitle' => $m['role'],
         'description' => $m['desc'],
-        'worksFor' => ['@type' => 'Organization', 'name' => PUBLIC_SITE_NAME, 'url' => SITE_URL],
+        'worksFor' => ['@type' => 'Organization', '@id' => rtrim(SITE_URL, '/') . '/#organization', 'name' => PUBLIC_SITE_NAME, 'url' => SITE_URL],
     ];
 }
 foreach ($speakers as $s) {
@@ -117,6 +117,7 @@ $jsonLd = [
     'url' => $canonicalUrl,
     'mainEntity' => [
         '@type' => 'Organization',
+        '@id' => rtrim(SITE_URL, '/') . '/#organization',
         'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL,
         'member' => $persons,

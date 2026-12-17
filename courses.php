@@ -227,7 +227,7 @@ if ($programType === 'kpk') {
     $heroFcTitle   = 'ФИС ФРДО';
 }
 
-$pageTitle = $h1Text . ' | ' . SITE_NAME;
+$pageTitle = $h1Text . ' | ' . PUBLIC_SITE_NAME;
 if ($catalogRequest['base'] === '/kursy/pedagogi/dou/') {
     $onlyProfessionalDevelopment = $totalCourses > 0
         && (int)($programTypeCounts['kpk'] ?? 0) === $totalCourses
@@ -249,7 +249,6 @@ $rdActivePage = 'kursy';
 
 // --- Уникализация посадочной: seed страницы, перемешивание преподавателей, цены ---
 require_once __DIR__ . '/includes/seeded-shuffle.php';
-require_once __DIR__ . '/includes/faq-pool-helper.php';
 require_once __DIR__ . '/includes/landing-content-helper.php';
 
 $pageKey = landingPageKey($courseBase);
@@ -261,11 +260,6 @@ $expertsTotal = count($categoryExperts);
 if (!empty($categoryExperts)) {
     $categoryExperts = array_slice(seededShuffle($categoryExperts, $pageKey), 0, 12);
 }
-
-// Диапазон цен текущей выборки — для переменных FAQ.
-$coursePrices = array_filter(array_map(fn($c) => (float)($c['price'] ?? 0), $courseMetadata), fn($p) => $p > 0);
-$landingPriceMin = !empty($coursePrices) ? number_format(min($coursePrices), 0, '', ' ') : '';
-$landingPriceMax = !empty($coursePrices) ? number_format(max($coursePrices), 0, '', ' ') : '';
 
 // Пустой фильтр → noindex (любая комбинация фильтров без результата)
 $hasAnyFilter = $programType !== 'all' || !empty($selectedCategory) || !empty($selectedType) || !empty($selectedSpec);
@@ -297,19 +291,13 @@ $earlyHeadScripts = ['<script>' . file_get_contents(__DIR__ . '/assets/js/catalo
 
 // FAQ-блок + микроразметка Schema.org/FAQPage
 require_once __DIR__ . '/includes/faq-helper.php';
-$landingDoc = $programType === 'pp'
-    ? 'диплом о профессиональной переподготовке'
-    : ($programType === 'kpk' ? 'удостоверение о повышении квалификации' : 'документ установленного образца');
-$faqVars = [
-    'doc'       => $landingDoc,
-    'count'     => $totalCourses,
-    'price_min' => $landingPriceMin,
-    'price_max' => $landingPriceMax,
-    'spec'      => $selectedSpecData['name'] ?? '',
-    'category'  => $selectedCategoryData['name'] ?? '',
-];
-// Гибрид: детерминированный поднабор вопросов по seed страницы + подстановка переменных.
-$faqItems = $catalogChoice === null ? buildLandingFaq(coursesLandingFaqPool(), $pageKey, $faqVars, 6) : [];
+require_once __DIR__ . '/includes/commercial-answers.php';
+$courseFacts = courseSelectionFacts($courseMetadata, $abVariant);
+$faqItems = $catalogChoice === null ? courseSelectionFaq($courseFacts, $programType) : [];
+if ($catalogChoice === null && $programType !== 'all') {
+    $document = $programType === 'pp' ? 'диплом о профессиональной переподготовке' : 'удостоверение о повышении квалификации';
+    $faqItems[] = ['q' => 'Какой документ я получу?', 'a' => 'После успешного завершения обучения вы получите ' . $document . '. Сведения о выданном документе вносятся в ФИС ФРДО.'];
+}
 $faqItems = $archiveCatalogCopy['faq'] ?? $faqItems;
 $jsonLdArray = $faqItems ? [buildFaqJsonLd($faqItems)] : [];
 
@@ -392,7 +380,11 @@ include __DIR__ . '/includes/header-redesign.php';
       </div>
       <?= renderSeoEditorial($seoPage ?? []) ?>
       <?php if (!empty($catalogChoice['intro'])): ?><p class="rd-hero-sub"><?= htmlspecialchars($catalogChoice['intro'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+      <?php if ($courseFacts['price'] !== '' && $courseFacts['hours'] !== ''): ?>
+      <p>Объём программ — <?= htmlspecialchars($courseFacts['hours'], ENT_QUOTES, 'UTF-8') ?> Стоимость — <?= htmlspecialchars($courseFacts['price'], ENT_QUOTES, 'UTF-8') ?>.</p>
+      <?php endif; ?>
       <nav class="seo-actions" aria-label="Подборки курсов">
+        <?= courseDocumentSamples($programType) ?>
         <a href="/kursy/povyshenie-kvalifikatsii/dlya-uchiteley/">Повышение квалификации для учителей</a>
       <?php if ($catalogRequest['base']==='/kursy/' && $catalogRequest['page']===1): ?>
       <?php foreach ((new Database($db))->query("SELECT id,name,slug,category_id FROM audience_types WHERE is_active=1 AND slug IN ('dou','nachalnaya-shkola','srednyaya-starshaya-shkola','spo','dopolnitelnoe-obrazovanie')") as $level):
@@ -431,7 +423,7 @@ include __DIR__ . '/includes/header-redesign.php';
       <?php endif; ?>
       <div class="rd-float-card rd-fc-cat-2">
         <div class="rd-fc-icon">✓</div>
-        <div class="rd-fc-text"><div class="rd-fc-t"><?php echo htmlspecialchars($heroFcTitle); ?></div><div class="rd-fc-s">сведения в реестре</div></div>
+        <div class="rd-fc-text"><div class="rd-fc-t"><?php echo htmlspecialchars($heroFcTitle); ?></div><div class="rd-fc-s">данные в ФИС ФРДО</div></div>
       </div>
     </div>
   </div>
@@ -651,7 +643,7 @@ include __DIR__ . '/includes/header-redesign.php';
             default => 'Как проходит обучение',
         }; ?></h2>
       </div>
-      <p class="rd-section-sub">От выбора программы до получения документа о квалификации — дистанционно.</p>
+      <p class="rd-section-sub">Проверьте условия зачисления и итоговый документ до оплаты.</p>
     </div>
     <div class="rd-steps four reveal-stagger">
       <div class="rd-step">
@@ -662,7 +654,7 @@ include __DIR__ . '/includes/header-redesign.php';
       <div class="rd-step">
         <div class="rd-step-n">2</div>
         <h4>Подайте заявку</h4>
-        <p>Заполните форму на странице курса — это займёт 1 минуту.</p>
+        <p>Оставьте контактные данные в форме на странице курса.</p>
       </div>
       <div class="rd-step">
         <div class="rd-step-n">3</div>

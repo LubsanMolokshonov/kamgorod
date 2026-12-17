@@ -57,7 +57,7 @@ final class FgosBlogDraftRss
             $xml->text('fgos.pro:blog:publication:' . (int)$article['id']); $xml->endElement();
             $xml->writeElement('description', $annotation);
             if (!empty($article['published_at'])) {
-                try { $date = new DateTimeImmutable($article['published_at'], new DateTimeZone('UTC'));
+                try { $date = new DateTimeImmutable($article['published_at'], new DateTimeZone('Europe/Moscow'));
                     $xml->writeElement('pubDate', $date->format(DATE_RSS));
                 } catch (Exception) { /* Invalid historical date is not a new publication. */ }
             }

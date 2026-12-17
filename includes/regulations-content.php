@@ -12,6 +12,17 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
  */
 
 require_once __DIR__ . '/../classes/Competition.php';
+require_once __DIR__ . '/commercial-answers.php';
+require_once __DIR__ . '/document-terms.php';
+require_once __DIR__ . '/account-auth.php';
+
+/** Условия в отдельном запросе за положением должны совпадать с карточкой. */
+function competitionSubscriptionTerms(PDO $db): ?string {
+    $id = verifiedAccountId($db);
+    $covered = $id && (new SubscriptionService($db))->coversCertificates($id);
+    if (!$covered && !PricingMode::isSubscriptionOnly()) return null;
+    return 'Диплом ' . documentOfferLabel(0, $covered, true) . '.';
+}
 
 /**
  * Тело положения (без заголовка и реквизитов шапки).
@@ -19,8 +30,6 @@ require_once __DIR__ . '/../classes/Competition.php';
  * @param array $competition Строка из competitions
  * @return string HTML
  */
-require_once __DIR__ . '/competition-presentation.php';
-
 function generateRegulationsContent($competition, ?array $content = null, ?string $subscriptionTerms = null) {
     global $db;
     $facts = isset($db) && $db instanceof PDO ? competitionFacts($db, (int)$competition['id']) : [];
@@ -35,9 +44,9 @@ function generateRegulationsContent($competition, ?array $content = null, ?strin
     foreach ($nominations as $nomination) if (is_string($nomination) && trim($nomination) !== '') $html .= '<li>' . $e($nomination) . '</li>';
     $html .= '</ul>';
     $html .= '<h3>Порядок оформления</h3><p>' . $e(competitionProcessText()) . '</p>';
-    // В карточке подписки не показываем альтернативный тариф. В PDF остаются общие условия.
-    $terms = $subscriptionTerms ?? ('Базовая стоимость оформления: ' . number_format((float)$competition['price'], 0, ',', ' ') . ' ₽.');
-    $html .= '<h3>Стоимость и документы</h3><p>' . $e($terms) . ' Действующие условия подписки, скидки и дополнительные документы учитываются в форме и корзине до оплаты. Электронный диплом доступен в личном кабинете после подтверждения оплаты или оформления по подписке.</p>';
+    $price = (float)$competition['price'];
+    $terms = $subscriptionTerms ?? competitionPaymentText(['count' => 1, 'min' => $price, 'max' => $price], false);
+    $html .= '<h3>Стоимость и документы</h3><p>' . $e($terms) . ' Итоговые условия оформления видны в корзине до оплаты. ' . $e(competitionDiplomaAvailabilityText()) . '</p>';
     $html .= '<p>' . $e(competitionPortfolioText($facts['participant_roles'] ?? [])) . '</p>';
     if ($subscriptionTerms === null) {
         $html .= '<h3>Акции и групповое оформление</h3><p>' . $e(competitionDiscountText()) . '</p>';
@@ -72,9 +81,9 @@ function regulationsPdfFooterHtml() {
  * @param array $competition Строка из competitions
  * @return string HTML-документ
  */
-function buildRegulationsPdfHtml($competition) {
+function buildRegulationsPdfHtml($competition, ?string $subscriptionTerms = null) {
     $title = htmlspecialchars($competition['title'], ENT_QUOTES, 'UTF-8');
-    $body  = generateRegulationsContent($competition);
+    $body  = generateRegulationsContent($competition, null, $subscriptionTerms);
 
     return <<<HTML
 <!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><style>

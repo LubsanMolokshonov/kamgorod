@@ -137,7 +137,7 @@ if ($selectedSpecData) {
 
 // Title и description — уникальные под фильтр, с количеством материалов
 if ($isBaseCatalog) {
-    $pageTitle = 'Каталог материалов ФОП — готовые конспекты, технокарты, рабочие листы, тесты | ' . SITE_NAME;
+    $pageTitle = 'Каталог материалов ФОП — готовые конспекты, технокарты, рабочие листы, тесты | ' . PUBLIC_SITE_NAME;
     $pageDescription = ($totalCount >= 10 ? $totalCount . '+ готовых материалов' : 'Готовые материалы')
         . ' по ФОП и ФГОС 2026: технологические карты, конспекты уроков, рабочие листы, тесты, презентации, классные часы. Скачивание в DOCX, PDF и PPTX, адаптация под класс через ИИ.';
 } elseif ($currentType) {
@@ -145,13 +145,13 @@ if ($isBaseCatalog) {
     if ($typeDesc !== '' && !in_array(mb_substr($typeDesc, -1), ['.', '!', '?'], true)) {
         $typeDesc .= '.';
     }
-    $pageTitle = $currentType['name'] . ' — готовые материалы по ФОП и ФГОС, скачать | ' . SITE_NAME;
+    $pageTitle = $currentType['name'] . ' — готовые материалы по ФОП и ФГОС, скачать | ' . PUBLIC_SITE_NAME;
     $pageDescription = $currentType['name'] . ' — '
         . ($totalCount >= 3 ? $totalCount . ' готовых материалов' : 'готовые материалы')
         . ' в каталоге ФОП. ' . ($typeDesc !== '' ? $typeDesc . ' ' : '')
         . 'Соответствие ФГОС 2026 и ФАОП ОВЗ, адаптация под свой класс через ИИ.';
 } else {
-    $pageTitle = $h1 . ' — каталог готовых разработок | ' . SITE_NAME;
+    $pageTitle = $h1 . ' — каталог готовых разработок | ' . PUBLIC_SITE_NAME;
     $pageDescription = $h1 . ': '
         . ($totalCount >= 3 ? $totalCount . ' готовых материалов' : 'готовые материалы')
         . ' — технологические карты, конспекты, рабочие листы, тесты и презентации. Под ФОП, ФАОП ОВЗ и ФГОС 2026, скачивание в DOCX/PDF/PPTX.';
@@ -185,7 +185,7 @@ if (!$hasExtraFilters && $page > 1) {
 
 // Пагинация: уникальные title/description, чтобы страницы не склеивались как дубли
 if ($page > 1) {
-    $pageTitle = $h1 . ' — страница ' . $page . ' | ' . SITE_NAME;
+    $pageTitle = $h1 . ' — страница ' . $page . ' | ' . PUBLIC_SITE_NAME;
     $pageDescription = 'Страница ' . $page . ' из ' . $totalPages . '. ' . $pageDescription;
 }
 

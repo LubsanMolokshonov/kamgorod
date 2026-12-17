@@ -1,35 +1,54 @@
 <?php
-// Prevent web access
-if (php_sapi_name() !== 'cli') {
-    http_response_code(403);
-    die('CLI only');
-}
+declare(strict_types=1);
 
-/**
- * Обновление цен всех конкурсов на 149 рублей
- */
+if (php_sapi_name() !== 'cli') { http_response_code(403); die('CLI only'); }
+
+$args = array_slice($argv, 1);
+if ($args && $args !== ['--apply']) {
+    fwrite(STDERR, "Использование: php database/update_all_prices.php [--apply]\n");
+    exit(2);
+}
 
 require_once __DIR__ . '/../config/database.php';
 
-echo "Обновление цен всех конкурсов на 149 рублей...\n";
-
 try {
-    $stmt = $db->prepare("UPDATE competitions SET price = 149.00");
-    $stmt->execute();
+    $preview = file_get_contents(__DIR__ . '/update_prices.sql');
+    $name = '210_competition_price_169.sql';
+    $update = file_get_contents(__DIR__ . '/migrations/' . $name);
+    if (!$preview || !$update) throw new RuntimeException('Нет SQL для проверки цены');
 
-    $affected = $stmt->rowCount();
-    echo "Обновлено конкурсов: {$affected}\n";
-
-    // Проверка
-    $stmt = $db->query("SELECT id, title, price FROM competitions ORDER BY id");
-    $competitions = $stmt->fetchAll();
-
-    echo "\nТекущие цены:\n";
-    foreach ($competitions as $comp) {
-        echo "- {$comp['title']}: {$comp['price']} руб.\n";
+    $countBase = static function () use ($db, $preview): int {
+        $count = 0;
+        foreach ($db->query($preview) as $row) {
+            echo $row['price'], ' ₽ — ', $row['competition_count'], " конкурсов\n";
+            if ((float)$row['price'] === 149.0) $count = (int)$row['competition_count'];
+        }
+        return $count;
+    };
+    if (!$args) {
+        $count = $countBase();
+        echo "Без изменений. К переводу на 169 ₽ — $count. Для записи укажите --apply.\n";
+        exit(0);
     }
 
-    echo "\nГотово!\n";
-} catch (Exception $e) {
-    echo "Ошибка: " . $e->getMessage() . "\n";
+    $db->beginTransaction();
+    $applied = $db->prepare('SELECT id FROM migrations WHERE migration_name = ? FOR UPDATE');
+    $applied->execute([$name]);
+    if ($applied->fetchColumn() !== false) {
+        $db->rollBack();
+        echo "Миграция 210 уже выполнена. Цены не изменены.\n";
+        exit(0);
+    }
+    $expected = $countBase();
+    $changed = $db->exec($update);
+    if ($changed !== $expected || $countBase() !== 0) {
+        throw new RuntimeException('Состав каталога изменился');
+    }
+    $db->prepare('INSERT INTO migrations (migration_name) VALUES (?)')->execute([$name]);
+    $db->commit();
+    echo "На 169 ₽ переведено конкурсов: $changed.\n";
+} catch (Throwable $e) {
+    if ($db->inTransaction()) $db->rollBack();
+    fwrite(STDERR, "Не удалось обновить цены. Проверьте каталог и состояние БД.\n");
+    exit(1);
 }

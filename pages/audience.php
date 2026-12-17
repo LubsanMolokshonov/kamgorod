@@ -18,7 +18,7 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/url-helper.php';
 require_once __DIR__ . '/../includes/catalog-seo.php';
 require_once __DIR__ . '/../includes/catalog-cards.php';
-require_once __DIR__ . '/../includes/competition-presentation.php';
+require_once __DIR__ . '/../includes/commercial-answers.php';
 
 // Как в каталоге: скрываем поштучную цену для подписчиков и в варианте с оформлением только по подписке.
 require_once __DIR__ . '/../classes/PricingMode.php';
@@ -61,20 +61,14 @@ if ($audienceSlug === 'dou') $catalogOptions['archive_selection'] = 'dou';
 $archiveCatalogCopy = $currentPage === 1 ? (seoCatalogArchive()['a05'][$catalogRequest['base']] ?? []) : [];
 $listing = new CatalogListing($db,'konkursy',$catalogOptions,$q);
 $perPage = CatalogListing::PAGE_SIZE;
-$totalCompetitions=$listing->count();
+$competitionPrices = $listing->priceSummary();
+$totalCompetitions = $competitionPrices['count'];
 if($currentPage>max(1,(int)ceil($totalCompetitions/$perPage))) catalogNotFound();
 $competitions=$listing->page($currentPage);
 $hasMore=$totalCompetitions>$currentPage*$perPage;
-$minimumPrice = $totalCompetitions > 0 && !$pmSubscriptionOnly
-    ? formatRub($listing->minimumCompetitionPrice())
-    : '';
-$paymentHint = $pmIsSubscriber ? 'Диплом входит в вашу подписку.' : 'Диплом можно оформить по подписке.';
-if (!$pmSubscriptionOnly) {
-    $paymentHint = 'Проверьте итоговую стоимость в форме оформления.';
-    if ($minimumPrice !== '') {
-        $paymentHint = 'Оформление от ' . $minimumPrice . '. ' . $paymentHint;
-    }
-}
+$paymentHint = $pmIsSubscriber ? 'Диплом входит в вашу подписку.'
+    : competitionPaymentText($competitionPrices, $pmSubscriptionOnly);
+if (!$pmSubscriptionOnly) $paymentHint = trim($paymentHint . ' Проверьте итоговую стоимость в форме оформления.');
 
 // Генерация H1 с правильным падежом.
 // Фоллбэк-словарь на случай, если target_participants_genitive не заполнено.
@@ -91,7 +85,7 @@ $genitiveForm = $audienceType['target_participants_genitive']
 $heroTitle = 'Конкурсы для ' . $genitiveForm;
 
 // Meta / redesign-переменные шапки
-$pageTitle       = $heroTitle . ' | ' . SITE_NAME;
+$pageTitle       = $heroTitle . ' | ' . PUBLIC_SITE_NAME;
 $pageDescription = $audienceType['description'];
 $canonicalUrl = SITE_URL . catalogPageUrl('/'.$audienceSlug.'/', $currentPage);
 if($currentPage>1) $pageTitle .= ' — страница '.$currentPage;
@@ -289,7 +283,7 @@ include __DIR__ . '/../includes/header-redesign.php';
 
       <!-- Каталог + карточки -->
       <div class="rd-catalog-main">
-<?php if ($audienceSlug === 'dou') { require_once __DIR__ . '/../includes/competition-presentation.php'; echo competitionRelatedLinks('/dou/'); } ?>
+<?php if ($audienceSlug === 'dou') { require_once __DIR__ . '/../includes/commercial-answers.php'; echo competitionRelatedLinks('/dou/'); } ?>
         <?php if (empty($competitions)): ?>
           <div style="text-align:center;padding:60px 0;color:var(--ink-500);">
             <p style="font-size:18px;margin-bottom:16px;">Конкурсы не найдены</p>
@@ -311,7 +305,7 @@ include __DIR__ . '/../includes/header-redesign.php';
                   <?php echo htmlspecialchars(mb_substr(strip_tags($competition['description']), 0, 120), ENT_QUOTES, 'UTF-8'); ?>…
                 </div>
                 <div class="rd-card-foot">
-                  <div class="rd-price-now"><?= $pmSubscriptionOnly ? '' : formatRub((float)$competition['price']) ?></div>
+                  <div class="rd-price-now"><?php echo $pmSubscriptionOnly ? 'По подписке' : formatRub((float)$competition['price']); ?></div>
                   <span class="rd-join-btn">Участвовать</span>
                 </div>
               </a>

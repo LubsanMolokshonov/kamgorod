@@ -163,6 +163,7 @@ $schema = [
     ],
     'publisher' => [
         '@type' => 'Organization',
+        '@id' => rtrim(SITE_URL, '/') . '/#organization',
         'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL,
     ],
@@ -199,7 +200,16 @@ $additionalCSS[] = '/assets/css/reviews.css?v=' . filemtime(__DIR__ . '/../asset
 $additionalJS = $additionalJS ?? [];
 $additionalJS[] = '/assets/js/reviews.js?v=' . filemtime(__DIR__ . '/../assets/js/reviews.js');
 
-$pageEditorial = $isPublished ? seoEditorial(seoPageData($db), $material) : [];
+// Автор и источники из комплекта допустимы только для редакционных материалов.
+$materialDefaults = [];
+if ($isPublished && $material['user_id'] === null && !(int)$material['is_generated'] && empty($material['funnel_session_id'])) {
+    $params = json_decode((string)($material['ai_params_json'] ?? ''), true);
+    if (!empty($params['editorial']) && is_array($params['editorial'])) {
+        $materialDefaults = $params['editorial'];
+        if (!empty($params['class'])) $schema['educationalLevel'] = $params['class'];
+    }
+}
+$pageEditorial = $isPublished ? seoEditorial(seoPageData($db), $material, $materialDefaults) : [];
 $articlePublishedTime = $isPublished ? seoPublicationTime($material['published_at']) : null;
 $articleModifiedTime = $pageEditorial['content_updated_at'] ?? null;
 if ($articlePublishedTime) $schema['datePublished'] = $articlePublishedTime;

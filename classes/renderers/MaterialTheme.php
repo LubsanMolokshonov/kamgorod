@@ -38,7 +38,7 @@ class MaterialTheme
     const DOC_FONT  = 'Calibri';
 
     // Бренд-метка для колонтитулов/подвалов скачиваемых файлов.
-    const BRAND_LABEL = 'Педагогический портал «ФГОС-Практикум»';
+    const BRAND_LABEL = 'Педагогический портал «ФГОС-практикум»';
     const BRAND_SITE  = 'fgos.pro';
 
     /** Hex с решёткой для CSS (mPDF). */

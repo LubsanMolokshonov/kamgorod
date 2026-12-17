@@ -8,6 +8,7 @@
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/catalog-seo.php';
 require_once __DIR__ . '/includes/federal-competitions.php';
+require_once __DIR__ . '/includes/blog-editorial.php';
 require_once __DIR__ . '/includes/url-helper.php';
 require_once __DIR__ . '/classes/Publication.php';
 require_once __DIR__ . '/classes/NewsFeed.php';
@@ -22,7 +23,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
 <?php
-function sitemapUrl($loc, $priority = '0.5', $changefreq = 'monthly', $lastmod = null, ?string $publishedAt = null) {
+function sitemapUrl($loc, $priority = '0.5', $changefreq = 'monthly', $lastmod = null, ?string $publishedAt = null, ?string $verifiedUpdate = null) {
     global $db;
     static $seen = [], $contentDates = null;
     if ($contentDates === null) {
@@ -53,6 +54,7 @@ function sitemapUrl($loc, $priority = '0.5', $changefreq = 'monthly', $lastmod =
     echo "        <loc>" . htmlspecialchars($loc) . "</loc>\n";
     // Технический updated_at не доказывает содержательное изменение.
     $lastmod = seoEditorialDate($contentDates[$path] ?? null, $publishedAt);
+    if (!$lastmod && $verifiedUpdate) $lastmod = seoEditorialDate($verifiedUpdate, $publishedAt);
     if ($lastmod) {
         echo "        <lastmod>" . $lastmod . "</lastmod>\n";
     }
@@ -370,9 +372,10 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 }
 
 // Статьи блога — отдельный префикс /blog/, не /publikaciya/
-$stmt = $db->query("SELECT slug, published_at FROM publications WHERE status = 'published' AND (redirect_to_slug IS NULL OR redirect_to_slug = '') AND source = 'blog' AND noindex = 0 AND indexable_at IS NOT NULL AND indexable_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR) ORDER BY published_at DESC");
+$stmt = $db->query("SELECT slug, published_at, SHA2(content, 256) AS body_hash FROM publications WHERE status = 'published' AND (redirect_to_slug IS NULL OR redirect_to_slug = '') AND source = 'blog' AND noindex = 0 AND indexable_at IS NOT NULL AND indexable_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR) ORDER BY published_at DESC");
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-    sitemapUrl($baseUrl . '/blog/' . $row['slug'] . '/', '0.7', 'weekly', null, $row['published_at'] ?? '');
+    $note = blogVerifiedNotes($row['slug'], $row['body_hash'] ?? '');
+    sitemapUrl($baseUrl . '/blog/' . $row['slug'] . '/', '0.7', 'weekly', null, $row['published_at'] ?? '', $note['updated'] ?? null);
 }
 
 // У новостей есть собственная дата содержательной правки с точностью до секунды.

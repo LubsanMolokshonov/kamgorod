@@ -86,11 +86,16 @@ foreach ($items as $item):
 <h4><?= htmlspecialchars($item['title'], ENT_QUOTES, 'UTF-8') ?></h4><div class="rd-card-meta"><?= htmlspecialchars(mb_substr(strip_tags($item['description'] ?? ''), 0, 120), ENT_QUOTES, 'UTF-8') ?></div>
 <div class="rd-card-foot"><div class="rd-price-now"><?= $subscriptionOnly ? 'По подписке' : formatRub((float)$item['price']) ?></div><span class="rd-join-btn">Участвовать</span></div></<?= $cardUrl ? 'a' : 'div' ?>>
 <?php endforeach; endif; ?>
-<?php if ($section === 'olimpiady'): $olympiads = $items; ?>
+<?php if ($section === 'olimpiady'):
+    require_once __DIR__ . '/commercial-answers.php';
+    global $db;
+    $subscriptionOnly = commercialSubscriptionOnly($db);
+    $olympiads = $items; ?>
 <?php foreach ($olympiads as $olympiad):
                 require_once __DIR__ . '/seo-catalog-archive.php';
                 $audLabel = olympiadVisibleAudience($olympiad);
                 $oUrl     = buildProductUrl('olimpiady', $olympiad['slug'], $olympiad['id']);
+                $oPrice = $subscriptionOnly ? 'по подписке' : formatRub((float)$olympiad['diploma_price']);
             ?>
               <<?= $oUrl ? 'a' : 'div' ?> class="rd-card" data-product-id="<?= (int)$olympiad['id'] ?>" <?= $oUrl ? 'href="' . htmlspecialchars($oUrl, ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
                 <div class="rd-card-pat"></div>
@@ -107,7 +112,7 @@ foreach ($items as $item):
                   <?php echo htmlspecialchars(mb_substr(strip_tags($olympiad['description'] ?? ''), 0, 120), ENT_QUOTES, 'UTF-8'); ?>…
                 </div>
                 <div class="rd-card-foot">
-                  <div class="rd-price-now">Бесплатный тест</div>
+                  <div><div class="rd-price-now">Бесплатный тест</div>Диплом — <?= $oPrice ?></div>
                   <span class="rd-join-btn">Пройти →</span>
                 </div>
               </<?= $oUrl ? 'a' : 'div' ?>>

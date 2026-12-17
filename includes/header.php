@@ -12,7 +12,7 @@ $pricingLabel   = PricingMode::label();        // 'control' | 'subscription'
 
 // Метаданные отделены от названий, используемых в документах.
 require_once __DIR__ . '/seo-editorial.php';
-$seoPage = isset($db) && http_response_code() < 400 ? seoPageData($db) : [];
+$seoPage = $blogSeoPage ?? (isset($db) && http_response_code() < 400 ? seoPageData($db) : []);
 $seoLandingDefinitions = json_decode(file_get_contents(__DIR__ . '/seo-landing-data.json'), true);
 $seoLandingPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 if (http_response_code() < 400 && isset($seoLandingDefinitions[$seoLandingPath])) {
@@ -114,7 +114,7 @@ if ($useSharedBreadcrumbs) {
     <meta property="og:type" content="<?php echo $ogType ?? 'website'; ?>">
     <meta property="og:site_name" content="<?php echo PUBLIC_SITE_NAME; ?>">
     <meta property="og:locale" content="ru_RU">
-    <meta property="og:image" content="<?php echo $ogImage; ?>">
+    <meta property="og:image" content="<?= htmlspecialchars($ogImage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="<?= (int)($ogImageHeight ?? 630) ?>">
 
@@ -128,7 +128,7 @@ if ($useSharedBreadcrumbs) {
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="<?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?>">
     <meta name="twitter:description" content="<?php echo htmlspecialchars($pageDescription ?? '', ENT_QUOTES, 'UTF-8'); ?>">
-    <meta name="twitter:image" content="<?php echo $ogImage; ?>">
+    <meta name="twitter:image" content="<?= htmlspecialchars($ogImage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
     <!-- Preconnect -->
     <link rel="preconnect" href="https://mc.yandex.ru" crossorigin>
@@ -250,7 +250,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
 <div class="rd-topbar">
   <div class="rd-wrap rd-nav">
     <a class="rd-logo" href="/" aria-label="<?php echo htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
-      <img src="/assets/images/logo.svg" alt="<?= PUBLIC_SITE_NAME ?>">
+      <img src="/assets/images/logo.svg" alt="<?= htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8') ?>">
     </a>
 
     <nav class="rd-nav-links" aria-label="Основная навигация">
@@ -335,7 +335,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
   <div class="rd-mobile-menu-panel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <a class="rd-logo" href="/" aria-label="<?php echo htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8'); ?>">
-        <img src="/assets/images/logo.svg" alt="<?= PUBLIC_SITE_NAME ?>">
+        <img src="/assets/images/logo.svg" alt="<?= htmlspecialchars(PUBLIC_SITE_NAME, ENT_QUOTES, 'UTF-8') ?>">
       </a>
       <button type="button" class="rd-menu-btn" id="rdMenuClose" aria-label="Закрыть меню" autofocus>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>

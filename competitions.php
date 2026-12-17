@@ -10,7 +10,7 @@ require_once __DIR__ . '/includes/url-helper.php';
 require_once __DIR__ . '/includes/seo-url.php';
 require_once __DIR__ . '/includes/catalog-meta.php';
 require_once __DIR__ . '/includes/catalog-choice-content.php';
-require_once __DIR__ . '/includes/competition-presentation.php';
+require_once __DIR__ . '/includes/commercial-answers.php';
 require_once __DIR__ . '/includes/competition-catalog-filters.php';
 
 // A/B-тест: в варианте B (не-подписчик) цены в каталоге скрыты — дипломы доступны только по подписке.
@@ -194,9 +194,9 @@ $additionalJS    = array_merge($additionalJS ?? [], ['/assets/js/landing-seo.js?
 
 $paymentText = '';
 if (!$federalCatalog && $portalCount > 0) {
-    $price = $pmSubscriptionOnly ? 0 : $catalogListing->minimumCompetitionPrice();
-    $offer = documentOfferLabel($price, $pmIsSubscriber, $pmSubscriptionOnly);
-    $paymentText = $pmSubscriptionOnly ? 'Диплом ' . $offer . '.' : 'Индивидуальное участие — от ' . $offer . '.';
+    $paymentText = $pmIsSubscriber
+        ? 'Диплом входит в вашу подписку.'
+        : competitionPaymentText($catalogListing->priceSummary(), $pmSubscriptionOnly);
 }
 if ($paymentText !== '' && $catalogChoice === null) {
     $faqItems[] = ['q' => 'Сколько стоит участие?', 'a' => $paymentText . ' Проверьте условия и итоговую сумму в форме оформления.'];

@@ -433,7 +433,7 @@ class Competition {
             "SELECT c.*, COUNT(r.id) as registrations_count
              FROM competitions c
              LEFT JOIN registrations r ON c.id = r.competition_id
-             WHERE c.is_active = 1
+             WHERE c.is_active = 1 AND (c.redirect_to_slug IS NULL OR c.redirect_to_slug = '')
              GROUP BY c.id
              ORDER BY registrations_count DESC
              LIMIT ?",

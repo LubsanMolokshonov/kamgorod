@@ -137,6 +137,11 @@ $currentAdmin = Admin::verifySession();
                     <span class="nav-icon">✎</span>
                     <span>Редактура журнала</span>
                 </a>
+                <a href="/admin/ai-traffic/" class="nav-item <?= str_contains($_SERVER['PHP_SELF'], '/ai-traffic/') ? 'active' : '' ?>">
+                    <span class="nav-icon">↗</span>
+                    <span>Переходы из ИИ</span>
+                </a>
+
                 <a href="/admin/publication-shares/" class="nav-item <?php echo strpos($_SERVER['PHP_SELF'], '/publication-shares/') !== false ? 'active' : ''; ?>">
                     <span class="nav-icon">📤</span>
                     <span>Шеринг публикаций</span>

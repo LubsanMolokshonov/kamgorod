@@ -199,14 +199,33 @@ class CatalogListing {
     /** Небольшие метаданные для преподавателей, отзывов и диапазона цен. Без тел программ. */
     public function courseMetadata(): array {
         if ($this->section !== 'kursy') return [];
-        return $this->db->query("SELECT p.id, p.price FROM {$this->from} WHERE {$this->where}", $this->params);
+        return $this->db->query("SELECT p.id, p.price, p.program_type, p.hours FROM {$this->from} WHERE {$this->where}", $this->params);
+    }
+    /** Стоимость для текущего набора до разбиения на страницы. Для курсов цену меняет вариант показа. */
+    public function priceSummary(): array {
+        if (!$this->listStoredRows) return ['count' => 0, 'min' => null, 'max' => null];
+        $column = match ($this->section) {
+            'konkursy' => 'p.price',
+            'olimpiady' => 'p.diploma_price',
+            'vebinary' => 'p.certificate_price',
+            default => throw new LogicException('Для этого каталога нет общей цены'),
+        };
+        $row = $this->db->queryOne(
+            "SELECT COUNT(*) AS total, MIN($column) AS low, MAX($column) AS high FROM {$this->from} WHERE {$this->where}",
+            $this->params
+        );
+        return [
+            'count' => (int)$row['total'],
+            'min' => $row['low'] === null ? null : (float)$row['low'],
+            'max' => $row['high'] === null ? null : (float)$row['high'],
+        ];
     }
     public function minimumOlympiadPrice(): float {
-        return (float)($this->db->queryOne("SELECT MIN(NULLIF(p.diploma_price, 0)) AS price FROM {$this->from} WHERE {$this->where}", $this->params)['price'] ?? 229);
+        if ($this->section !== 'olimpiady') throw new LogicException('Только олимпиады');
+        return $this->priceSummary()['min'] ?? 0.0;
     }
     public function minimumCompetitionPrice(): float {
         if ($this->section !== 'konkursy') throw new LogicException('Только конкурсы');
-        if (!$this->listStoredRows) return 0.0;
-        return (float)($this->db->queryOne("SELECT MIN(p.price) AS price FROM {$this->from} WHERE {$this->where}", $this->params)['price'] ?? 0);
+        return $this->priceSummary()['min'] ?? 0.0;
     }
 }

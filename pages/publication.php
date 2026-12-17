@@ -233,6 +233,7 @@ $jsonLd = [
     ],
     'publisher' => [
         '@type' => 'Organization',
+        '@id' => rtrim(SITE_URL, '/') . '/#organization',
         'name' => PUBLIC_SITE_NAME,
         'url' => SITE_URL . '/',
         'logo' => SITE_URL . '/assets/images/logo.svg'

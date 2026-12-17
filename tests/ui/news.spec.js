@@ -48,6 +48,9 @@ test('Заголовок, лид и обложка опубликованной 
   await expect(page.locator('h1')).toHaveText(title);
   await expect(page.locator('.news-lead')).toHaveText(article.description);
   await expect(page.locator('.news-source').first()).toHaveAttribute('href', /^https:\/\//);
+  await expect(page.locator('.news-notes')).not.toContainText('ChatGPT');
+  await expect(page.locator('.news-notes').getByRole('link', { name: 'Сообщить об ошибке' }))
+    .toHaveAttribute('href', '/novosti/redakciya/#ispravleniya');
   expect(await page.locator('.news-cover').evaluate(img => img.naturalWidth === 1200 && img.naturalHeight === 630)).toBe(true);
   for (const [width, height] of [[360, 640], [1024, 768], [1391, 800]]) {
     await page.setViewportSize({ width, height });

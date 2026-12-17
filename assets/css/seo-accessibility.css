@@ -92,4 +92,5 @@ nav.seo-actions a:focus-visible { outline: 2px solid var(--indigo-500); outline-
 }
 @media (max-width: 360px) {
   .rd-foot-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .rd-steps.four, .rd-socials, .rd-trust-cards { grid-template-columns: minmax(0, 1fr); }
 }

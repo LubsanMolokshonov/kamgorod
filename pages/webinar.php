@@ -130,8 +130,9 @@ include __DIR__ . '/../includes/header-redesign.php';
         <?php endif; ?>
         <?php if ($canRegister && $isFree): ?><span class="rd-pill"><?= $freeLabel ?></span><?php endif; ?>
       </div>
-      <h1 class="rd-hero-title rd-hero-title-sm reveal"><?php echo htmlspecialchars($webinar['title']); ?></h1>
-      <?php if (!empty($webinar['short_description'])): ?>
+      <h1 class="rd-hero-title rd-hero-title-sm reveal"><?= htmlspecialchars(seoHeading($webinar['title']), ENT_QUOTES, 'UTF-8') ?></h1>
+      <?= renderSeoEditorial($seoPage ?? []) ?>
+      <?php if (empty($seoPage['intro_text']) && !empty($webinar['short_description'])): ?>
         <p class="rd-hero-sub reveal"><?php echo htmlspecialchars($webinar['short_description']); ?></p>
       <?php endif; ?>
       <?php if ($recordingUnavailable): ?>
@@ -161,10 +162,13 @@ include __DIR__ . '/../includes/header-redesign.php';
         <?php if (!empty($webinar['speaker_photo'])): ?>
           <img src="<?php echo htmlspecialchars($webinar['speaker_photo']); ?>"
                alt="<?php echo htmlspecialchars($webinar['speaker_name'] ?? ''); ?>"
-               onerror="this.onerror=null;this.src='/assets/images/default-speaker.svg';">
-        <?php else: ?>
-          <img src="/assets/images/default-speaker.svg" alt="Спикер">
+               onerror="this.nextElementSibling.style.display='block';this.remove()">
         <?php endif; ?>
+        <svg viewBox="0 0 300 300" width="100%" height="100%" aria-hidden="true" <?= !empty($webinar['speaker_photo']) ? 'style="display:none"' : '' ?>>
+          <rect width="300" height="300" fill="#eef2ff"/>
+          <circle cx="150" cy="106" r="52" fill="#818cf8"/>
+          <path d="M43 300v-18a107 107 0 0 1 214 0v18" fill="#6366f1"/>
+        </svg>
       </div>
       <div class="skolkovo-pill">
         <img src="/assets/images/skolkovo.webp" alt=""> Резидент Сколково

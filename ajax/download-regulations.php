@@ -45,9 +45,9 @@ try {
         'tempDir'        => sys_get_temp_dir(),
     ]);
     $mpdf->SetTitle('Положение о конкурсе «' . $competition['title'] . '»');
-    $mpdf->SetAuthor('ФГОС-Практикум');
+    $mpdf->SetAuthor(PUBLIC_SITE_NAME);
     $mpdf->SetHTMLFooter(regulationsPdfFooterHtml());
-    $mpdf->WriteHTML(buildRegulationsPdfHtml($competition));
+    $mpdf->WriteHTML(buildRegulationsPdfHtml($competition, competitionSubscriptionTerms($db)));
     $mpdf->Output($filename, \Mpdf\Output\Destination::DOWNLOAD);
 } catch (Exception $e) {
     error_log('download-regulations: ' . $e->getMessage());
