@@ -53,7 +53,7 @@ try {
         }
     }
     session_write_close();
-    $assistant = new FgosAssistant(new FgosSearch());
+    $assistant = new FgosAssistant();
     $reply = $assistant->respond($_POST, array_keys(fgosGuidePages()), $reserve, $chat);
     fgosRespond($reply, $reply['success'] ? 200 : 422);
 } catch (Throwable $e) {

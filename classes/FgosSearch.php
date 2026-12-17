@@ -75,7 +75,7 @@ final class FgosSearch
     }
 
     /** Нормализация самых частых русских окончаний, без отдельного индекса или внешнего сервиса. */
-    private static function words(string $text): array
+    public static function words(string $text): array
     {
         preg_match_all('/[а-я]{4,}/u', $text, $matches);
         $terms = [];

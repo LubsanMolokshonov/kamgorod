@@ -11,7 +11,8 @@ function guideCheck(bool $ok, string $message): void
     if (!$ok) throw new RuntimeException($message);
 }
 
-$pages = fgosGuidePages();
+$allPages = fgosGuidePages();
+$pages = array_filter($allPages, static fn($page) => $page['file'] !== 'school');
 $careerPath = '/fgos/kak-stat-vospitatelem/';
 guideCheck(array_keys(array_filter($pages, static fn($page) => $page['course'] === 64)) === [$careerPath],
     'Переподготовка нужна только на странице о профессии');
@@ -68,7 +69,7 @@ foreach ($pages as $guidePath => $guide) {
 }
 foreach ($links as $href) {
     [$path, $target] = array_pad(explode('#', $href, 2), 2, null);
-    guideCheck(isset($anchors[$path]) && (!$target || in_array($target, $anchors[$path], true)), "Ссылка $href");
+    guideCheck(isset($allPages[$path]) && (!$target || in_array($target, $anchors[$path] ?? [], true)), "Ссылка $href");
 }
 $examples = [];
 foreach (FGOS_GUIDE_AREAS as $area => $areaLabel) {

@@ -1,0 +1,2515 @@
+[
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "22",
+    "name": "Родной (русский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/22/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "23",
+    "name": "Родной (абазинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/23/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "24",
+    "name": "Родной (аварский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/24/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "25",
+    "name": "Родной (агульский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/25/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "26",
+    "name": "Родной (адыгейский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/26/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "26(1)",
+    "name": "Государственный (адыгейский) язык Республики Адыгея",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/261/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "27",
+    "name": "Родной (алтайский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/27/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "28",
+    "name": "Родной (балкарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/28/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "29",
+    "name": "Родной (балкарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/29/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "29(1)",
+    "name": "Государственный (балкарский) язык Кабардино-Балкарской Республики",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/291/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "30",
+    "name": "Родной (башкирский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/30/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "31",
+    "name": "Родной (башкирский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/31/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "32",
+    "name": "Государственный (башкирский) язык Республики Башкортостан",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/32_1/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "33",
+    "name": "Родной (бурятский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/33/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "34",
+    "name": "Государственный (бурятский) язык Республики Бурятия",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/34/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "35",
+    "name": "Родной (вепсский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/35/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "36",
+    "name": "Родной (даргинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/36/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "37",
+    "name": "Родной (долганский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/37/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "38",
+    "name": "Родной (ингушский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/38/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "38(1)",
+    "name": "Родной (ительменский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/381/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "39",
+    "name": "Родной (кабардино-черкесский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/39/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "40",
+    "name": "Родной (кабардино-черкесский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/40/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "40(1)",
+    "name": "Государственный (кабардинский) язык Кабардино-Балкарской Республики",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/401/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "41",
+    "name": "Родной (калмыцкий) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/41/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "41(1)",
+    "name": "Государственный (калмыцкий) язык Республики Калмыкия",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/411/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "42",
+    "name": "Родной (карачаевский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/42/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "43",
+    "name": "Родной (карельский) язык (ливвиковское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/43/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "44",
+    "name": "Родной (карельский) язык (собственно карельское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/44/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "45",
+    "name": "Родной (коми) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/45/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "46",
+    "name": "Государственный (коми) язык Республики Коми",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/46/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "47",
+    "name": "Родной (коми-пермяцкий) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/47/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "48",
+    "name": "Родной (корякский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/48/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "49",
+    "name": "Родной (крымскотатарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/49/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "50",
+    "name": "Государственный (крымскотатарский) язык Республики Крым",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/50/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "51",
+    "name": "Родной (кумыкский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/51/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "52",
+    "name": "Родной (лакский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/52/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "53",
+    "name": "Родной (лезгинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/53/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "54",
+    "name": "Родной (марийский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/54/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "55",
+    "name": "Государственный (марийский (горный, луговой)) язык Республики Марий Эл",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/55/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "56",
+    "name": "Родной (мокшанский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/56/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "57",
+    "name": "Родной (нанайский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/57/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "58",
+    "name": "Родной (негидальский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/58/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "59",
+    "name": "Родной (ненецкий) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/59/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "60",
+    "name": "Родной (ненецкий) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/60/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "61",
+    "name": "Родной (нивхский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/61/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "62",
+    "name": "Родной (ногайский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/62/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "63",
+    "name": "Родной (осетинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/63/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "64",
+    "name": "Государственный (осетинский) язык Республики Северная Осетия - Алания",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/64/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "64(1)",
+    "name": "Родной (саамский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/641-federalnaia-rabochaia-programma-po/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "65",
+    "name": "Родной (селькупский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/65/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "65(1)",
+    "name": "Государственный язык (саха) Республики Саха (Якутия)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/651/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "66",
+    "name": "Родной (табасаранский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/66/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "67",
+    "name": "Родной (татарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/67/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "68",
+    "name": "Родной (татарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/68/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "69",
+    "name": "Государственный (татарский) язык Республики Татарстан",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/69/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "70",
+    "name": "Родной (телеутский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/70/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "71",
+    "name": "Родной (телеутский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/71/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "71(1)",
+    "name": "Родной (тофаларский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/711/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "72",
+    "name": "Родной (тувинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/72/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "72(1)",
+    "name": "Государственный (тувинский) язык Республики Тыва",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/721-federalnaia-rabochaia-programma-po/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "73",
+    "name": "Родной (удмуртский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/73/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "74",
+    "name": "Родной (удмуртский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/74/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "74(1)",
+    "name": "Государственный (удмуртский) язык Удмуртской Республики",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/741/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "75",
+    "name": "Родной (удэгейский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/75/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "77",
+    "name": "Родной (ульчский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/77/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "78",
+    "name": "Родной (финский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/78/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "79",
+    "name": "Родной (хакасский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/79/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "80",
+    "name": "Родной (хакасский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/80/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "81",
+    "name": "Государственный (хакасский) язык Республики Хакасия",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/81/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "81(1)",
+    "name": "Государственный (хакасский) язык Республики Хакасия",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/811/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "82",
+    "name": "Родной (хантыйский) язык (шурышкарский диалект)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/82/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "83",
+    "name": "Родной (цахурский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/83/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "83(1)",
+    "name": "Родной (челканский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/831/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "84",
+    "name": "Родной (черкесский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/84/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "85",
+    "name": "Родной (чеченский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/85/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "85(1)",
+    "name": "Государственный (чеченский) язык Чеченской Республики",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/851/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "86",
+    "name": "Родной (чувашский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/86/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "87",
+    "name": "Родной (чувашский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/87/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "88",
+    "name": "Государственный (чувашский) язык Чувашской Республики - Чувашии",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/88/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "88(1)",
+    "name": "Родной (чукотский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/881_1/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "89",
+    "name": "Родной (шорский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/89/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "90",
+    "name": "Родной (эвенкийский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/90/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "91",
+    "name": "Родной (эвенкийский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/91/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "92",
+    "name": "Родной (эвенский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/92/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "92(1)",
+    "name": "Родной (эвенский) язык (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/921/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "93",
+    "name": "Родной (энецкий) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/93/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "94",
+    "name": "Родной (эрзянский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/94/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "95",
+    "name": "Родной (лесной юкагирский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/95/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "96",
+    "name": "Родной (тундренный юкагирский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/96/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "97",
+    "name": "Родной (якутский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/97/"
+  },
+  {
+    "stage": "noo",
+    "kind": "language",
+    "point": "98",
+    "name": "Государственный язык (саха) Республики Саха (Якутия)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/98/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "99",
+    "name": "Литературное чтение на родном (русском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/99/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "100",
+    "name": "Литературное чтение на родном (абазинском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/100/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "101",
+    "name": "Литературное чтение на родном (аварском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/101/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "102",
+    "name": "Литературное чтение на родном (агульском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/102/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "103",
+    "name": "Литературное чтение на родном (адыгейском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/103/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "104",
+    "name": "Литературное чтение на родном (алтайском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/104/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "105",
+    "name": "Литературное чтение на родном (балкарском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/105/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "106",
+    "name": "Литературное чтение на родном (башкирском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/106/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "107",
+    "name": "Литературное чтение на родном (башкирском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/107/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "108",
+    "name": "Литературное чтение на родном (бурятском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/108/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "109",
+    "name": "Литературное чтение на родном (вепсском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/109/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "110",
+    "name": "Литературное чтение на родном (даргинском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/110/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "111",
+    "name": "Литературное чтение на родном (долганском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/111/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "112",
+    "name": "Литературное чтение на родном (ингушском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/112/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "113",
+    "name": "Литературное чтение на родном (кабардино-черкесском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/113/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "114",
+    "name": "Литературное чтение на родном (калмыцком) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/114/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "115",
+    "name": "Литературное чтение на родном (карачаевском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/115/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "116",
+    "name": "Литературное чтение на родном (карельском) языке (ливвиковское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/116/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "117",
+    "name": "Литературное чтение на родном (карельском) языке (собственно карельское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/117/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "118",
+    "name": "Литературное чтение на родном (коми) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/118/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "118(1)",
+    "name": "Литературное чтение на родном (коми) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/1181/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "119",
+    "name": "Литературное чтение на родном (коми-пермяцком) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/119/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "119(1)",
+    "name": "Литературное чтение на родном (корякском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/1191/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "120",
+    "name": "Литературное чтение на родном (крымскотатарском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/120/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "121",
+    "name": "Литературное чтение на родном (кумыкском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/121/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "122",
+    "name": "Литературное чтение на родном (лакском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/122/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "123",
+    "name": "Литературное чтение на родном (лезгинском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/123/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "124",
+    "name": "Литературное чтение на родном (марийском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/124/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "125",
+    "name": "Литературное чтение на родном (мокшанском, эрзянском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/125/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "126",
+    "name": "Литературное чтение на родном (нанайском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/126/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "127",
+    "name": "Литературное чтение на родном (негидальском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/127/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "128",
+    "name": "Литературное чтение на родном (ненецком) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/128/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "129",
+    "name": "Литературное чтение на родном (ненецком) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/129/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "130",
+    "name": "Литературное чтение на родном (нивхском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/130/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "131",
+    "name": "Литературное чтение на родном (ногайском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/131/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "132",
+    "name": "Литературное чтение на родном (осетинском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/132/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "133",
+    "name": "Литературное чтение на родном (селькупском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/133/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "134",
+    "name": "Литературное чтение на родном (табасаранском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/134/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "135",
+    "name": "Литературное чтение на родном (татарском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/135/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "136",
+    "name": "Литературное чтение на родном (татарском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/136/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "137",
+    "name": "Литературное чтение на родном (телеутском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/137/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "137(1)",
+    "name": "Литературное чтение на родном (тофаларском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/1371/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "138",
+    "name": "Литературное чтение на родном (тувинском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/138/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "139",
+    "name": "Литературное чтение на родном (удмуртском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/139/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "140",
+    "name": "Литературное чтение на родном (удэгейском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/140/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "142",
+    "name": "Литературное чтение на родном (ульчском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/142/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "143",
+    "name": "Литературное чтение на родном (финском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/143/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "144",
+    "name": "Литературное чтение на родном (хакасском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/144/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "145",
+    "name": "Литературное чтение на родном (хакасском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/145/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "146",
+    "name": "Литературное чтение на родном (хантыйском) языке (шурышкарский диалект)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/146/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "147",
+    "name": "Литературное чтение на родном (цахурском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/147/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "148",
+    "name": "Литературное чтение на родном (черкесском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/148/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "149",
+    "name": "Литературное чтение на родном (чеченском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/149/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "150",
+    "name": "Литературное чтение на родном (чувашском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/150/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "151",
+    "name": "Литературное чтение на родном (чувашском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/151/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "152",
+    "name": "Литературное чтение на родном (эвенкийском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/152/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "153",
+    "name": "Литературное чтение на родном (эвенском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/153/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "154",
+    "name": "Литературное чтение на родном (лесном юкагирском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/154/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "155",
+    "name": "Литературное чтение на родном (тундренном юкагирском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/155/"
+  },
+  {
+    "stage": "noo",
+    "kind": "literature",
+    "point": "156",
+    "name": "Литературное чтение на родном (якутском) языке",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-372/federalnaia-obrazovatelnaia-programma-nachalnogo-obshchego/iii/156/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "21",
+    "name": "Родной (русский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/21/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "22",
+    "name": "Родной (абазинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/22/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "23",
+    "name": "Родной (аварский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/23/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "24",
+    "name": "Родной (адыгейский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/24/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "24(1)",
+    "name": "Государственный (адыгейский) язык Республики Адыгея",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/241/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "25",
+    "name": "Родной (алтайский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/25/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "26",
+    "name": "Родной (балкарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/26/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "26(1)",
+    "name": "Государственный (балкарский) язык Кабардино-Балкарской Республики",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/261/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "27",
+    "name": "Родной (балкарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/27/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "28",
+    "name": "Родной (башкирский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/28/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "29",
+    "name": "Родной (башкирский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/29/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "30",
+    "name": "Государственный (башкирский) язык Республики Башкортостан",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/30/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "31",
+    "name": "Родной (бурятский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/31/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "32",
+    "name": "Государственный (бурятский) язык Республики Бурятия",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/32/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "33",
+    "name": "Родной (вепсский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/33/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "34",
+    "name": "Родной (даргинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/34/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "35",
+    "name": "Родной (долганский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/35/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "36",
+    "name": "Родной (ингушский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/36/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "37",
+    "name": "Родной (кабардино-черкесский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/37/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "38",
+    "name": "Родной (кабардино-черкесский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/38/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "39",
+    "name": "Родной (калмыцкий) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/39/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "40",
+    "name": "Родной (карачаевский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/40/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "41",
+    "name": "Родной (карельский) язык (ливвиковское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/41/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "42",
+    "name": "Родной (карельский) язык (собственно карельское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/42/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "43",
+    "name": "Родной (коми) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/43/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "44",
+    "name": "Государственный (коми) язык Республики Коми",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/44/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "45",
+    "name": "Родной (коми-пермяцкий) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/45/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "46",
+    "name": "Родной (крымскотатарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/46/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "47",
+    "name": "Государственный (крымскотатарский) язык Республики Крым",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/47/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "48",
+    "name": "Родной (кумыкский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/48/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "49",
+    "name": "Родной (лакский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/49/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "50",
+    "name": "Родной (лезгинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/50/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "51",
+    "name": "Родной (марийский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/51/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "52",
+    "name": "Государственный (марийский (луговой, горный)) язык Республики Марий Эл",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/52/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "53",
+    "name": "Родной (мокшанский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/53/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "54",
+    "name": "Родной (нанайский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/54/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "55",
+    "name": "Родной (ненецкий) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/55/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "56",
+    "name": "Родной (ненецкий) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/56/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "57",
+    "name": "Родной (ногайский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/57/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "58",
+    "name": "Родной (осетинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/58/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "59",
+    "name": "Государственный (осетинский) язык Республики Северная Осетия - Алания",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/59/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "60",
+    "name": "Родной (селькупский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/60/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "61",
+    "name": "Родной (табасаранский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/61/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "62",
+    "name": "Родной (татарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/62/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "63",
+    "name": "Родной (татарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/63/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "64",
+    "name": "Государственный (татарский) язык Республики Татарстан",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/64/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "65",
+    "name": "Родной (тувинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/65/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "65(1)",
+    "name": "Государственный (тувинский) язык Республики Тыва",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/651/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "66",
+    "name": "Родной (удмуртский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/66/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "67",
+    "name": "Родной (удмуртский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/67/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "69",
+    "name": "Родной (финский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/69/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "70",
+    "name": "Родной (хакасский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/70/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "71",
+    "name": "Родной (хакасский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/71/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "72",
+    "name": "Государственный (хакасский) язык Республики Хакасия",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/72/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "73",
+    "name": "Родной (хантыйский) язык (шурышкарский диалект)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/73/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "74",
+    "name": "Родной (черкесский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/74/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "75",
+    "name": "Родной (чеченский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/75/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "75(1)",
+    "name": "Государственный (чеченский) язык Чеченской Республики",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/751/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "76",
+    "name": "Родной (чувашский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/76/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "77",
+    "name": "Родной (чувашский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/77/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "78",
+    "name": "Государственный (чувашский) язык Чувашской Республики - Чувашии",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/78/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "78(1)",
+    "name": "Родной (чукотский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/781/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "79",
+    "name": "Родной (эвенкийский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/79/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "80",
+    "name": "Родной (эвенский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/80/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "80(1)",
+    "name": "Родной (эвенский) язык (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/801/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "81",
+    "name": "Родной (эрзянский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/81/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "82",
+    "name": "Родной (лесной юкагирский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/82/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "83",
+    "name": "Родной (тундренный юкагирский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/83/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "84",
+    "name": "Родной (якутский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/84/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "language",
+    "point": "85",
+    "name": "Государственный (саха) язык Республики Саха (Якутия)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/85_1/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "86",
+    "name": "Родная (русская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/86/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "87",
+    "name": "Родная (абазинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/87/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "88",
+    "name": "Родная (аварская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/88/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "89",
+    "name": "Родная (адыгейская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/89/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "90",
+    "name": "Родная (алтайская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/90/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "91",
+    "name": "Родная (балкарская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/91/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "92",
+    "name": "Родная (башкирская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/92/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "93",
+    "name": "Родная (башкирская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/93/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "94",
+    "name": "Родная (бурятская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/94/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "95",
+    "name": "Родная (вепсская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/95/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "96",
+    "name": "Родная (даргинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/96/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "97",
+    "name": "Родная (долганская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/97/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "98",
+    "name": "Родная (ингушская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/98/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "99",
+    "name": "Родная (кабардино-черкесская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/99/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "100",
+    "name": "Родная (калмыцкая) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/100/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "101",
+    "name": "Родная (карачаевская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/101/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "102",
+    "name": "Родная (карельская) литература (ливвиковское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/102/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "103",
+    "name": "Родная (карельская) литература (собственно карельское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/103/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "104",
+    "name": "Родная (коми) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/104/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "104(1)",
+    "name": "Родная (коми) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/1041/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "105",
+    "name": "Родная (коми-пермяцкая) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/105/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "106",
+    "name": "Родная (крымскотатарская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/106/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "107",
+    "name": "Родная (кумыкская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/107/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "108",
+    "name": "Родная (лакская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/108/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "109",
+    "name": "Родная (лезгинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/109/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "110",
+    "name": "Родная (марийская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/110/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "111",
+    "name": "Родная (мордовская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/111/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "112",
+    "name": "Родная (нанайская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/112/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "113",
+    "name": "Родная (ненецкая) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/113/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "114",
+    "name": "Родная (ненецкая) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/114/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "115",
+    "name": "Родная (ногайская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/115/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "116",
+    "name": "Родная (осетинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/116/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "117",
+    "name": "Родная (табасаранская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/117/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "118",
+    "name": "Родная (татарская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/118/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "119",
+    "name": "Родная (татарская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/119/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "120",
+    "name": "Родная (тувинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/120/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "121",
+    "name": "Родная (удмуртская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/121/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "123",
+    "name": "Родная (финская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/123/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "124",
+    "name": "Родная (хакасская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/124/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "125",
+    "name": "Родная (хакасская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/125/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "126",
+    "name": "Родная (хантыйская) литература (шурышкарский диалект)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/126/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "127",
+    "name": "Родная (черкесская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/127/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "128",
+    "name": "Родная (чеченская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/128/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "129",
+    "name": "Родная (чувашская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/129/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "130",
+    "name": "Родная (чувашская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/130/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "131",
+    "name": "Родная (эвенкийская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/131/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "132",
+    "name": "Родная (эвенская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/132/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "133",
+    "name": "Родная (юкагирская) литература (на лесном юкагирском языке)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/133/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "134",
+    "name": "Родная (юкагирская) литература (на тундренном юкагирском языке)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/134/"
+  },
+  {
+    "stage": "ooo",
+    "kind": "literature",
+    "point": "135",
+    "name": "Родная (якутская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-370/federalnaia-obrazovatelnaia-programma-osnovnogo-obshchego/iii/135/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "22",
+    "name": "Родной язык (русский)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/22/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "23",
+    "name": "Родной (абазинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/23/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "23(1)",
+    "name": "Родной (аварский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/231/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "24",
+    "name": "Родной (адыгейский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/24/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "24(1)",
+    "name": "Государственный (адыгейский) язык Республики Адыгея",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/241/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "25",
+    "name": "Родной (алтайский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/25/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "26",
+    "name": "Родной (балкарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/26/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "27",
+    "name": "Родной (балкарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/27/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "28",
+    "name": "Родной (башкирский) язык (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/28/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "29",
+    "name": "Государственный (башкирский) язык Республики Башкортостан",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/29/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "30",
+    "name": "Государственный (бурятский) язык Республики Бурятия",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/30/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "31",
+    "name": "Родной (вепсский) язык (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/31/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "31(1)",
+    "name": "Родной (даргинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/311/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "32",
+    "name": "Родной (кабардино-черкесский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/32/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "33",
+    "name": "Родной (кабардино-черкесский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/33/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "34",
+    "name": "Родной (карачаевский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/34/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "35",
+    "name": "Родной (карельский) язык (ливвиковское наречие) (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/35/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "36",
+    "name": "Родной (карельский) язык (собственно карельское наречие) (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/36/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "37",
+    "name": "Родной (коми) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/37/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "38",
+    "name": "Родной (крымскотатарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/38/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "39",
+    "name": "Государственный (крымскотатарский) язык Республики Крым",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/39/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "39(1)",
+    "name": "Родной (кумыкский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/391/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "39(2)",
+    "name": "Родной (лакский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/392/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "39(3)",
+    "name": "Родной (лезгинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/393/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "40",
+    "name": "Родной (марийский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/40/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "41",
+    "name": "Государственный (марийский (горный, луговой)) язык Республики Марий Эл",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/41/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "42",
+    "name": "Родной (мокшанский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/42/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "43",
+    "name": "Родной (нанайский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/43/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "44",
+    "name": "Родной (ногайский) язык (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/44/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "45",
+    "name": "Родной (осетинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/45/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "46",
+    "name": "Государственный (осетинский) язык Республики Северная Осетия - Алания",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/46/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "46(1)",
+    "name": "Родной (табасаранский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/461/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "47",
+    "name": "Родной (татарский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/47/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "48",
+    "name": "Государственный (татарский) язык Республики Татарстан",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/48/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "49",
+    "name": "Родной (тувинский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/49/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "50",
+    "name": "Родной (удмуртский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/50/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "51",
+    "name": "Родной (удмуртский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/51/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "53",
+    "name": "Родной (финский) язык (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/53/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "54",
+    "name": "Родной (хакасский) язык (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/54/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "55",
+    "name": "Родной (хакасский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/55/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "55(1)",
+    "name": "Родной (хакасский) язык (углубленный уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/551/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "56",
+    "name": "Родной (хантыйский) язык (шурышкарский диалект)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/56/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "57",
+    "name": "Родной (черкесский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/57/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "58",
+    "name": "Родной (чеченский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/58/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "59",
+    "name": "Родной (чувашский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/59/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "60",
+    "name": "Государственный (чувашский) язык Чувашской Республики - Чувашии",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/60/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "61",
+    "name": "Родной (эрзянский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/61/"
+  },
+  {
+    "stage": "soo",
+    "kind": "language",
+    "point": "62",
+    "name": "Родной (якутский) язык",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/62/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "63",
+    "name": "Родная литература (русская)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/63/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "64",
+    "name": "Родная (абазинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/64/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "64(1)",
+    "name": "Родная (аварская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/641/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "65",
+    "name": "Родная (адыгейская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/65/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "66",
+    "name": "Родная (алтайская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/66/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "67",
+    "name": "Родная (балкарская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/67/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "68",
+    "name": "Родная (башкирская) литература (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/68/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "69",
+    "name": "Родная (бурятская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/69/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "70",
+    "name": "Родная (вепсская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/70/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "70(1)",
+    "name": "Родная (даргинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/701/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "71",
+    "name": "Родная (ингушская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/71/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "72",
+    "name": "Родная (кабардино-черкесская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/72/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "73",
+    "name": "Родная (калмыцкая) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/73/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "74",
+    "name": "Родная (карачаевская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/74/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "75",
+    "name": "Родная (карельская) литература (ливвиковское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/75/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "76",
+    "name": "Родная (карельская) литература (собственно карельское наречие)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/76/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "77",
+    "name": "Родная (коми) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/77/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "77(1)",
+    "name": "Родная (коми) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/771/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "78",
+    "name": "Родная (крымскотатарская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/78/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "78(1)",
+    "name": "Родная (кумыкская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/781/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "78(2)",
+    "name": "Родная (лакская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/782/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "78(3)",
+    "name": "Родная (лезгинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/783/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "79",
+    "name": "Родная (марийская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/79/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "80",
+    "name": "Родная (мордовская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/80/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "81",
+    "name": "Родная (нанайская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/81/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "82",
+    "name": "Родная (ногайская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/82/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "83",
+    "name": "Родная (осетинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/83/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "83(1)",
+    "name": "Родная (табасаранская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/831/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "84",
+    "name": "Родная (татарская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/84/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "85",
+    "name": "Родная (тувинская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/85/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "86",
+    "name": "Родная (удмуртская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/86/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "88",
+    "name": "Родная (финская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/88/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "89",
+    "name": "Родная (хакасская) литература (базовый уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/89/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "90",
+    "name": "Родная (хакасская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/90/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "90(1)",
+    "name": "Родная (хакасская) литература (углубленный уровень)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/901/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "91",
+    "name": "Родная (хантыйская) литература (шурышкарский диалект)",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/91/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "92",
+    "name": "Родная (черкесская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/92/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "93",
+    "name": "Родная (чеченская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/93/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "94",
+    "name": "Родная (чувашская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/94/"
+  },
+  {
+    "stage": "soo",
+    "kind": "literature",
+    "point": "95",
+    "name": "Родная (якутская) литература",
+    "url": "https://sudact.ru/law/prikaz-minprosveshcheniia-rossii-ot-18052023-n-371/federalnaia-obrazovatelnaia-programma-srednego-obshchego/iii/95/"
+  }
+]

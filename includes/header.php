@@ -276,7 +276,8 @@ $isLoggedIn = isset($_SESSION['user_email']);
       <div class="rd-nav-item rd-has-dd">
         <a class="rd-nav-link<?php echo in_array($rdActivePage, ['materialy', 'fgos'], true) ? ' active' : ''; ?>" href="/fgos/">ФГОС и ФОП</a>
         <div class="rd-nav-dd">
-          <a class="rd-sd-item" href="/fgos/"><div class="ico">📖</div><div><div class="t">Справочник ФГОС и ФОП</div><div class="s">Дошкольное образование и ИИ-помощник</div></div></a>
+          <a class="rd-sd-item" href="/fgos/"><div class="ico">📖</div><div><div class="t">Справочник ФГОС и ФОП</div><div class="s">Детский сад, школа и ИИ-помощник</div></div></a>
+          <a class="rd-sd-item" href="/fgos/shkola/"><div class="ico">🎒</div><div><div class="t">Школа, 1–11 классы</div><div class="s">Программы и материалы к урокам в Word</div></div></a>
           <a class="rd-sd-item" href="/materialy/"><div class="ico">📑</div><div><div class="t">Материалы ФОП</div><div class="s">Все инструменты для педагога</div></div></a>
           <a class="rd-sd-item" href="/material-generator/"><div class="ico">⚡</div><div><div class="t">ИИ-генератор материалов</div><div class="s">Бесплатный предпросмотр перед скачиванием</div></div></a>
           <a class="rd-sd-item" href="/material-adapter/"><div class="ico">🔄</div><div><div class="t">Адаптировать материал</div><div class="s">Подогнать под ОВЗ / другой класс</div></div></a>
@@ -355,6 +356,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
     <a class="rd-mm-link rd-mm-sub" href="/blog/">— Редакционный блог</a>
     <a class="rd-mm-link rd-mm-sub" href="/opublikovat/">— Опубликовать материал</a>
     <a class="rd-mm-link" href="/fgos/">ФГОС и ФОП — справочник и ИИ-помощник</a>
+    <a class="rd-mm-link" href="/fgos/shkola/">Школа — программы и материалы к урокам</a>
     <a class="rd-mm-link" href="/materialy/">Материалы ФОП</a>
     <a class="rd-mm-link rd-mm-sub" href="/materialy/fop-do/">— ФОП ДО для воспитателя</a>
     <a class="rd-mm-link rd-mm-sub" href="/material-generator/">— ИИ-генератор</a>

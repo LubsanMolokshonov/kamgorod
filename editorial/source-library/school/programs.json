@@ -1,0 +1,1305 @@
+[
+  {
+    "stage": "noo",
+    "subject": "russkiy-yazyk",
+    "name": "Русский язык",
+    "level": "base",
+    "grades": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_russkij-yazyk_1-4.pdf",
+    "sha256": "a890038ce4fcc825d4a7853eae42c0c6fc7ac7bc5af8fba61e0bad8e12ee3f82",
+    "edition": "2025",
+    "id": "noo-russkiy-yazyk-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "literaturnoe-chtenie",
+    "name": "Литературное чтение",
+    "level": "base",
+    "grades": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_literaturnoe-chtenie_1-4.pdf",
+    "sha256": "b859421ba09d853cf651c6e91bc721345324b5bccb94bc2ce7d89f015f74bfed",
+    "edition": "2025",
+    "id": "noo-literaturnoe-chtenie-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "en",
+    "name": "Английский язык",
+    "level": "base",
+    "grades": [
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_anglijskij-yazyk_2-4.pdf",
+    "sha256": "00d9843ffd77537d2e40f2514d7bd30fa7fd3d8e8619bf8220f8a3dcd3d6c20d",
+    "edition": "2025",
+    "id": "noo-en-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "de",
+    "name": "Немецкий язык",
+    "level": "base",
+    "grades": [
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_nemeczkij-yazyk_2-4.pdf",
+    "sha256": "8626d93b294221da4d550dffa67e261a6012a71a3820d4b89253e5cad6a758fe",
+    "edition": "2025",
+    "id": "noo-de-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "izo",
+    "name": "Изобразительное искусство",
+    "level": "base",
+    "grades": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_izo_1-4.pdf",
+    "sha256": "aa773bc3e4af38ba72c04354fc51dd00cf77c4b4ea9640bf8ef5fb02745a4c6f",
+    "edition": "2025",
+    "id": "noo-izo-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "matematika",
+    "name": "Математика",
+    "level": "base",
+    "grades": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_matematika_1-4.pdf",
+    "sha256": "229575e2a76a14850f45be0d59bdc7a69128abc54f1d798f1b3416acae7ed785",
+    "edition": "2025",
+    "id": "noo-matematika-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "trud",
+    "name": "Труд (технология)",
+    "level": "base",
+    "grades": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_trud_1-4.pdf",
+    "sha256": "e88975109fad7dce33832d1b0736dae879322b60eea932fb6f163761882d42a6",
+    "edition": "2025",
+    "id": "noo-trud-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "okruzhayushchiy-mir",
+    "name": "Окружающий мир",
+    "level": "base",
+    "grades": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_okruzhayushhij-mir_1-4.pdf",
+    "sha256": "8ae0c48d3017b7ad0b0ce7a43341a3fa1a8a819557be72d5ab1ef7f937853541",
+    "edition": "2025",
+    "id": "noo-okruzhayushchiy-mir-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "orkse",
+    "name": "Основы религиозных культур и светской этики",
+    "level": "base",
+    "grades": [
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_orkse_4.pdf",
+    "sha256": "63ad0bb879a1a74bf2ecc67c27b225a8a727dc7ffe5db7f474f4812040b44676",
+    "edition": "2025",
+    "id": "noo-orkse-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "fizkultura",
+    "name": "Физическая культура",
+    "level": "base",
+    "grades": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_fizicheskaya-kultura_1-4.pdf",
+    "sha256": "16536360e504c5d947308336bb0680bf36d602d6b5253d7c2471c3f6dccbcc46",
+    "edition": "2025",
+    "id": "noo-fizkultura-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "muzyka",
+    "name": "Музыка",
+    "level": "base",
+    "grades": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_muzyka_1-4.pdf",
+    "sha256": "6ed1c8b1400a44fe99dc245638de4025f76f8a69c9d91533564df40512bb6177",
+    "edition": "2025",
+    "id": "noo-muzyka-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "zh",
+    "name": "Китайский язык",
+    "level": "base",
+    "grades": [
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_kitajskij-yazyk_2-4.pdf",
+    "sha256": "ca3a2c2b5bba4839cec597f049fdd18739b0fd0d2aac05447f83972e8f90914c",
+    "edition": "2025",
+    "id": "noo-zh-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "es",
+    "name": "Испанский язык",
+    "level": "base",
+    "grades": [
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_ispanskij-yazyk_2-4.pdf",
+    "sha256": "4e6df7a0ed8b7c4c191ddd38e75b091f8d8416189be65fc63f8c4ebb89c7d478",
+    "edition": "2025",
+    "id": "noo-es-base"
+  },
+  {
+    "stage": "noo",
+    "subject": "fr",
+    "name": "Французский язык",
+    "level": "base",
+    "grades": [
+      2,
+      3,
+      4
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_franczuzskij-yazyk_2-4.pdf",
+    "sha256": "8189e1919cfbeb948bac3c47d9c7f9f09086f6e8a614643d2eecc5f62c418008",
+    "edition": "2025",
+    "id": "noo-fr-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "russkiy-yazyk",
+    "name": "Русский язык",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/09/01_frp_russkij-yazyk_5-9-klassy_itog-na-sajt_1-2.pdf",
+    "sha256": "1d2f68b5e77e7b67fccd52ce0fed36d84141dc719e50db7b225f40b1313eeb0d",
+    "edition": "2025",
+    "id": "ooo-russkiy-yazyk-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "literatura",
+    "name": "Литература",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_literatura_5-9.pdf",
+    "sha256": "ee71af2fd025b7760bdfd85689bb0a1cca0cd44a1e94371c4fe1f5ec9b42b7fa",
+    "edition": "2025",
+    "id": "ooo-literatura-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "matematika",
+    "name": "Математика",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_matematika-5-9_baza.pdf",
+    "sha256": "a7afed6d5b67bea7b22ec680a2a736473e408b7835f927659d0e0cc840203d4f",
+    "edition": "2025",
+    "id": "ooo-matematika-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "matematika",
+    "name": "Математика",
+    "level": "advanced",
+    "grades": [
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_matematika-5-9_ugl.pdf",
+    "sha256": "de1332f2136749720bf8fb9e4f208cd679144ae4bdfb22c5e1e1dc9b35021380",
+    "edition": "2025",
+    "id": "ooo-matematika-advanced"
+  },
+  {
+    "stage": "ooo",
+    "subject": "informatika",
+    "name": "Информатика",
+    "level": "base",
+    "grades": [
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_informatika-7-9_baza.pdf",
+    "sha256": "ee4b4518f7cd8903139c109bfe21d0541dc299281b182b6c9f6d0763c5733cd0",
+    "edition": "2025",
+    "id": "ooo-informatika-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "informatika",
+    "name": "Информатика",
+    "level": "advanced",
+    "grades": [
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_informatika-7-9_ugl.pdf",
+    "sha256": "196c1a64852520cab86e20b31be17e9c23c9044f55dcf34126cce06bdd48ee27",
+    "edition": "2025",
+    "id": "ooo-informatika-advanced"
+  },
+  {
+    "stage": "ooo",
+    "subject": "fizika",
+    "name": "Физика",
+    "level": "base",
+    "grades": [
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_fizika-7-9_baz.pdf",
+    "sha256": "80047c7ae0fe2a3e35d54546a0c3aec478df7cdfca1d8333769cc101502321dc",
+    "edition": "2025",
+    "id": "ooo-fizika-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "fizika",
+    "name": "Физика",
+    "level": "advanced",
+    "grades": [
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_fizika_7-9_ugl.pdf",
+    "sha256": "e42dc356897f423131dda529214946f62d3ca40bcc0f8ec8de2fb60d8d81a3e3",
+    "edition": "2025",
+    "id": "ooo-fizika-advanced"
+  },
+  {
+    "stage": "ooo",
+    "subject": "himiya",
+    "name": "Химия",
+    "level": "base",
+    "grades": [
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_himiya_8-9_baza.pdf",
+    "sha256": "35a0283e8128b81190805bc682034d63456b909a2a80c46524505bdc31985e15",
+    "edition": "2025",
+    "id": "ooo-himiya-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "himiya",
+    "name": "Химия",
+    "level": "advanced",
+    "grades": [
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_himiya_uglub_8-9.pdf",
+    "sha256": "d7b732672820f0cd69b75c54b249f97c105ca800aecc63c5688aeb8dae7550ae",
+    "edition": "2025",
+    "id": "ooo-himiya-advanced"
+  },
+  {
+    "stage": "ooo",
+    "subject": "biologiya",
+    "name": "Биология",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_biologiya_5-9_baza.pdf",
+    "sha256": "16470854fd537ebdfc6cc193c0f30fda1336cd7b6eb76f906266ea49caaaf35f",
+    "edition": "2025",
+    "id": "ooo-biologiya-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "biologiya",
+    "name": "Биология",
+    "level": "advanced",
+    "grades": [
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/17_frp_biologiya_7_9_klassy_ugl_itog_na_sajt.pdf",
+    "sha256": "b6b62b581a8e1c9cb6165b4a5ca2aa900681a0e23c7d0c67dd8b17b707fb4cf8",
+    "edition": "2025",
+    "id": "ooo-biologiya-advanced"
+  },
+  {
+    "stage": "ooo",
+    "subject": "fizkultura",
+    "name": "Физическая культура",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_fizkultura-5-9.pdf",
+    "sha256": "5225a0e90c3dee22b1433b86802db3495eb039f1e3452ec4cc9d026f3971d639",
+    "edition": "2025",
+    "id": "ooo-fizkultura-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "geografiya",
+    "name": "География",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_geografiya-5-9.pdf",
+    "sha256": "bf7739f713faea9064618ebe04e10ef9e7359e35978dbd457421b93094c7ac7c",
+    "edition": "2025",
+    "id": "ooo-geografiya-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "muzyka",
+    "name": "Музыка",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_muzyka-5-8.pdf",
+    "sha256": "c83748dbcd5cdc2ed109c738256ec4d4ae8bc7a66d2409d39de0976a0f0ed124",
+    "edition": "2025",
+    "id": "ooo-muzyka-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "izo",
+    "name": "Изобразительное искусство",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_izo-5-7.pdf",
+    "sha256": "42dd5862fa4dbe42f3a383bb0fa5e7d03249eb2b07a563553567d605fcb1f7cf",
+    "edition": "2025",
+    "id": "ooo-izo-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "istoriya",
+    "name": "История",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_istoriya_5-9.pdf",
+    "sha256": "b31d053cd5b8484faff58f4c6c40b0dff18a733c9e191a424918d3d89f11d489",
+    "edition": "2025",
+    "id": "ooo-istoriya-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "trud",
+    "name": "Труд (технология)",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/08/20_frp_trud_tehnologiya_5_9_klassy_itog_na_sajt.pdf",
+    "sha256": "5183acb9610b7f7f5678d4bdef05510fdebd5b73735208bf8fed92ece60a9d99",
+    "edition": "2025",
+    "id": "ooo-trud-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "dnkr",
+    "name": "Духовно-нравственная культура России",
+    "level": "base",
+    "grades": [
+      5
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2026/09/frp-_dnk_ooo_.pdf",
+    "sha256": "b2ffed53db5a4edc0dc04ab5a1da75311df56600333097cebd8319ba5532381f",
+    "edition": "2026",
+    "id": "ooo-dnkr-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "obshchestvoznanie",
+    "name": "Обществознание",
+    "level": "base",
+    "grades": [
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2026/09/frp-_obshhestvoznanie_ooo_baza_itog-1.pdf",
+    "sha256": "d6a232e238a4ebcc129d0cbab31161ce64865770438e3ac61791690aeaf3e9d9",
+    "edition": "2026",
+    "id": "ooo-obshchestvoznanie-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "en",
+    "name": "Английский язык",
+    "level": "base",
+    "grades": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_angl_5-9.pdf",
+    "sha256": "52b80d38c62ca9545bb2cbecad31a1c545677f21aee09bb3ef66344059c2b24d",
+    "edition": "2025",
+    "id": "ooo-en-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "en2",
+    "name": "Английский язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_angl_vi_5-9.pdf",
+    "sha256": "ac90209ba7471c0e6f10470491a7536a08158dbff0e48f2da693a23cb90bc90d",
+    "edition": "2025",
+    "id": "ooo-en2-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "de",
+    "name": "Немецкий язык",
+    "level": "base",
+    "grades": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp-nemeczkij_5-9.pdf",
+    "sha256": "d678cab0eb7f884298a073ce90a4e3a2606418d11ee84db760a2ec361f52aaa4",
+    "edition": "2025",
+    "id": "ooo-de-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "de2",
+    "name": "Немецкий язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_ooo_frp_vinemeczkij_5-9.pdf",
+    "sha256": "1b1a37525275c5e3f00c02c39ddaee6c87c3248d15b7c7272bdad2809fd5ec3b",
+    "edition": "2025",
+    "id": "ooo-de2-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "fr",
+    "name": "Французский язык",
+    "level": "base",
+    "grades": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2024/03/frp_ooo_franczuzskij_yazyk_29032024_itog.pdf",
+    "sha256": "578d8d5ec02b7240139bea9a829da75416c8bc0a6ea691a057cc8d992ff26275",
+    "edition": "2023",
+    "id": "ooo-fr-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "fr2",
+    "name": "Французский язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/26_frp_franczuzskij_vi_5_9_klassy_na_sajt.pdf",
+    "sha256": "45ce450f69ab5abb2c90dc45d0ddf5b07fb872848a9381dc07b73420015425ab",
+    "edition": "2025",
+    "id": "ooo-fr2-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "es2",
+    "name": "Испанский язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/02/frp_ispanskij_yazyk_vi_5_9_.pdf",
+    "sha256": "3fab206ee541706a98290f94c206e97e07086c063374d63cc004b52a9d0e5448",
+    "edition": "2024",
+    "id": "ooo-es2-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "zh2",
+    "name": "Китайский язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/02/frp-kit-yaz_vi_5-9_.pdf",
+    "sha256": "3f62136e16aecc5a88018af4be296e26b0bb6eebce1c63b92500bd7b1b16acd9",
+    "edition": "2024",
+    "id": "ooo-zh2-base"
+  },
+  {
+    "stage": "ooo",
+    "subject": "en",
+    "name": "Английский язык",
+    "level": "base",
+    "grades": [
+      5
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/33",
+    "sha256": "fcd9a3aa1d43d5d3379197583902f19d89b63c3d92b9ffdf688931fab5c44c93",
+    "edition": "19.08.2026",
+    "id": "ooo-en-base-5",
+    "section": "136"
+  },
+  {
+    "stage": "ooo",
+    "subject": "de",
+    "name": "Немецкий язык",
+    "level": "base",
+    "grades": [
+      5
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/33",
+    "sha256": "fcd9a3aa1d43d5d3379197583902f19d89b63c3d92b9ffdf688931fab5c44c93",
+    "edition": "19.08.2026",
+    "id": "ooo-de-base-5",
+    "section": "137"
+  },
+  {
+    "stage": "ooo",
+    "subject": "fr",
+    "name": "Французский язык",
+    "level": "base",
+    "grades": [
+      5
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/33",
+    "sha256": "fcd9a3aa1d43d5d3379197583902f19d89b63c3d92b9ffdf688931fab5c44c93",
+    "edition": "19.08.2026",
+    "id": "ooo-fr-base-5",
+    "section": "138"
+  },
+  {
+    "stage": "ooo",
+    "subject": "es",
+    "name": "Испанский язык",
+    "level": "base",
+    "grades": [
+      5
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/33",
+    "sha256": "fcd9a3aa1d43d5d3379197583902f19d89b63c3d92b9ffdf688931fab5c44c93",
+    "edition": "19.08.2026",
+    "id": "ooo-es-base-5",
+    "section": "139"
+  },
+  {
+    "stage": "ooo",
+    "subject": "zh",
+    "name": "Китайский язык",
+    "level": "base",
+    "grades": [
+      5
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/33",
+    "sha256": "fcd9a3aa1d43d5d3379197583902f19d89b63c3d92b9ffdf688931fab5c44c93",
+    "edition": "19.08.2026",
+    "id": "ooo-zh-base-5",
+    "section": "140"
+  },
+  {
+    "stage": "ooo",
+    "subject": "obzr",
+    "name": "Основы безопасности и защиты Родины (ОБЗР)",
+    "level": "base",
+    "grades": [
+      8,
+      9
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/33",
+    "sha256": "fcd9a3aa1d43d5d3379197583902f19d89b63c3d92b9ffdf688931fab5c44c93",
+    "edition": "19.08.2026",
+    "id": "ooo-obzr-base",
+    "section": "162(1)"
+  },
+  {
+    "stage": "ooo",
+    "subject": "es",
+    "name": "Испанский язык",
+    "level": "base",
+    "grades": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://toipkro.ru/content/editor/4.%20CRPM/FGOS/FOP-OOO-dejstv-s-1-09-26.pdf",
+    "sha256": "89aeba2d238adc584f2caaf6fef05c925d62f840aa1d0eb05ce7d4f721445c51",
+    "edition": "10.11.2025",
+    "id": "ooo-es-base",
+    "section": "139"
+  },
+  {
+    "stage": "ooo",
+    "subject": "zh",
+    "name": "Китайский язык",
+    "level": "base",
+    "grades": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "url": "https://toipkro.ru/content/editor/4.%20CRPM/FGOS/FOP-OOO-dejstv-s-1-09-26.pdf",
+    "sha256": "89aeba2d238adc584f2caaf6fef05c925d62f840aa1d0eb05ce7d4f721445c51",
+    "edition": "10.11.2025",
+    "id": "ooo-zh-base",
+    "section": "140"
+  },
+  {
+    "stage": "soo",
+    "subject": "matematika",
+    "name": "Математика",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_matematika_10_11_baz.pdf",
+    "sha256": "631e85f6cd8c03d4d23160f8a06fae985b0439ef1958f15eccb6b9c2fe4f4b22",
+    "edition": "2025",
+    "id": "soo-matematika-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "matematika",
+    "name": "Математика",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_matematika_10_11_ugl.pdf",
+    "sha256": "1e77e50f65dedb457587cac15f9d46f734ce543ad95d53d93a245e472e44dd64",
+    "edition": "2025",
+    "id": "soo-matematika-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "informatika",
+    "name": "Информатика",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_informatika_10_11_baz.pdf",
+    "sha256": "447813cd1c337569c25a36430ecb236c44a210562a98efd23e0c0a0d10b0b3c7",
+    "edition": "2025",
+    "id": "soo-informatika-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "informatika",
+    "name": "Информатика",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_informatika_10_11_ugl.pdf",
+    "sha256": "fb1ad2d869e59c67d609d9a97b4f3242bf05a8b187237705ba4adf771038dbd2",
+    "edition": "2025",
+    "id": "soo-informatika-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "fizika",
+    "name": "Физика",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_fizika_10_11_baz.pdf",
+    "sha256": "cf07842f1c6784a972bac8bb57fa9a031cc1f8bdaaf7016a725b474485aab82c",
+    "edition": "2025",
+    "id": "soo-fizika-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "fizika",
+    "name": "Физика",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_fizika_10_11_ugl.pdf",
+    "sha256": "a534947c42700de43bc345e22edbeb364d8a29ecff1e69d0373a23bfe8c8bbe2",
+    "edition": "2025",
+    "id": "soo-fizika-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "himiya",
+    "name": "Химия",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_himiya_10_11_baz.pdf",
+    "sha256": "2a6d6ef9d9824d8b2b910b9e21d8efd7e1c943d71ba7c6815cffce8246f2b9dd",
+    "edition": "2025",
+    "id": "soo-himiya-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "himiya",
+    "name": "Химия",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_himiya_10_11_ugl.pdf",
+    "sha256": "f3121d55c5a186defea5e909f114a8a9d1b81c8ca244ccc76c526402ecbbc276",
+    "edition": "2025",
+    "id": "soo-himiya-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "biologiya",
+    "name": "Биология",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_biologiya_10_11_baz.pdf",
+    "sha256": "3bfc06ba21cae082a759d14713c9f86a2796d25a86ce342d549c523a1d8e9842",
+    "edition": "2025",
+    "id": "soo-biologiya-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "biologiya",
+    "name": "Биология",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_biologiya_10_11_ugl.pdf",
+    "sha256": "455a42df78ee0d85537dd98a6fd0fa9ea55c2ba9d0ff85888e3f89eb7c8612d6",
+    "edition": "2025",
+    "id": "soo-biologiya-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "geografiya",
+    "name": "География",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_geografiya_10_11_baz.pdf",
+    "sha256": "e29b1a0fbe587345517e04db36b834c75fc3fcbd252e07887c3d466c553f11f5",
+    "edition": "2025",
+    "id": "soo-geografiya-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "geografiya",
+    "name": "География",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_geografiya_10_11_ugl.pdf",
+    "sha256": "2505e81503a408f55414a32bd0af6fedb3d3dbd4e1dfdf095664afb06e2eb97b",
+    "edition": "2025",
+    "id": "soo-geografiya-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "literatura",
+    "name": "Литература",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_literatura_10_11_baz.pdf",
+    "sha256": "b99c79da960be946c9d4d2b7a46cdbce8bd3cc38d9a70385d2e329149e55f5d1",
+    "edition": "2025",
+    "id": "soo-literatura-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "literatura",
+    "name": "Литература",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_literatura_10_11_ugl.pdf",
+    "sha256": "b10b71c51173712bbf82bc4a2088c1cf7f5e0bc49f17230d8cd064bc76e99cbb",
+    "edition": "2025",
+    "id": "soo-literatura-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "istoriya",
+    "name": "История",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_istoriya_10_11_baza.pdf",
+    "sha256": "3d3ba537958e082e4d8c7f6085355e2bc63b678b819aea3f4bd0e1a261cc4598",
+    "edition": "2025",
+    "id": "soo-istoriya-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "istoriya",
+    "name": "История",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_istoriya_10_11_ugl.pdf",
+    "sha256": "c806084aa63e13196607b4bc53f6bfc1f6901ac92e7907514740c4fe8e9fd5d6",
+    "edition": "2025",
+    "id": "soo-istoriya-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "russkiy-yazyk",
+    "name": "Русский язык",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_russkij-yazyk_10_11.pdf",
+    "sha256": "6be6b29f4512627c5a9510a0fb6ff6e6e5b7d81718564f19e361eaab4ef00bd6",
+    "edition": "2025",
+    "id": "soo-russkiy-yazyk-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "fizkultura",
+    "name": "Физическая культура",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_fizkultura_10_11.pdf",
+    "sha256": "f92e8ebd17f736f657febfaf67d66c512b716d17224da56a14f7febb77a4ae70",
+    "edition": "2025",
+    "id": "soo-fizkultura-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "obshchestvoznanie",
+    "name": "Обществознание",
+    "level": "base",
+    "grades": [
+      10
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2026/09/frp-_obshhestvoznanie_soo_itog.pdf",
+    "sha256": "3ce2eb3d57d07cc4dc68472dd40f2f0a7b4bd89353b75d598a54323e52d58975",
+    "edition": "2026",
+    "id": "soo-obshchestvoznanie-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "obshchestvoznanie",
+    "name": "Обществознание",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_obshhestvoznanie_10_11_ugl.pdf",
+    "sha256": "705054d8645d552870fb471ec88b2d4ca76bd9592c38bdd2403793d98fc92872",
+    "edition": "2025",
+    "id": "soo-obshchestvoznanie-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "en",
+    "name": "Английский язык",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_angl-yaz_10-11_baz.pdf",
+    "sha256": "b4d89304e0537b8f6802d7ce68fe9c0bb7955f568c7fecb1da47ef8bceeac8c3",
+    "edition": "2025",
+    "id": "soo-en-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "en",
+    "name": "Английский язык",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_anglyaz_10-11_ugl.pdf",
+    "sha256": "2a8a682c6aed5200bccf9d6f67c81ba1f6cc4f31ce14377bbced71264d3efa85",
+    "edition": "2025",
+    "id": "soo-en-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "de",
+    "name": "Немецкий язык",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_nemyaz_10-11_baz.pdf",
+    "sha256": "4a26789796df794349730fd520dc2e1e55e7d5f72c5aa9341dc90b3ea33e22df",
+    "edition": "2025",
+    "id": "soo-de-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "de",
+    "name": "Немецкий язык",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_nemyaz_10-11_ugl.pdf",
+    "sha256": "0dc6c610324dbc9ef6451671bc6513a46f878ce5fac94765ef413ae85161dbc4",
+    "edition": "2025",
+    "id": "soo-de-advanced"
+  },
+  {
+    "stage": "soo",
+    "subject": "fr2",
+    "name": "Французский язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_vi_franczuzskij_10-11.pdf",
+    "sha256": "97911782acc982c6c6b5e3ca06266c7cdf73f729bf7bac15ada518de23949498",
+    "edition": "2025",
+    "id": "soo-fr2-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "en2",
+    "name": "Английский язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_anglyaz_10-11_vi.pdf",
+    "sha256": "bdbfb55cdf79ec359affb34f52601502d897f63d12086bcf3340e2b56e92b1d9",
+    "edition": "2025",
+    "id": "soo-en2-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "de2",
+    "name": "Немецкий язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_nem-yaz_10-11_vi.pdf",
+    "sha256": "94adc588db11b51ceec4a125c41dee00eb19707d550482b641f8fb1142247ab3",
+    "edition": "2025",
+    "id": "soo-de2-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "zh2",
+    "name": "Китайский язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_vi_kit-yaz_10-11.pdf",
+    "sha256": "61638db9e12eafa809b6530ebd7c65155dd0d1f4d45ea097d76d299d2363a51f",
+    "edition": "2025",
+    "id": "soo-zh2-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "es2",
+    "name": "Испанский язык (второй иностранный)",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://edsoo.ru/wp-content/uploads/2025/07/2025_soo_frp_vi_ispanskij_10-11.pdf",
+    "sha256": "d6020efdd4693b3b877b5fb541af661495cda18c173db8dd42fdc29525c5c1d4",
+    "edition": "2025",
+    "id": "soo-es2-base"
+  },
+  {
+    "stage": "soo",
+    "subject": "fr",
+    "name": "Французский язык",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/34",
+    "sha256": "ae6eab49a9f53df75439b760ba5512ee34a594002518a1c99354e84c9a8163ab",
+    "edition": "19.08.2026",
+    "id": "soo-fr-base",
+    "section": "100"
+  },
+  {
+    "stage": "soo",
+    "subject": "fr",
+    "name": "Французский язык",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/34",
+    "sha256": "ae6eab49a9f53df75439b760ba5512ee34a594002518a1c99354e84c9a8163ab",
+    "edition": "19.08.2026",
+    "id": "soo-fr-advanced",
+    "section": "101"
+  },
+  {
+    "stage": "soo",
+    "subject": "es",
+    "name": "Испанский язык",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/34",
+    "sha256": "ae6eab49a9f53df75439b760ba5512ee34a594002518a1c99354e84c9a8163ab",
+    "edition": "19.08.2026",
+    "id": "soo-es-base",
+    "section": "102"
+  },
+  {
+    "stage": "soo",
+    "subject": "es",
+    "name": "Испанский язык",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/34",
+    "sha256": "ae6eab49a9f53df75439b760ba5512ee34a594002518a1c99354e84c9a8163ab",
+    "edition": "19.08.2026",
+    "id": "soo-es-advanced",
+    "section": "103"
+  },
+  {
+    "stage": "soo",
+    "subject": "zh",
+    "name": "Китайский язык",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/34",
+    "sha256": "ae6eab49a9f53df75439b760ba5512ee34a594002518a1c99354e84c9a8163ab",
+    "edition": "19.08.2026",
+    "id": "soo-zh-base",
+    "section": "104"
+  },
+  {
+    "stage": "soo",
+    "subject": "zh",
+    "name": "Китайский язык",
+    "level": "advanced",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/34",
+    "sha256": "ae6eab49a9f53df75439b760ba5512ee34a594002518a1c99354e84c9a8163ab",
+    "edition": "19.08.2026",
+    "id": "soo-zh-advanced",
+    "section": "105"
+  },
+  {
+    "stage": "soo",
+    "subject": "obzr",
+    "name": "Основы безопасности и защиты Родины (ОБЗР)",
+    "level": "base",
+    "grades": [
+      10,
+      11
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/34",
+    "sha256": "ae6eab49a9f53df75439b760ba5512ee34a594002518a1c99354e84c9a8163ab",
+    "edition": "19.08.2026",
+    "id": "soo-obzr-base",
+    "section": "127(1)"
+  },
+  {
+    "stage": "soo",
+    "subject": "obshchestvoznanie",
+    "name": "Обществознание",
+    "level": "base",
+    "grades": [
+      11
+    ],
+    "url": "https://fgosreestr.edsoo.ru/api/files/foop/34",
+    "sha256": "ae6eab49a9f53df75439b760ba5512ee34a594002518a1c99354e84c9a8163ab",
+    "edition": "19.08.2026",
+    "id": "soo-obshchestvoznanie-base-11",
+    "section": "123"
+  }
+]

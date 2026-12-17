@@ -5,6 +5,10 @@
     const find = (selector) => root.querySelector(selector);
     const all = (selector) => root.querySelectorAll(selector);
     const page = root.dataset.guide;
+    const school = root.dataset.school ? JSON.parse(root.dataset.school) : null;
+    const stage = find('#fg-stage');
+    let selection = null;
+    const scope = () => ({ ...school, ...selection, stage: stage?.value || school?.stage || '' });
     const contents = find('.fg-toc details');
     if (contents && matchMedia('(max-width: 960px)').matches) contents.open = false;
     const form = find('#fg-question');
@@ -21,6 +25,7 @@
     const dialog = find('#fg-dialog');
     const askPrompt = text.placeholder;
     const prompts = find('.fg-prompts');
+    const secondPrompt = prompts.lastElementChild.textContent;
     let mode = 'ask', previous = '', sourceIds = '', remaining = null;
     let pending = false;
     const track = (event, data = {}) => {
@@ -30,6 +35,52 @@
             window.ym(106465857, 'reachGoal', 'fgos_' + event);
         }
     };
+    const picker = find('.school-picker');
+    if (picker) {
+        const choices = JSON.parse(picker.dataset.choices);
+        const {grade, subject, level, kits} = picker.elements;
+        const names = [...subject.options];
+        const levels = [...level.options];
+        function syncSubjects() {
+            const gradeMap = choices[grade.value];
+            const selected = subject.value;
+            const valid = entry => !kits.checked || Boolean(entry);
+            const possible = names.filter(option => Object.values(gradeMap[option.value] || {}).some(valid));
+            subject.replaceChildren(...possible);
+            if (possible.some(o => o.value === selected)) subject.value = selected;
+            else subject.value = possible.some(o => o.value === 'matematika') ? 'matematika' : possible[0].value;
+            const byLevel = gradeMap[subject.value];
+            const oldLevel = level.value;
+            const allowed = levels.filter(o => Object.hasOwn(byLevel, o.value) && valid(byLevel[o.value]));
+            level.replaceChildren(...allowed);
+            level.value = allowed.some(o => o.value === oldLevel) ? oldLevel : allowed[0].value;
+            level.closest('label').hidden = allowed.length < 2;
+            const lesson = byLevel[level.value];
+            const shortcut = find('.school-availability a');
+            shortcut.hidden = !lesson;
+            if (lesson) shortcut.href = lesson;
+            else shortcut.removeAttribute('href');
+            find('.school-availability span').hidden = Boolean(lesson);
+        }
+        picker.addEventListener('change', () => {
+            syncSubjects();
+            selection = {grade:grade.value, subject:subject.value, level:level.value};
+            if (stage) stage.value = grade.value <= 4 ? 'noo' : grade.value <= 9 ? 'ooo' : 'soo';
+            context.hidden = false;
+            context.textContent = grade.value + ' класс · ' + subject.selectedOptions[0].text + ' · ' + level.selectedOptions[0].text;
+            clearHistory();
+            setMode(mode);
+            track('subject', selection);
+        });
+        const trackSelection = () => track('program', {grade:grade.value, subject:subject.value, level:level.value});
+        picker.addEventListener('submit', trackSelection);
+        find('.school-availability a').addEventListener('click', trackSelection);
+        syncSubjects();
+    }
+    all('[data-file]').forEach(link => link.addEventListener('click', () =>
+        track('download', {file:link.dataset.file, kit:link.closest('[id^="kit-"]')?.id || school?.grade || 'all'})));
+    all('[data-grade]').forEach(link => link.addEventListener('click', () =>
+        track('subject', {grade:link.dataset.grade, level:link.dataset.level, subject:school.subject})));
     const node = (tag, content) => {
         const el = document.createElement(tag);
         el.textContent = content;
@@ -42,6 +93,12 @@
         find('#fg-login').hidden = true;
         prompts.hidden = false;
     }
+    stage?.addEventListener('change', () => {
+        selection = null;
+        context.hidden = true;
+        clearHistory();
+        setMode(mode);
+    });
     function setMode(next) {
         if (pending) return;
         if (mode !== next) clearHistory();
@@ -50,9 +107,17 @@
         all('.fg-modes button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
         submit.querySelector('span').textContent = ask ? 'Задать вопрос' : 'Найти';
         find('.fg-hint').textContent = ask ? 'Ваш вопрос' : 'Документ, пункт или тема';
-        text.placeholder = ask ? askPrompt : 'Например, ФГОС ДО 3.2.3 или поддержка инициативы';
+        const schoolStage = scope().stage;
+        const isSchool = school || (schoolStage && schoolStage !== 'do');
+        const abbr = {noo:'НОО',ooo:'ООО',soo:'СОО'}[schoolStage] || 'ООО';
+        const sample = isSchool ? 'ФГОС ' + abbr + ', п. ' + ({noo:'40',soo:'6'}[schoolStage] || '41') : 'ФГОС ДО 3.2.3';
+        const localPrompt = selection ? 'Какие предметные результаты предусмотрены к концу ' + selection.grade + ' класса?' :
+            stage?.value && isSchool ? 'Что входит в программу ' + abbr + '?' : askPrompt;
+        text.placeholder = ask ? localPrompt : 'Например, ' + sample;
         balance.textContent = ask ? (remaining === null ? allowance : 'Осталось вопросов — ' + remaining) : 'Без ограничений по числу вопросов';
-        prompts.querySelector('button').textContent = ask ? askPrompt : 'ФГОС ДО 3.2.3';
+        prompts.querySelector('button').textContent = ask ? localPrompt : sample;
+        prompts.lastElementChild.textContent = isSchool && schoolStage ? 'Как оценивают предметные результаты ' + abbr + '?' :
+            stage?.value === 'do' ? 'Что записать после наблюдения за игрой?' : secondPrompt;
     }
     function syncExample(fromHash) {
         if (!age) return;
@@ -113,9 +178,9 @@
     function showSources(parent, sources, open = 'first') {
         sources.forEach((source, i) => {
             const details = document.createElement('details');
-            const name = source.doc === 'fgos' ? 'ФГОС ДО' : 'ФОП ДО';
+            const name = source.name || (source.doc === 'fgos' ? 'ФГОС ДО' : 'ФОП ДО');
             details.open = open === 'all' || (open === 'first' && i === 0);
-            details.append(node('summary', '[' + (i + 1) + '] ' + name + ', п. ' + source.point + ' · ' + source.edition));
+            details.append(node('summary', '[' + (i + 1) + '] ' + name + (name.startsWith('ФРП') ? ', ' : ', п. ') + source.point + ' · ' + source.edition));
             details.append(node('p', source.text));
             if (/^https:\/\//.test(source.url)) {
                 const link = node('a', 'Открыть документ ↗');
@@ -141,7 +206,7 @@
         dialog.showModal();
         track('reference', { doc: ref.dataset.doc, point: ref.dataset.point });
         try {
-            const data = await request({ mode: 'search', question: ref.textContent });
+            const data = await request({ ...scope(), mode: 'search', question: ref.textContent });
             if (key !== referenceNumber) return;
             const exact = data.sources.filter(s => s.doc === ref.dataset.doc &&
                 (s.point === ref.dataset.point || s.point.startsWith(ref.dataset.point + '.')));
@@ -160,11 +225,11 @@
         pending = true;
         status.textContent = mode === 'ask' ? 'Сверяем вопрос с документами…' : 'Ищем пункты…';
         find('#fg-login').hidden = true;
-        const controls = all('.fg-workspace button, .fg-picker select, #fg-text');
+        const controls = all('.fg-workspace button, .fg-picker select, #fg-text, #fg-stage, .school-picker input, .school-picker select, .school-picker button');
         controls.forEach(c => { c.disabled = true; });
         try {
             const data = await request({
-                mode, question, previous, source_ids: sourceIds,
+                ...scope(), mode, question, previous, source_ids: sourceIds,
                 age: age?.value || '', area: area?.value || ''
             });
             status.textContent = data.message || '';
@@ -177,7 +242,13 @@
                 status.textContent = '';
             }
             if (data.answer) turn.append(node('p', data.answer));
-            if (data.example) turn.append(node('strong', 'Пример для группы'), node('p', data.example));
+            if (data.example) turn.append(node('strong', school || data.sources[0]?.name ? 'Пример для урока' : 'Пример для группы'), node('p', data.example));
+            if (data.link?.startsWith('/fgos/shkola/')) {
+                const link = node('a',data.linkLabel);
+                link.className = 'fg-link';
+                link.href = data.link;
+                turn.append(link);
+            }
             showSources(turn, data.sources, data.mode === 'limit' ? 'none' : 'first');
             if (mode === 'search') log.replaceChildren();
             log.append(turn);

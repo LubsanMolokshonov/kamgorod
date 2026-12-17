@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/fgos-school/catalog.php';
 
 /** Даты меняются только после содержательной редакции или сверки с источниками. */
 const FGOS_GUIDE_CHECKED = '2026-12-14';
@@ -47,11 +48,11 @@ function fgosGuidePages(): array
 {
     static $pages = [
         '/fgos/' => [
-            'file' => 'home', 'label' => 'ФГОС и ФОП', 'updated' => '2026-12-14',
-            'title' => 'ФГОС и ФОП дошкольного образования — справочник для воспитателей',
-            'h1' => 'ФГОС и ФОП для воспитателей',
-            'lead' => 'Найдите нужный пункт, выберите задачу по возрасту или спросите ИИ о ситуации в вашей группе.',
-            'description' => 'Как связаны ФГОС ДО и ФОП ДО. Справочник с поиском по пунктам, задачами по возрасту, примерами для детского сада и материалами для печати.',
+            'file' => 'home', 'label' => 'ФГОС и ФОП', 'updated' => SCHOOL_UPDATED,
+            'title' => 'ФГОС и ФОП для детского сада и школы — программы и материалы',
+            'h1' => 'ФГОС и ФОП для педагогов',
+            'lead' => 'Выберите ступень образования. Найдите требование, подберите занятие для группы или скачайте материалы к уроку.',
+            'description' => 'Справочник для воспитателей и учителей 1–11 классов. ФГОС, федеральные программы, поиск по документам, примеры занятий и редактируемые материалы Word.',
             'prompt' => 'Чем ФГОС ДО отличается от ФОП ДО?',
             'course' => 2,
         ],
@@ -120,12 +121,18 @@ function fgosGuidePages(): array
             'tool' => 'Сценарий беседы', 'course' => 5,
         ],
     ];
-    return $pages;
+    static $all;
+    return $all ??= $pages + schoolGuidePages();
 }
 
 function fgosBlogLinks(): array
 {
     return [
+        'tehnologicheskaya-karta-uroka-po-fgos' => SCHOOL_ROOT . 'ooo/fop/matematika/',
+        'etapy-uroka-po-fgos' => SCHOOL_ROOT . 'komplekty/',
+        'fgos-2026-2027-izmeneniya-dlya-uchitelya' => SCHOOL_ROOT . 'izmeneniya/',
+        'metapredmetnye-rezultaty-v-nachalnoy-shkole' => SCHOOL_ROOT . 'rezultaty/',
+        'samoanaliz-otkrytogo-uroka-po-fgos' => SCHOOL_ROOT . 'ocenivanie/',
         'ugolok-eksperimentirovaniya-v-detskom-sadu' => '/fgos/do/rpps/',
         'pravila-gruppy-detskogo-sada' => '/fgos/do/',
         'kak-vybrat-kurs-povysheniya-kvalifikatsii-vospitatelyu' => '/fgos/',
@@ -147,17 +154,18 @@ function fgosRef(string $doc, string $point): string
 }
 
 /** Только выбранная редакцией программа, с тем же вариантом цены, что и на её странице. */
-function fgosCourse(PDO $db, int $id): ?array
+function fgosCourse(PDO $db, int|string $id): ?array
 {
     require_once __DIR__ . '/../classes/Database.php';
     require_once __DIR__ . '/../classes/Course.php';
     require_once __DIR__ . '/../classes/CoursePriceAB.php';
     require_once __DIR__ . '/url-helper.php';
-    $row = (new Course($db))->getById($id);
+    $courses = new Course($db);
+    $row = is_int($id) ? $courses->getById($id) : $courses->getBySlug($id);
     if (!$row || !$row['is_active'] || $row['program_type'] !== ($id === 64 ? 'pp' : 'kpk')) return null;
     // В приложении № 3 к разрешению указана конкретная программа на 620 часов.
     if ($id === 64 && (int)$row['hours'] !== 620) return null;
-    $row['url'] = getCourseUrl((string)$row['slug'], $id);
+    $row['url'] = getCourseUrl((string)$row['slug'], (int)$row['id']);
     if (!$row['url']) return null;
     $row['amount'] = CoursePriceAB::getAdjustedPrice((float)$row['price'], CoursePriceAB::getVariant(), $row['program_type']);
     return $row;

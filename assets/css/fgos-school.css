@@ -1,0 +1,123 @@
+/* Справочник школы. Для ступеней используем те же корешки, что у документов ДО. */
+.school-hubs, .school-shortcuts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-block:24px; }
+.school-hubs.school-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.school-hubs > *, .school-shortcuts a {
+    display:flex; flex-direction:column; position:relative; gap:5px; background:white;
+    border:1px solid var(--fg-rule); border-left:6px solid var(--accent,#5366cf); border-radius:14px;
+    padding:20px; font:700 20px/1.26 var(--font-sans); color:var(--fg-ink);
+}
+.school-hubs > :nth-last-child(3) { --accent:#198675; }
+.school-hubs > :nth-last-child(2) { --accent:#5366cf; }
+.school-hubs > :last-child { --accent:#a66915; }
+.school-hubs > :nth-last-child(4) { --accent:#b16987; }
+.school-hubs > * > span, .school-shortcuts span { color:var(--fg-body); font:500 15px/1.5 var(--font-text); }
+.school-hubs > a { padding-right:42px; }
+.school-hubs > a svg,.school-shortcuts svg { position:absolute; right:14px; top:calc(50% - 12px); color:var(--fg-blue); }
+.school-hubs > a:hover,.school-shortcuts a:hover { background:#f6f9ff; border-color:var(--fg-blue); }
+body .school-three h3 { margin:2px 0 10px; }
+.school-three a { font:600 16px/1.5 var(--font-sans); padding-block:6px; }
+.school-three a:hover { text-decoration:underline; }
+.school-entry { background:#e9f5ee!important; }
+body .fg-wrap .school-preschool { margin-top:42px; }
+.school-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.school-shortcuts a { padding:24px 54px 24px 26px; border:0; background:#e9f5ee; }
+.school-shortcuts a:last-child { background:#fcf4e2; }
+body .fg-wrap .school-cover {
+    background-color:#eaf0fb;
+    background-image:linear-gradient(100deg,#eaf0fb 48%,transparent 100%),
+        linear-gradient(#b8caed52 1px, transparent 1px),linear-gradient(90deg,#b8caed52 1px,transparent 1px);
+    background-size:auto,26px 26px,26px 26px;
+}
+.school-cover .fg-actions { margin-top:14px; }
+.school-cover .fg-actions a.fg-button { background:transparent; color:var(--fg-blue); padding:10px 0; margin-right:12px; }
+.school-cover .fg-actions a:hover { text-decoration:underline; }
+.school-picker { margin-top:22px; background:white; border:1px solid var(--fg-rule); border-radius:18px; padding:24px 28px 18px; }
+.fg-article .school-picker { background:#f3f6fc; margin:0 0 16px; }
+.school-picker fieldset { margin:0; padding:0; min-width:0; border:0; }
+.school-picker legend,.school-controls label,.school-scope { font:600 15px/1.4 var(--font-sans); color:var(--fg-ink); padding:0; }
+.school-grades,.school-grades span,.school-controls,.school-switch,.school-summary,.school-files { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.school-grades { margin:10px 0 20px; gap:22px; }
+.school-grades label { position:relative; cursor:pointer; }
+.school-grades input { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; }
+.school-grades b,.school-switch a {
+    display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+    min-width:46px; border:1px solid #becce0; border-radius:10px; color:var(--fg-ink);
+    background:white; font:650 17px/1.3 var(--font-sans);
+}
+.school-grades input:focus-visible + b { outline:3px solid #587bdf; outline-offset:3px; }
+.school-grades input:checked + b,.school-switch a[aria-current] { color:white; background:var(--fg-blue); border-color:var(--fg-blue); }
+.school-grades label:hover b,.school-switch a:hover { border-color:var(--fg-blue); }
+.school-controls { gap:16px; align-items:flex-end; }
+.school-controls label { display:grid; gap:8px; min-width:0; flex:1 1 184px; }
+.school-controls label:has([name="subject"]) { flex:2 1 220px; }
+.school-controls select,.school-scope select { min-width:0; width:100%; max-width:100%; border:1px solid #afbdd4; background:white; border-radius:10px; height:50px; padding:0 10px; font:500 16px/1.4 var(--font-text); }
+.school-controls .fg-button { min-height:50px; }
+.school-only,.school-availability { display:inline-flex; font:500 15px/1.45 var(--font-sans); align-items:center; margin:16px 16px 0 0; gap:8px; }
+.school-only input { width:18px; height:18px; margin:0; accent-color:var(--fg-blue); }
+.school-availability { color:var(--fg-green); font-weight:650; }
+.school-availability a.fg-link { color:inherit; font-size:inherit; }
+.school-scope { display:grid; gap:9px; margin-top:18px; min-width:0; }
+.fg-assistant .fg-ai-intro { min-width:0; }
+.fg-scene .fg-link { margin-top:20px; }
+.school-switch { margin-block:12px 20px; gap:8px; }
+.school-switch a { padding:9px 14px; font-size:15px; }
+.school-switch b { padding-right:8px; }
+.school-cite { font-size:15px; }
+.school-more { margin-top:12px; }
+.school-more summary { cursor:pointer; font-weight:600; color:var(--fg-blue); }
+body .fg-article blockquote { margin:12px 0; border-left:3px solid #aebfe8; padding:6px 0 6px 18px; color:var(--fg-body); }
+.school-more[open] summary { margin-bottom:16px; }
+body .school-more p { white-space:pre-line; padding:12px 0; border-top:1px solid var(--fg-rule); }
+body .fg-article .school-answer { padding:4px 0; }
+body .school-answer p { padding:8px 0; }
+.school-map dt { font-weight:700; margin-top:14px; }
+.school-map dd { margin:4px 0 0; }
+.school-library { margin-block:28px; }
+.school-library .school-controls .fg-link { padding-block:12px; }
+.school-summary { margin:38px 0 12px; justify-content:space-between; }
+.school-kit { display:grid; grid-template-columns:1.2fr 1fr; gap:36px; align-items:center; padding:28px 0; border-top:1px solid var(--fg-rule); }
+body .school-kit h3 { margin:8px 0; }
+.school-kit p { font-size:16px; }
+.school-kit h3 a:hover { text-decoration:underline; }
+.school-files { gap:12px 20px; margin-block:16px; }
+.school-kit .school-files { margin:0; }
+.school-files a { flex-wrap:wrap; gap:7px; }
+.school-files a small { font-size:11px; letter-spacing:.03em; }
+.school-files .fg-link small { color:#586687; }
+.school-files a:hover { text-decoration:underline; }
+.school-files .fg-button { padding:11px 16px; }
+.fg-article .school-links { grid-template-columns:minmax(0,1fr); gap:8px; }
+.fg-article .school-links h3 { margin:0 0 5px; }
+body .school-program { padding:16px 0; border-bottom:1px solid var(--fg-rule); }
+body .school-program h3 { margin:0 0 8px; font-size:19px; }
+.school-program .school-switch { margin:0; }
+.school-program .school-switch + .school-switch { margin-top:10px; }
+#choose > .fg-link { margin:12px 20px 0 0; }
+@media (max-width:1100px) {
+    .school-hubs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .school-grades span { gap:6px; }
+    .school-grades { gap:14px; }
+}
+@media (max-width:740px) {
+    .school-hubs,.school-hubs.school-three,.school-shortcuts,.school-kit { grid-template-columns:minmax(0,1fr); gap:12px; }
+    .school-picker { padding:16px; margin:16px -6px 6px; }
+    .school-grades { gap:10px; }
+    .school-grades span { gap:5px; }
+    .school-grades b { min-width:clamp(35px,10.5vw,46px); min-height:42px; }
+    .school-controls label,.school-controls label:has([name="subject"]),.school-controls .fg-button { flex-basis:100%; }
+    .school-controls { gap:12px; }
+    .school-switch b { flex-basis:100%; }
+    .school-only,.school-availability { font-size:14px; margin:12px 0 0; }
+    .school-availability { display:block; }
+    .school-cover .fg-actions a.fg-button { flex:none; margin:0; font-size:14px; }
+    .school-cover .fg-actions { gap:6px 16px; }
+    body .school-cover h1 { font-size:clamp(29px,8vw,40px); }
+    .school-kit { padding:24px 0; }
+    .school-files { flex-direction:column; align-items:flex-start; }
+    .school-library .school-controls .fg-link { padding-block:0; }
+    .school-shortcuts a { padding:18px 36px 18px 20px; }
+}
+@media print {
+    .school-picker,.school-switch,.school-files,.school-controls,.school-shortcuts { display:none; }
+    [data-school] .fg-sheet::after { content:"ФГОС-практикум     /     fgos.pro/fgos/shkola/     /     Проверка программы школы"; }
+}

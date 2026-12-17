@@ -43,8 +43,11 @@ function pageBreadcrumbs(PDO $pdo, string $path, string $canonical, string $labe
         require_once __DIR__ . '/fgos-guide.php';
         $pages = fgosGuidePages();
         $label = $pages[$path]['label'] ?? $label;
-        if ($path !== '/fgos/') $parents['/fgos/'] = $pages['/fgos/']['label'];
-        if (str_starts_with($path, '/fgos/do/')) $parents['/fgos/do/'] = $pages['/fgos/do/']['label'];
+        $parent = '/';
+        foreach (explode('/', trim($path, '/')) as $part) {
+            $parent .= $part . '/';
+            if ($parent !== $path && isset($pages[$parent])) $parents[$parent] = $pages[$parent]['label'];
+        }
     }
     if (str_starts_with($path, '/konkursy/federalnye/')) {
         $parents['/konkursy/federalnye/'] = 'Федеральные конкурсы';

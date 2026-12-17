@@ -1,3 +1,15 @@
+<div class="school-hubs">
+    <a href="/fgos/do/"><span>От двух месяцев до семи лет</span>Детский сад <?= fgosIcon('arrow') ?></a>
+    <?php foreach (SCHOOL_STAGES as $key => [$name, $grades]): ?>
+        <a href="<?= SCHOOL_ROOT . $key ?>/"><span><?= $grades ?></span><?= $name ?> <?= fgosIcon('arrow') ?></a>
+    <?php endforeach; ?>
+</div>
+<a class="fg-career-link school-entry" href="<?= SCHOOL_ROOT ?>">
+    <?= fgosIcon('book') ?><div><h2>Подготовиться к уроку</h2>
+    <p>Программы с 1 по 11 класс и 49 готовых уроков. В каждом — план, рабочий лист и проверочная с ответами.</p></div>
+    <span class="fg-link">Открыть школьный справочник <?= fgosIcon('arrow') ?></span>
+</a>
+<h2 class="school-preschool">Для воспитателя</h2>
 <div class="fg-choices">
     <a href="/fgos/do/" class="fg-document">
         <span class="fg-kicker">Стандарт · № 1155</span>
@@ -21,8 +33,8 @@
     </a>
 </div>
 <section class="fg-compare">
-    <h2>В чём разница между ФГОС и ФОП?</h2>
-    <p>ФГОС задаёт требования к дошкольному образованию. ФОП раскрывает содержание работы с детьми. Детский сад разрабатывает свою программу с опорой на оба документа.</p>
+    <h2>Чем ФГОС отличается от ФОП?</h2>
+    <p>В стандарте собраны требования к программе, условиям и результатам обучения. В федеральной программе можно найти, над чем работать с детьми конкретного возраста. Вот как это выглядит в старшей группе детского сада.</p>
     <div class="fg-scene">
         <h3>Дети пяти лет придумывают сказку</h3>
         <dl>
