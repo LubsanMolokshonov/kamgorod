@@ -8,6 +8,10 @@
 $senderName = $_sender_name ?? 'Команда ФГОС-Практикум';
 $percent = (int)($discount_percent ?? 15);
 $materialUrl = $locked_material_url ?? ($balance_url ?? '#');
+if (!empty($h22_preview)) {
+    include __DIR__ . '/material_pa_result.php';
+    return;
+}
 ob_start();
 ?>
 <div class="email-header">

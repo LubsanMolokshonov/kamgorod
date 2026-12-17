@@ -15,6 +15,7 @@
  */
 
 if (php_sapi_name() !== 'cli') {
+    http_response_code(403);
     die('CLI only');
 }
 
@@ -34,23 +35,16 @@ require_once BASE_PATH . '/classes/TelegramNotifier.php';
 
 TelegramNotifier::registerFatalHandler('process-material-generations');
 
-$lockFile = '/tmp/material_generations_cron.lock';
 const MG_BATCH_LIMIT   = 5;     // задач за один прогон
-const MG_STALE_LOCK    = 1800;  // сек — лок старше = зависший (5 задач × ~200с + буфер ≈ 1800с)
 const MG_STUCK_RUNNING = 600;   // сек — задача в 'running' дольше = воркер умер (по started_at)
 
-if (file_exists($lockFile)) {
-    $lockAge = time() - filemtime($lockFile);
-    if ($lockAge > MG_STALE_LOCK) {
-        unlink($lockFile);
-        echo date('Y-m-d H:i:s') . " - Removed stale lock.\n";
-    } else {
-        echo date('Y-m-d H:i:s') . " - Another instance running. Exit.\n";
-        exit(0);
-    }
+// Cron и запуск из AJAX не должны одновременно уйти к недоступному провайдеру.
+$lock = fopen('/tmp/material_generations_cron.lock', 'c');
+if (!$lock) exit(1);
+if (!flock($lock, LOCK_EX | LOCK_NB)) {
+    echo "Обработка генераций уже запущена.\n";
+    exit(0);
 }
-
-file_put_contents($lockFile, getmypid());
 
 $dbw = new Database($db);
 
@@ -86,11 +80,11 @@ try {
                 }
             }
         }
-        $dbw->update('material_generations', [
-            'status' => 'failed',
-            'error_message' => 'timeout: воркер не завершил задачу (recovery)',
-            'finished_at' => date('Y-m-d H:i:s'),
-        ], 'id = ?', [$gid]);
+        $dbw->execute(
+            "UPDATE material_generations SET status = 'failed', error_message = ?, finished_at = NOW()
+              WHERE id = ? AND status = 'running'",
+            ['timeout: воркер не завершил задачу (recovery)', $gid]
+        );
         echo date('Y-m-d H:i:s') . " - Recovered stuck running gid={$gid}\n";
     }
 
@@ -101,14 +95,20 @@ try {
     $processed = 0;
     foreach ($pending as $row) {
         $gid = (int)$row['id'];
-        // Освежаем mtime лока, чтобы долгая легитимная обработка не считалась зависшей.
-        @touch($lockFile);
         try {
             (new MaterialGenerator($db))->runPending($gid);
             $processed++;
         } catch (Throwable $e) {
-            // runPending уже сам пишет failed/refund; здесь только логируем неожиданное.
-            error_log("material-gen worker error (gid={$gid}): " . $e->getMessage());
+            // Клиент может быть недоступен ещё в конструкторе до захвата задачи.
+            // Полную генерацию со списанием обрабатывает только штатная логика возврата.
+            if ($e instanceof OpenRouterAIServiceException) {
+                $dbw->execute(
+                    "UPDATE material_generations SET status='failed', finished_at=NOW(), error_message=?
+                      WHERE id=? AND mode='preview' AND status='pending'",
+                    [MaterialPreviewH22::failure($e), $gid]
+                );
+            }
+            error_log("material-gen worker error (gid={$gid}): " . MaterialPreviewH22::failure($e));
         }
     }
     echo date('Y-m-d H:i:s') . " - Done. Processed: {$processed}, recovered: " . count($stuck) . "\n";
@@ -123,7 +123,6 @@ try {
         'critical'
     );
 } finally {
-    if (file_exists($lockFile)) {
-        unlink($lockFile);
-    }
+    flock($lock, LOCK_UN);
+    fclose($lock);
 }

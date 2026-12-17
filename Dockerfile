@@ -52,17 +52,19 @@ RUN echo "*/5 * * * * www-data php /var/www/html/cron/process-email-journey.php 
     && echo "*/5 * * * * www-data php /var/www/html/cron/process-webinar-emails.php >> /var/log/cron-webinar.log 2>&1" >> /etc/cron.d/email-automation \
     && echo "*/5 * * * * www-data php /var/www/html/cron/process-autowebinar-emails.php >> /var/log/cron-autowebinar.log 2>&1" >> /etc/cron.d/email-automation \
     && echo "*/5 * * * * www-data php /var/www/html/cron/process-inbound-emails.php >> /var/log/cron-inbound.log 2>&1" >> /etc/cron.d/email-automation \
-    && echo "*/5 * * * * www-data php /var/www/html/cron/process-material-emails.php >> /var/log/cron-material.log 2>&1" >> /etc/cron.d/email-automation \
+    && echo "*/5 * * * * www-data /usr/local/bin/php /var/www/html/cron/process-material-emails.php --send >> /var/log/cron-material.log 2>&1" >> /etc/cron.d/email-automation \
+    && echo "7,22,37,52 * * * * www-data /usr/local/bin/php /var/www/html/scripts/email-growth-h05.php --send >> /var/log/cron-growth-h05.log 2>&1" >> /etc/cron.d/email-automation \
     && echo "*/5 * * * * www-data php /var/www/html/cron/process-publication-formatting.php >> /var/log/cron-pub-format.log 2>&1" >> /etc/cron.d/email-automation \
     && echo "*/5 * * * * www-data php /var/www/html/cron/process-publication-images.php >> /var/log/cron-pub-images.log 2>&1" >> /etc/cron.d/email-automation \
     && echo "*/5 * * * * www-data php /var/www/html/cron/process-course-emails.php >> /var/log/cron-course.log 2>&1" >> /etc/cron.d/email-automation \
     && echo "*/15 * * * * www-data php /var/www/html/cron/payment-recovery.php >> /var/log/cron-payment-recovery.log 2>&1" >> /etc/cron.d/email-automation \
     && echo "*/10 * * * * www-data php /var/www/html/cron/process-max-course-recommendations.php --send >> /var/log/cron-max-course-recommendations.log 2>&1" >> /etc/cron.d/email-automation \
-    && echo "* * * * * www-data php /var/www/html/cron/process-material-generations.php >> /var/log/cron-material-gen.log 2>&1" >> /etc/cron.d/email-automation \
+    && echo "* * * * * www-data /usr/local/bin/php /var/www/html/cron/process-material-generations.php >> /var/log/cron-material-gen.log 2>&1" >> /etc/cron.d/email-automation \
     && echo "0 * * * * www-data php /var/www/html/cron/subscription-reminders.php >> /var/log/cron-subscription.log 2>&1" >> /etc/cron.d/email-automation \
     && chmod 0644 /etc/cron.d/email-automation \
-    && touch /var/log/cron-max-course-recommendations.log \
-    && chown www-data:www-data /var/log/cron-max-course-recommendations.log
+    && for log in cron-max-course-recommendations cron-material cron-material-gen cron-growth-h05; do \
+        install -m 0640 -o www-data -g www-data /dev/null "/var/log/$log.log" || exit 1; \
+    done
 
 # Expose port 80
 EXPOSE 80

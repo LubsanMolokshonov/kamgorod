@@ -19,6 +19,7 @@ require_once __DIR__ . '/../classes/User.php';
 require_once __DIR__ . '/../classes/Registration.php';
 require_once __DIR__ . '/../classes/OlympiadRegistration.php';
 require_once __DIR__ . '/../classes/ParticipantGroup.php';
+require_once __DIR__ . '/../classes/EmailGrowthH20.php';
 require_once __DIR__ . '/../classes/Validator.php';
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/group-pricing.php';
@@ -110,7 +111,8 @@ try {
 
     // Найти или создать аккаунт заявителя; текущий простой вход сохранен.
     $userObj = new User($db);
-    if (verifiedAccountId($db) !== null && strcasecmp($_SESSION['user_email'], $data['email']) !== 0) {
+    $accountId = verifiedAccountId($db);
+    if ($accountId !== null && strcasecmp($_SESSION['user_email'], $data['email']) !== 0) {
         echo json_encode(['success' => false, 'message' => 'Укажите почту текущего кабинета или выйдите из него.']);
         exit;
     }
@@ -135,7 +137,7 @@ try {
         if (empty($user['organization']) && !empty($accountOwnerOrg)) {
             $updateFields['organization'] = $accountOwnerOrg;
         }
-        if (verifiedAccountId($db) === (int)$userId && !empty($updateFields)) {
+        if ($accountId === (int)$userId && !empty($updateFields)) {
             $userObj->update($userId, $updateFields);
         }
     }
@@ -143,17 +145,26 @@ try {
     $size    = count($participants);
     $percent = groupDiscountPercent($size);
 
-    // Dedup-гард: повторный сабмит той же группы за 30 мин → вернуть существующую.
+    // У гостя повторы сериализует PHP-сессия, у владельца с нескольких устройств — блокировка аккаунта.
+    $db->beginTransaction();
+    if ($accountId !== null) {
+        if ($accountId !== (int)$userId) throw new DomainException('Неверный владелец заявки');
+        $lock = $db->prepare('SELECT id FROM users WHERE id = ?' . ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : ''));
+        $lock->execute([$accountId]);
+        if (!$lock->fetchColumn()) throw new DomainException('Не найден владелец заявки');
+    }
     $groupObj = new ParticipantGroup($db);
-    $duplicate = $groupObj->findRecentDuplicate((int)$userId, $productType, $productId, $size, 30);
-    if ($duplicate && (verifiedAccountId($db) === (int)$userId || isset($_SESSION['guest_group_batches'][$duplicate['id']]))) {
+    $guestBatches = $accountId === null ? array_keys($_SESSION['guest_group_batches'] ?? []) : null;
+    $duplicate = $groupObj->findRecentDuplicate((int)$userId, $productType, $productId, $participants, $data, $guestBatches);
+    if ($duplicate) {
+        $db->commit();
         echo json_encode([
             'success'          => true,
             'batch_id'         => $duplicate['id'],
             'count'            => (int)$duplicate['size'],
             'discount_percent' => (int)$duplicate['discount_percent'],
             'duplicate'        => true,
-            'redirect_url'     => '/pages/cart.php',
+            'redirect_url'     => EmailGrowthH20::redirect($db, (int)$userId, $productType, $duplicate['id'], null),
             'message'          => 'Группа уже оформлена',
         ]);
         exit;
@@ -170,9 +181,6 @@ try {
 
     $competitionType = !empty($data['competition_type']) ? trim($data['competition_type']) : null;
     $templateId      = (int)$data['template_id'];
-
-    // Транзакция: группа + N регистраций
-    $db->beginTransaction();
 
     $batchId = ParticipantGroup::generateBatchId();
     $groupObj->create([
@@ -270,7 +278,7 @@ try {
         'ids'              => $createdIds,
         'count'            => $size,
         'discount_percent' => $percent,
-        'redirect_url'     => '/pages/cart.php',
+        'redirect_url'     => EmailGrowthH20::redirect($db, (int)$userId, $productType, $batchId, $createdIds[0]),
         'message'          => 'Групповая заявка создана',
     ]);
 

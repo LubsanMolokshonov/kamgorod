@@ -6,6 +6,10 @@
  */
 $senderName = $_sender_name ?? 'Команда ФГОС-Практикум';
 $materialUrl = $locked_material_url ?? ($balance_url ?? '#');
+if (!empty($h22_preview)) {
+    include __DIR__ . '/material_pa_result.php';
+    return;
+}
 ob_start();
 ?>
 <div class="email-header">

@@ -21,6 +21,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../classes/Material.php';
+require_once __DIR__ . '/../classes/MaterialPreviewH22.php';
 require_once __DIR__ . '/../includes/material-tracking.php';
 
 // user_id прочитан — сессия больше не нужна, снимаем лок.
@@ -41,7 +42,7 @@ if ($id <= 0) {
 
 $dbw = new Database($db);
 $row = $dbw->queryOne(
-    'SELECT id, user_id, funnel_session_id, status, output_material_id, error_message
+    'SELECT id, user_id, funnel_session_id, status, mode, output_material_id, finished_at, error_message
      FROM material_generations WHERE id = ?',
     [$id]
 );
@@ -60,9 +61,11 @@ if (!$ownedByUser && !$ownedByFunnel) {
 
 $status = (string)$row['status'];
 
-if ($status === 'done' && !empty($row['output_material_id'])) {
-    $material = (new Material($db))->getById((int)$row['output_material_id']);
-    if ($material && !empty($material['slug'])) {
+if ($status === 'done') {
+    $material = $row['output_material_id'] ? (new Material($db))->getById((int)$row['output_material_id']) : null;
+    if ($material && !empty($material['slug']) && empty($row['error_message'])
+        && ($row['mode'] !== 'preview' || (!empty($row['finished_at']) && $material['status'] === 'published'
+            && (int)$material['is_generated'] === 1 && MaterialPreviewH22::sample($material) !== null))) {
         respondStatus([
             'success'      => true,
             'status'       => 'done',
@@ -79,21 +82,8 @@ if ($status === 'done' && !empty($row['output_material_id'])) {
 }
 
 if ($status === 'failed') {
-    // Понятная формулировка вместо технического error_message.
-    $raw = (string)($row['error_message'] ?? '');
-    $isAi = stripos($raw, 'openrouter') !== false
-        || stripos($raw, 'ИИ вернул') !== false
-        || stripos($raw, 'timeout') !== false
-        || stripos($raw, 'пуст') !== false;
-    $msg = $isAi
-        ? 'Сервис ИИ временно недоступен. Токены, если списывались, возвращены. Попробуйте ещё раз.'
-        : 'Не удалось сгенерировать материал. Попробуйте ещё раз или измените параметры.';
-    respondStatus([
-        'success' => true,
-        'status'  => 'failed',
-        'error'   => $msg,
-        'code'    => $isAi ? 'ai_error' : 'failed',
-    ]);
+    respondStatus(['success' => true, 'status' => 'failed'] +
+        MaterialPreviewH22::publicFailure((string)$row['error_message'], $row['mode'] === 'preview'));
 }
 
 // pending или running

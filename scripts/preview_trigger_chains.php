@@ -308,7 +308,7 @@ $emails = [
     ['Публикации', 'publication_cert_24h',     'Напоминание: оформите свидетельство о публикации', false, ['certificate_price' => 499]],
     ['Публикации', 'publication_cert_3d',      'Акция «2+1» — не упустите выгоду!', false, ['certificate_price' => 499]],
     ['Публикации', 'publication_cert_7d',      'Последний шанс: свидетельство о публикации', false, ['certificate_price' => 499]],
-    ['Публикации', 'publication_pay_1h',       'Завершите оплату свидетельства — 149 ₽', false, ['certificate_price' => 499]],
+    ['Публикации', 'publication_pay_1h',       'Заказ на свидетельство о публикации', false, ['certificate_price' => PUBLICATION_CERTIFICATE_PRICE, 'cabinet_url' => SITE_URL . '/korzina/']],
     ['Публикации', 'publication_pay_24h',      'Ваше свидетельство ожидает оплаты', false, ['certificate_price' => 499]],
     ['Публикации', 'publication_pay_3d',       'Не упустите: акция «2+1» скоро завершится!', false, ['certificate_price' => 499]],
     ['Публикации', 'publication_rejected_24h', 'Попробуйте опубликовать снова!', false, ['certificate_price' => 499]],
@@ -392,6 +392,8 @@ function buildTransactionalEmails(array $base): array {
 // Основной цикл
 // ─────────────────────────────────────────────────────────────────────────────
 $dbSubjects = fetchDbSubjects($db);
+// В цепочке тему первого письма задаёт шаблон. В старой записи осталась фиксированная цена.
+unset($dbSubjects['publication_pay_1h']);
 echo 'Тем из БД: ' . count($dbSubjects) . ($DRY_RUN ? ' | РЕЖИМ: DRY-RUN (без отправки)' : ' | РЕЖИМ: ОТПРАВКА') . "\n";
 echo 'Получатели: ' . implode(', ', $RECIPIENTS) . "\n\n";
 

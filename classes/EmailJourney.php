@@ -8,6 +8,7 @@ require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/Registration.php';
 require_once __DIR__ . '/EmailDispatcher.php';
 require_once __DIR__ . '/EmailCampaignDiscount.php';
+require_once __DIR__ . '/EmailGrowthExperiment.php';
 require_once __DIR__ . '/../includes/magic-link-helper.php';
 
 class EmailJourney {
@@ -26,8 +27,10 @@ class EmailJourney {
      * Called when user registers but doesn't pay immediately
      */
     public function scheduleForRegistration($registrationId, $userId) {
+        $live = EmailGrowthExperiment::live();
+        $clock = $live ? ', UNIX_TIMESTAMP(r.created_at) AS created_ts' : '';
         $registration = $this->db->queryOne(
-            "SELECT r.*, u.email, u.full_name, c.title as competition_title
+            "SELECT r.*, u.email, u.full_name, c.title as competition_title{$clock}
              FROM registrations r
              JOIN users u ON r.user_id = u.id
              JOIN competitions c ON r.competition_id = c.id
@@ -35,7 +38,8 @@ class EmailJourney {
             [$registrationId]
         );
 
-        if (!$registration) {
+        if (!$registration || (int)$registration['user_id'] !== (int)$userId
+            || ($live && ($registration['group_batch_id'] !== null || !$registration['created_ts']))) {
             return false;
         }
 
@@ -49,7 +53,7 @@ class EmailJourney {
         $scheduledCount = 0;
         foreach ($touchpoints as $touchpoint) {
             $scheduledAt = date('Y-m-d H:i:s',
-                strtotime($registration['created_at']) + ($touchpoint['delay_hours'] * 3600)
+                ($registration['created_ts'] ?? strtotime($registration['created_at'])) + ($touchpoint['delay_hours'] * 3600)
             );
 
             $existing = $this->db->queryOne(
@@ -60,6 +64,13 @@ class EmailJourney {
 
             if ($existing) {
                 continue;
+            }
+
+            if ($touchpoint['code'] === 'touch_1h') {
+                require_once __DIR__ . '/EmailGrowthH04.php';
+                $scheduledAt = EmailGrowthH04::firstReminderAt(
+                    $this->db, (int)$userId, (int)$registrationId, $scheduledAt
+                );
             }
 
             $this->db->insert('email_journey_log', [
@@ -125,13 +136,7 @@ class EmailJourney {
         $results = ['sent' => 0, 'failed' => 0, 'skipped' => 0];
 
         foreach ($pendingEmails as $email) {
-            $registration = $this->db->queryOne(
-                "SELECT status FROM registrations WHERE id = ?",
-                [$email['registration_id']]
-            );
-
-            if (!$registration || $registration['status'] !== 'pending') {
-                $this->updateEmailStatus($email['id'], 'skipped', 'Registration already paid or deleted');
+            if (!$this->readyForReminder($email)) {
                 $results['skipped']++;
                 continue;
             }
@@ -191,6 +196,58 @@ class EmailJourney {
         return $results;
     }
 
+    /** Перепроверяем старую очередь перед отправкой, включая задания, созданные в другом часовом поясе. */
+    private function readyForReminder(array $email): bool {
+        if (!EmailGrowthExperiment::live()) {
+            $registration = $this->db->queryOne(
+                "SELECT status FROM registrations WHERE id = ?",
+                [$email['registration_id']]
+            );
+            if (!$registration || $registration['status'] !== 'pending') {
+                $this->updateEmailStatus($email['id'], 'skipped', 'Registration already paid or deleted');
+                return false;
+            }
+            return true;
+        }
+        $row = $this->db->queryOne(
+            "SELECT UNIX_TIMESTAMP(r.created_at) AS created_ts, t.delay_hours,
+                    (SELECT e.sent_at FROM email_events e
+                      WHERE e.user_id = j.user_id AND e.chain_log_id = j.id
+                        AND e.chain_log_table = 'email_journey_log' AND e.delivery_status = 'sent'
+                      LIMIT 1) AS accepted_at
+               FROM email_journey_log j
+               JOIN registrations r ON r.id = j.registration_id AND r.user_id = j.user_id
+               JOIN users u ON u.id = r.user_id AND u.email = j.email
+               JOIN email_journey_touchpoints t ON t.id = j.touchpoint_id AND t.is_active = 1
+              WHERE j.id = ? AND j.status = 'pending' AND j.user_id = ? AND j.email = ?
+                AND r.id = ? AND r.status = 'pending' AND r.group_batch_id IS NULL
+                AND NOT EXISTS (SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id
+                                 WHERE oi.registration_id = r.id AND o.payment_status = 'succeeded')",
+            [$email['id'], $email['user_id'], $email['email'], $email['registration_id']]
+        );
+        // Транспорт уже принял письмо, но предыдущий процесс не успел закрыть задание.
+        if (!empty($row['accepted_at'])) {
+            $this->db->update('email_journey_log', ['status' => 'sent', 'sent_at' => $row['accepted_at']],
+                "id = ? AND status = 'pending'", [$email['id']]);
+            return false;
+        }
+        $first = $email['touchpoint_code'] === 'touch_1h';
+        $created = (int)($row['created_ts'] ?? 0);
+        $due = $created + ($first ? 1 : (int)($row['delay_hours'] ?? 0)) * 3600;
+        if ($created <= 0 || time() >= ($first ? $created : $due) + 86400) {
+            $this->db->update('email_journey_log', [
+                'status' => 'skipped', 'error_message' => 'Изменились условия или истёк срок напоминания'
+            ], "id = ? AND status = 'pending'", [$email['id']]);
+            return false;
+        }
+        if (time() < $due) {
+            $this->db->update('email_journey_log', ['scheduled_at' => date('Y-m-d H:i:s', $due)],
+                "id = ? AND status = 'pending'", [$email['id']]);
+            return false;
+        }
+        return true;
+    }
+
     /**
      * Send a single journey email
      */
@@ -222,26 +279,35 @@ class EmailJourney {
                 'touchpoint_code' => $emailData['touchpoint_code']
             ];
 
-            // Рекомендация курсов (ПП → КПК) — только в первом письме цепочки.
+            // H14 заменяет рекомендации помощью с конкретной заявкой только в варианте B.
             if (($emailData['touchpoint_code'] ?? '') === 'touch_1h') {
-                require_once BASE_PATH . '/includes/email-course-recommendation.php';
-                $reco = getCourseRecommendationsForEmail(
-                    $this->pdo,
-                    !empty($emailData['user_id']) ? (int)$emailData['user_id'] : null,
-                    'competition'
-                );
-                $templateData['pp_course']  = $reco['pp'];
-                $templateData['kpk_course'] = $reco['kpk'];
+                require_once __DIR__ . '/EmailGrowthH14.php';
+                $help = EmailGrowthH14::forEmail($this->pdo, $emailData);
+                if ($help !== null) {
+                    $templateData['registrationHelp'] = $help;
+                } elseif (EmailGrowthExperiment::live()) {
+                    $templateData['hideUnverifiedPrice'] = true;
+                } else {
+                    require_once BASE_PATH . '/includes/email-course-recommendation.php';
+                    $reco = getCourseRecommendationsForEmail(
+                        $this->pdo,
+                        !empty($emailData['user_id']) ? (int)$emailData['user_id'] : null,
+                        'competition'
+                    );
+                    $templateData['pp_course']  = $reco['pp'];
+                    $templateData['kpk_course'] = $reco['kpk'];
+                }
             }
 
-            // Поздние касания: закрепляем персональную скидку, которая
-            // применяется в корзине автоматически через EmailCampaignDiscount::getActive().
-            // Скидка обновляется (upsert по uniq campaign_code+user_id), поэтому повторная
-            // отправка/второе касание просто продлевают срок.
+            // На третий день сначала проверяем условия, затем фактическое право в корзине.
             $discountHoursByTouch = ['touch_3d' => 72, 'touch_7d' => 48];
             $touchCode = $emailData['touchpoint_code'] ?? '';
-            if (isset($discountHoursByTouch[$touchCode])) {
-                $discountRate = 0.10;
+            $discountRate = 0.10;
+            if ($touchCode === 'touch_3d') {
+                require_once __DIR__ . '/EmailGrowthH23.php';
+                $h23 = EmailGrowthH23::decide($this->pdo, $emailData, $discountRate, $discountHoursByTouch[$touchCode]);
+            }
+            if (isset($discountHoursByTouch[$touchCode]) && ($h23['grant'] ?? true)) {
                 $discountHours = $discountHoursByTouch[$touchCode];
                 try {
                     EmailCampaignDiscount::upsert(
@@ -258,6 +324,9 @@ class EmailJourney {
                 } catch (\Throwable $e) {
                     $this->log("DISCOUNT_ERROR | User {$emailData['user_id']} | " . $e->getMessage());
                 }
+            }
+            if (isset($h23)) {
+                $emailData['email_subject'] = EmailGrowthH23::prepareLetter($this->pdo, $emailData, $h23, $templateData);
             }
 
             require_once __DIR__ . '/CourseEmailChain.php';

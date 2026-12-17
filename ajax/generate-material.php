@@ -106,26 +106,17 @@ if ($typeForValidation
     respond(['success' => false, 'error' => 'Выберите программу (ФГОС/ФОП)', 'code' => 'program_required'], 400);
 }
 
-// Лимит бесплатных превью-генераций (защита от слива денег на ИИ)
-$rateError = materialPreviewRateLimit($db, $userId, $funnelSessionId, $ip);
-if ($rateError !== null) {
-    respond(['success' => false, 'error' => $rateError, 'code' => 'rate_limited'], 429);
-}
-
 try {
+    if ((new MaterialPreviewH22($db))->paused()) {
+        respond(['success' => false] + MaterialPreviewH22::publicFailure(MaterialPreviewH22::PAUSED, true), 503);
+    }
+    $rateError = materialPreviewRateLimit($db, $userId, $funnelSessionId, $ip);
+    if ($rateError !== null) {
+        respond(['success' => false, 'error' => $rateError, 'code' => 'rate_limited'], 429);
+    }
     $generator = new MaterialGenerator($db);
     // Async: только ставим задачу в очередь — ИИ не вызываем в этом запросе.
     $generationId = $generator->enqueue($userId, $typeSlug, $params, 'preview', $funnelSessionId, $ip);
-
-    // Залогиненному, не оплатившему скачивание, — запланировать дожим preview_abandon
-    if ($userId !== null) {
-        try {
-            require_once __DIR__ . '/../classes/MaterialTokenEmailChain.php';
-            (new MaterialTokenEmailChain($db))->schedulePreviewAbandon($userId);
-        } catch (Throwable $e) {
-            error_log('generate schedulePreviewAbandon: ' . $e->getMessage());
-        }
-    }
 
     // Немедленно запускаем фонового воркера (не ждём 1-минутного cron-fallback).
     // Lock-файл внутри воркера не даст дублей, атомарный pending→running — тоже.
@@ -150,10 +141,13 @@ try {
         'generation_id' => $generationId,
         'status_url'    => '/ajax/material-generation-status.php?id=' . $generationId,
     ]);
+} catch (OpenRouterAIServiceException $e) {
+    error_log('MaterialGenerator: сервис недоступен при постановке в очередь');
+    respond(['success' => false] + MaterialPreviewH22::publicFailure(MaterialPreviewH22::PAUSED, true), 503);
 } catch (NotEnoughTokensException $e) {
     respond([
         'success' => false,
-        'error' => $e->getMessage(),
+        'error' => 'Недостаточно токенов.',
         'code' => 'not_enough_tokens',
         'tokens_left' => (new UserTokens($db))->getBalance((int)$userId),
         'buy_url' => '/material-balance/',
@@ -161,11 +155,11 @@ try {
 } catch (InvalidArgumentException $e) {
     respond([
         'success' => false,
-        'error' => $e->getMessage(),
+        'error' => 'Неизвестный тип материала.',
         'code' => 'invalid_type',
     ], 400);
 } catch (Throwable $e) {
-    error_log('MaterialGenerator enqueue error: ' . $e->getMessage());
+    error_log('MaterialGenerator enqueue error: ' . get_class($e));
     respond([
         'success' => false,
         'error' => 'Внутренняя ошибка. Если она повторится — напишите в поддержку.',

@@ -66,6 +66,10 @@ class PublicationEmailChain {
                        p.published_at,p.moderated_at,p.moderation_comment,
                        UNIX_TIMESTAMP(p.created_at) AS created_ts,
                        u.full_name,u.email,pc.price AS cert_price,
+                       (SELECT MAX(CASE WHEN item.is_free_promotion=1 OR item.covered_by_subscription=1
+                                        THEN 0 ELSE item.price END)
+                        FROM order_items item WHERE item.order_id=o.id AND item.certificate_id=pc.id
+                        HAVING COUNT(*)=1) AS order_cert_price,
                        o.id AS order_id,o.payment_status,UNIX_TIMESTAMP(o.created_at) AS order_ts,
                        EXISTS (SELECT 1 FROM publication_email_log l
                                JOIN publication_email_touchpoints tp ON tp.id=l.touchpoint_id
@@ -304,6 +308,31 @@ class PublicationEmailChain {
              WHERE id=? AND status='pending' AND attempts=?", [$id,$log['attempts']]
         );
         if (!$claimed) return 'skipped';
+
+        $h17 = null;
+        if ($tp['code'] === 'pub_pay_3d' && $tp['email_template'] === 'publication_pay_3d'
+            && is_file(__DIR__ . '/EmailGrowthExperiment.php')) {
+            require_once __DIR__ . '/EmailGrowthExperiment.php';
+            $userId = (int)$pub['user_id'];
+            $publicationId = (int)$pub['publication_id'];
+            $h17 = EmailGrowthExperiment::variant($this->pdo, 17, $userId, $publicationId);
+            if ($h17 === 'A') {
+                // Контроль без письма. Снимаем попытку, зарезервированную при захвате записи.
+                $skipped = $this->db->execute(
+                    "UPDATE publication_email_log SET status='skipped',attempts=attempts-1,sent_at=NULL,
+                     error_message='H17: контроль без третьего письма'
+                     WHERE id=? AND status='pending' AND error_message='sending'", [$id]
+                );
+                if ($skipped) {
+                    EmailGrowthExperiment::event($this->pdo, 17, $userId, 'skipped', $publicationId);
+                }
+                return 'skipped';
+            }
+            if ($h17 === 'B') {
+                $pub['h17_help'] = true;
+            }
+        }
+
         try {
             EmailDispatcher::send($this->message($pub, $tp, $id));
         } catch (Throwable $e) {
@@ -330,7 +359,11 @@ class PublicationEmailChain {
             );
             return 'deferred';
         }
-        return $this->finish($id, 'sent');
+        $status = $this->finish($id, 'sent');
+        if ($h17 === 'B') {
+            EmailGrowthExperiment::event($this->pdo, 17, $userId, 'sent', $publicationId);
+        }
+        return $status;
     }
 
     private function finish(int $id, string $status, ?string $reason = null): string {
@@ -394,9 +427,21 @@ class PublicationEmailChain {
     private function message(array $pub, array $tp, int $id): array {
         $sender = CourseEmailChain::pickPersonalSender($pub['email']);
         $unsubscribe = SITE_URL . '/pages/unsubscribe.php?token=' . rawurlencode($this->generateUnsubscribeToken($pub['email']));
+        $certificate_price = $pub['cert_price'];
+        $h06Preview = false;
+        if ($tp['chain_type'] === 'payment_reminder' && $tp['code'] === 'pub_pay_1h'
+            && $tp['email_template'] === 'publication_pay_1h') {
+            // Цена конкретной позиции до общих скидок заказа. Исправление действует и без H06.
+            $certificate_price = (float)($pub['order_cert_price'] ?? $certificate_price);
+            if ($pub['order_id'] && isset($pub['order_cert_price']) && $certificate_price > 0
+                && $certificate_price === (float)$pub['cert_price']) {
+                require_once __DIR__ . '/EmailGrowthH06.php';
+                $h06Preview = EmailGrowthH06::usePreview($this->pdo, $pub);
+            }
+        }
         $target = match ($tp['chain_type']) {
             'cert_reminder' => '/sertifikat-publikacii/?id=' . (int)$pub['publication_id'],
-            'payment_reminder' => '/korzina/',
+            'payment_reminder' => $h06Preview ? '/sertifikat-publikacii/?id=' . (int)$pub['publication_id'] : '/korzina/',
             'rejected_retry' => '/opublikovat/',
         };
         $url = generateMagicUrl($pub['user_id'], $target, 7, [
@@ -415,7 +460,6 @@ class PublicationEmailChain {
         }
         $publication_title = $pub['publication_title'];
         $subscription_only = defined('PRICING_AB_ACTIVE') && PRICING_AB_ACTIVE;
-        $certificate_price = $pub['cert_price'];
         $certificate_url = $cabinet_url = $submit_url = $url;
         $unsubscribe_url = $unsubscribe;
         $sender_signature = $sender['from_name'];

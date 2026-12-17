@@ -10,6 +10,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../classes/Olympiad.php';
 require_once __DIR__ . '/../classes/OlympiadQuiz.php';
+require_once __DIR__ . '/../classes/OlympiadResultH03.php';
 require_once __DIR__ . '/../includes/session.php';
 
 // Get result ID from URL
@@ -29,6 +30,26 @@ if (!$result || !canAccessPurchaseResource($db, 'olympiad_result', $resultId, (i
     exit;
 }
 
+$resultOwnerId = (int)$result['user_id'];
+$placement = in_array($result['placement'], ['1', '2', '3'], true) ? $result['placement'] : null;
+$requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($requestMethod === 'POST' && isset($_POST['h03_event'])) {
+    if ($placement) {
+        OlympiadResultH03::track($db, $resultOwnerId, $resultId, $_POST);
+    }
+    http_response_code(204);
+    exit;
+}
+
+$resultRegistration = $placement ? OlympiadResultH03::registration($db, $resultOwnerId, $resultId) : null;
+$diplomaPaid = in_array($resultRegistration['status'] ?? null, ['paid', 'diploma_ready'], true);
+$h03Variant = null;
+if ($placement && !$resultRegistration && $requestMethod === 'GET'
+    && !str_contains($_SERVER['HTTP_SEC_PURPOSE'] ?? $_SERVER['HTTP_PURPOSE'] ?? '', 'prefetch')) {
+    $h03Variant = OlympiadResultH03::variant($db, $resultOwnerId, $resultId, true);
+}
+$h03B = $h03Variant === 'B';
+
 // Гость видит только сведения, которые ввёл в этой заявке.
 if (verifiedAccountId($db) === null) {
     $submitted = $_SESSION['guest_result_details'][$resultId] ?? [];
@@ -38,7 +59,6 @@ if (verifiedAccountId($db) === null) {
 // Extract result data
 $score = intval($result['score']);
 $totalQuestions = intval($result['total_questions']);
-$placement = $result['placement']; // '1', '2', '3', or null
 $olympiadTitle = $result['olympiad_title'];
 $olympiadSlug = $result['olympiad_slug'];
 $olympiadId = $result['olympiad_id'];
@@ -58,7 +78,8 @@ $diplomaCtaLabel = olympiadDiplomaCta((float)$diplomaPrice, $pmIsSubscriber, $pm
 // Кросс-сейл «2+1»: родственные олимпиады (та же аудитория/предмет).
 // Показываем только тем, кто заработал диплом (есть мотивация добрать до 3).
 $relatedOlympiads = [];
-if ($placement && !$pmIsSubscriber && !$pmSubscriptionOnly) {
+$showResultPromo = !$pmIsSubscriber && !$pmSubscriptionOnly;
+if ($placement && ($h03B || $showResultPromo)) {
     $relatedOlympiads = (new Olympiad($db))->getRelatedOlympiads((int)$olympiadId, 3);
 }
 
@@ -114,6 +135,7 @@ $prefillCity = $result['city'] ?? '';
 // Если в профиле не хватает organization или city (легаси-пользователи) —
 // fallback на полную форму /olimpiada-diplom/{result_id}.
 $canQuickCheckout = $placement
+    && !$h03B && !$diplomaPaid && !$pmSubscriptionOnly
     && !empty($prefillEmail)
     && !empty($prefillFio)
     && !empty($prefillOrg)
@@ -816,13 +838,119 @@ include __DIR__ . '/../includes/header.php';
         padding-bottom: 96px;
     }
 }
+
+.olympiad-quickform .olympiad-quickform-agreement {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #475569;
+    margin-bottom: 16px;
+}
+.olympiad-quickform-agreement input { width: 18px; height: 18px; flex-shrink: 0; }
+@media (max-width: 480px) {
+    .olympiad-quickform .olympiad-cta-primary { padding-inline: 10px; text-wrap: balance; }
+    .olympiad-quickform-input input { font-size: 16px; }
+}
+
+<?php if ($h03B): ?>
+/* H03. Результат и данные диплома на одном экране. */
+main:has(> .olympiad-h03) { margin-top: 0; }
+.olympiad-h03 { font-family: Onest, sans-serif; color: #182e47; }
+.olympiad-h03 .olympiad-result-card { padding: clamp(20px, 5vw, 36px); }
+.olympiad-h03-heading { display: flex; align-items: center; gap: 18px; text-align: left; }
+.olympiad-h03-heading svg { display: block; width: clamp(48px, 12vw, 72px); height: auto; }
+.olympiad-h03-heading h1 {
+    color: inherit;
+    font-size: clamp(20px, 4vw, 28px);
+    line-height: 1.2;
+    margin: 0 0 6px;
+    text-wrap: balance;
+}
+.olympiad-h03-heading p, .olympiad-h03-note {
+    font-size: 15px;
+    color: #52657a;
+    line-height: 1.45;
+    margin: 0;
+}
+.olympiad-h03-details {
+    border-block: 1px solid #dfe6ef;
+    margin: 24px 0 20px;
+    padding: 22px 0;
+    text-align: left;
+}
+.olympiad-h03-details h2 { font-size: 20px; color: inherit; margin: 0 0 16px; line-height: 1.25; }
+.olympiad-h03-details dl { display: grid; grid-template-columns: auto 1fr; gap: 12px 20px; margin: 0; }
+.olympiad-h03-details dt { font-size: 15px; color: #52657a; }
+.olympiad-h03-details dd { margin: 0; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.olympiad-h03-details dd:first-of-type { font-weight: 700; }
+.olympiad-h03-note { margin: 0 auto 16px; max-width: 430px; text-wrap: pretty; }
+.olympiad-h03 .olympiad-cta-primary {
+    padding: 16px 12px;
+    background: #075dcc;
+    box-shadow: none;
+    line-height: 1.3;
+    text-wrap: balance;
+}
+.olympiad-h03 .olympiad-cta-primary:hover { background: #064da8; }
+.olympiad-h03 .olympiad-cta-secondary { padding: 10px 0; border: 0; color: #455f7b; }
+.olympiad-h03 .olympiad-cta-secondary:hover { text-decoration: underline; }
+.olympiad-h03 .olympiad-upsell { background: none; border: 0; padding: 0; }
+.olympiad-h03 .olympiad-upsell-title { color: inherit; font-size: 20px; text-align: left; }
+.olympiad-h03 .olympiad-upsell-card { border-color: #dfe6ef; overflow-wrap: anywhere; }
+.olympiad-h03 .olympiad-upsell-card:hover { border-color: #075dcc; box-shadow: none; }
+.olympiad-h03 .olympiad-upsell-card-foot { gap: 5px; flex-wrap: wrap; }
+.olympiad-h03 .olympiad-upsell-free { color: #117447; }
+.olympiad-h03 .olympiad-upsell-go, .olympiad-h03 .olympiad-upsell-cross a { color: #075dcc; }
+.olympiad-h03 .olympiad-upsell-cross { color: #52657a; }
+@media (max-width: 540px) {
+    .olympiad-h03 .olympiad-result-card { padding: 20px 16px 12px; }
+    .olympiad-h03-heading { gap: 12px; }
+    .olympiad-h03-heading p, .olympiad-h03-note { font-size: 14px; }
+    .olympiad-h03-details { margin: 16px 0; padding: 16px 0; }
+    .olympiad-h03-details h2 { font-size: 18px; margin-bottom: 12px; }
+    .olympiad-h03-details dl { grid-template-columns: 1fr; gap: 3px; }
+    .olympiad-h03-details dt { font-size: 13px; }
+    .olympiad-h03-details dt:not(:first-child) { margin-top: 8px; }
+    .olympiad-h03-details dd { font-size: 16px; }
+    .olympiad-h03 .olympiad-cta-section { gap: 6px; }
+}
+<?php endif; ?>
 </style>
 
-<div class="olympiad-result-page">
+<div class="olympiad-result-page<?= $h03B ? ' olympiad-h03' : '' ?>">
     <div class="olympiad-result-container">
 
         <div class="olympiad-result-card">
 
+            <?php if ($h03B): ?>
+            <div class="olympiad-h03-heading">
+                <span aria-hidden="true"><?= $display['medal'] ?></span>
+                <div>
+                    <h1>Ваш результат — <?= (int)$placement ?>&nbsp;место</h1>
+                    <p><?= $score ?> из <?= $totalQuestions ?> ответов верны</p>
+                </div>
+            </div>
+            <div class="olympiad-h03-details">
+                <h2>Проверьте данные для диплома</h2>
+                <dl>
+                    <dt>Участник</dt>
+                    <dd><?= trim((string)$fullName) !== '' ? htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') : 'Укажите ФИО при оформлении' ?></dd>
+                    <dt>Олимпиада</dt>
+                    <dd><?= htmlspecialchars($olympiadTitle, ENT_QUOTES, 'UTF-8') ?></dd>
+                </dl>
+            </div>
+            <p class="olympiad-h03-note">
+                <?php if ($pmIsSubscriber): ?>
+                    Диплом входит в вашу подписку. Доплата не нужна.
+                <?php elseif ($pmSubscriptionOnly): ?>
+                    Для диплома нужна подписка. Выбрать тариф можно при оформлении.
+                <?php else: ?>
+                    Дальше можно исправить данные и выбрать шаблон диплома.
+                <?php endif; ?>
+            </p>
+            <?php else: ?>
             <!-- Medal -->
             <div class="olympiad-result-medal">
                 <?php echo $display['medal']; ?>
@@ -867,13 +995,28 @@ include __DIR__ . '/../includes/header.php';
             <?php if (!empty($fullName) && !$canQuickCheckout): ?>
             <p class="olympiad-result-name">Участник: <strong><?php echo htmlspecialchars($fullName); ?></strong></p>
             <?php endif; ?>
+            <?php endif; ?>
 
             <!-- CTA Buttons -->
             <div class="olympiad-cta-section" id="olympiad-quickform">
 
-                <?php if ($canQuickCheckout): ?>
+                <?php if ($diplomaPaid): ?>
+                    <?php $paidId = (int)$resultRegistration['id']; ?>
+                    <?php if (canAccessPurchaseResource($db, 'olympiad_reg', $paidId, $resultOwnerId)): ?>
+                        <a class="olympiad-cta-primary" href="/ajax/download-olympiad-diploma.php?id=<?= $paidId ?>&amp;type=participant">Скачать диплом</a>
+                        <?php if (!empty($resultRegistration['has_supervisor'])): ?>
+                            <a class="olympiad-cta-secondary" href="/ajax/download-olympiad-diploma.php?id=<?= $paidId ?>&amp;type=supervisor">Скачать диплом руководителя</a>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <a class="olympiad-cta-primary" href="/kabinet/">Войти в кабинет, чтобы скачать диплом</a>
+                    <?php endif; ?>
+                <?php elseif ($h03B): ?>
+                    <a class="olympiad-cta-primary" href="/olimpiada-diplom/<?= $resultId ?>/">
+                        <?= htmlspecialchars($diplomaCtaLabel, ENT_QUOTES, 'UTF-8') ?>
+                    </a>
+                <?php elseif ($canQuickCheckout): ?>
                 <div class="olympiad-quickform">
-                    <p class="olympiad-quickform-title">Ваш диплом готов</p>
+                    <p class="olympiad-quickform-title">Оформление диплома</p>
                     <p class="olympiad-quickform-hint">Проверьте данные — именно так они будут указаны в дипломе.</p>
 
                     <div class="olympiad-diploma-preview" id="olympiadDiplomaPreviewBox">
@@ -899,6 +1042,16 @@ include __DIR__ . '/../includes/header.php';
                             <span class="value"><?php echo htmlspecialchars($prefillEmail); ?></span>
                         </div>
                     </div>
+                    <div class="olympiad-quickform-input">
+                        <label for="olympiadQuickPhone">Телефон для связи</label>
+                        <input type="tel" id="olympiadQuickPhone" name="phone" autocomplete="tel" required>
+                    </div>
+                    <label class="olympiad-quickform-agreement">
+                        <input type="checkbox" id="olympiadQuickAgreement" required>
+                        <span>Принимаю условия <a href="/pages/terms.php" target="_blank" rel="noopener">пользовательского соглашения</a>
+                            и даю согласие на обработку персональных данных в соответствии с
+                            <a href="/pages/privacy.php" target="_blank" rel="noopener">политикой конфиденциальности</a>.</span>
+                    </label>
                     <button type="button" id="olympiadQuickSubmit" class="olympiad-cta-primary">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M9 12L11 14L15 10M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -930,16 +1083,21 @@ include __DIR__ . '/../includes/header.php';
                 </a>
             </div>
 
+            <?php if (!$h03B): ?>
             <!-- Olympiad Info -->
             <div class="olympiad-result-info">
                 Олимпиада: <strong><?php echo htmlspecialchars($olympiadTitle); ?></strong>
             </div>
+            <?php endif; ?>
 
         </div>
 
         <?php if ($placement && !empty($relatedOlympiads)): ?>
         <!-- Cross-sell 2+1 (рычаги 1 и 3) -->
         <div class="olympiad-upsell">
+            <?php if ($h03B): ?>
+                <h2 class="olympiad-upsell-title">Похожие олимпиады</h2>
+            <?php else: ?>
             <div class="olympiad-upsell-head">
                 <span class="olympiad-upsell-badge">🎁 Акция «2+1»</span>
                 <h2 class="olympiad-upsell-title">Соберите три диплома в одной корзине</h2>
@@ -947,6 +1105,7 @@ include __DIR__ . '/../includes/header.php';
                     Среди трёх индивидуальных заявок бесплатной станет самая недорогая. Для групп действуют отдельные скидки.
                 </p>
             </div>
+            <?php endif; ?>
 
             <div class="olympiad-upsell-grid">
                 <?php foreach ($relatedOlympiads as $rel): ?>
@@ -965,17 +1124,24 @@ include __DIR__ . '/../includes/header.php';
                 <?php endforeach; ?>
             </div>
 
+            <?php if ($h03B && $showResultPromo): ?>
+            <p class="olympiad-upsell-cross">
+                По акции «2+1» самая недорогая из трёх индивидуальных заявок в одной корзине станет бесплатной.
+                В акции участвуют также <a href="/konkursy/">конкурсы</a> и <a href="/vebinary/">вебинары</a>.
+            </p>
+            <?php elseif (!$h03B): ?>
             <p class="olympiad-upsell-cross">
                 Или соберите комплект из <a href="/konkursy/">конкурсов</a> и
                 <a href="/vebinary/">вебинаров</a> — для индивидуальных заявок действует акция «2+1».
             </p>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
 
     </div>
 </div>
 
-<?php if ($placement): ?>
+<?php if ($placement && !$h03B && !$diplomaPaid): ?>
 <div class="olympiad-sticky-cta" aria-hidden="true">
     <?php if ($canQuickCheckout): ?>
         <a href="#olympiad-quickform" class="olympiad-cta-primary" id="olympiadStickyCta">
@@ -987,6 +1153,48 @@ include __DIR__ . '/../includes/header.php';
         </a>
     <?php endif; ?>
 </div>
+<?php endif; ?>
+
+<?php if ($h03Variant !== null): ?>
+<script>
+(function () {
+    'use strict';
+    const sent = new Set();
+    function track(event) {
+        if (sent.has(event)) return;
+        sent.add(event);
+        const body = new FormData();
+        body.append('h03_event', event);
+        body.append('csrf_token', <?= json_encode($csrfToken) ?>);
+        fetch('/olimpiada-rezultat/<?= $resultId ?>/', {
+            method: 'POST', credentials: 'same-origin', body, keepalive: true
+        }).catch(function () {});
+    }
+
+    // Учитываем видимый результат в обеих группах, даже если кнопка ниже экрана.
+    const card = document.querySelector('.olympiad-result-card');
+    function shown() {
+        if (document.visibilityState !== 'visible') return;
+        const rect = card.getBoundingClientRect();
+        if (rect.top >= window.innerHeight || rect.bottom <= 0) return;
+        track('shown');
+        document.removeEventListener('visibilitychange', shown);
+        window.removeEventListener('scroll', shown);
+    }
+    document.addEventListener('visibilitychange', shown);
+    window.addEventListener('scroll', shown, { passive: true });
+    shown();
+    document.querySelectorAll(
+        '.olympiad-cta-section .olympiad-cta-primary, .olympiad-quickform-edit, .olympiad-sticky-cta a:not([href^="#"])'
+    ).forEach(function (action) {
+        action.addEventListener('click', function (event) {
+            if (!event.isTrusted) return;
+            if (action.id === 'olympiadQuickSubmit' && card.querySelector('input:invalid')) return;
+            track('clicked');
+        });
+    });
+})();
+</script>
 <?php endif; ?>
 
 <?php if ($canQuickCheckout): ?>
@@ -1007,8 +1215,7 @@ include __DIR__ . '/../includes/header.php';
         city: <?php echo json_encode($prefillCity); ?>,
         competition_type: 'всероссийская',
         participation_date: <?php echo json_encode(date('Y-m-d')); ?>,
-        placement: <?php echo json_encode((string)$placement); ?>,
-        agreement: '1'
+        placement: <?php echo json_encode((string)$placement); ?>
     };
 
     function showError(msg) {
@@ -1058,6 +1265,9 @@ include __DIR__ . '/../includes/header.php';
     })();
 
     btn.addEventListener('click', function() {
+        var phone = document.getElementById('olympiadQuickPhone');
+        var agreement = document.getElementById('olympiadQuickAgreement');
+        if (!phone.reportValidity() || !agreement.reportValidity()) return;
         btn.disabled = true;
         var originalHTML = btn.innerHTML;
         btn.innerHTML = '<span>Добавляем в корзину…</span>';
@@ -1065,6 +1275,8 @@ include __DIR__ . '/../includes/header.php';
 
         var formData = new FormData();
         Object.keys(payload).forEach(function(k) { formData.append(k, payload[k]); });
+        formData.append('phone', phone.value);
+        formData.append('agreement', '1');
 
         fetch('/ajax/save-olympiad-registration.php', {
             method: 'POST',

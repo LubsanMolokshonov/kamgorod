@@ -85,6 +85,10 @@ try {
     // Add certificate URL if passed
     if ($result['passed']) {
         $response['certificate_url'] = '/pages/webinar-certificate.php?registration_id=' . $registrationId;
+        require_once __DIR__ . '/../classes/EmailGrowthH09.php';
+        if (EmailGrowthH09::afterPass($db, $registrationId, $userId, $result['result_id']) === 'B') {
+            $response['show_certificate_now'] = true;
+        }
     }
 
     echo json_encode($response, JSON_UNESCAPED_UNICODE);

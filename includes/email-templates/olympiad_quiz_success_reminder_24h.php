@@ -4,6 +4,25 @@
  * Напоминание оформить диплом
  */
 $footer_reason = 'прошли олимпиаду на нашем портале';
+$total = (int)($total_questions ?? 10);
+if (!empty($h15_result_url)) {
+    $footer_reason = 'Вы получили это письмо, потому что прошли олимпиаду на портале «ФГОС-практикум»';
+    ob_start();
+    ?>
+    <p>Здравствуйте<?= empty($user_name) ? '' : ', ' . htmlspecialchars($user_name, ENT_QUOTES, 'UTF-8') ?>!</p>
+    <p>Ваш результат на олимпиаде «<?= htmlspecialchars($olympiad_title, ENT_QUOTES, 'UTF-8') ?>» сохранён.
+        Вы правильно ответили на <?= (int)$score ?> из <?= $total ?> вопросов и заняли
+        <strong><?= htmlspecialchars($placement_text, ENT_QUOTES, 'UTF-8') ?></strong>.</p>
+    <p>Проходить тест заново не нужно. Если хотите оформить диплом, откройте результат
+        и проверьте данные участника.</p>
+    <p><a href="<?= htmlspecialchars($h15_result_url, ENT_QUOTES, 'UTF-8') ?>">Открыть мой результат</a></p>
+    <p>Это личная ссылка для входа. Она действует семь дней. Не пересылайте её другим людям.</p>
+    <?php
+    $content = ob_get_clean();
+    include __DIR__ . '/_personal_layout.php';
+    return;
+}
+
 $utm = 'utm_source=email&utm_campaign=olympiad-quiz-24h';
 ob_start();
 ?>
@@ -20,7 +39,7 @@ ob_start();
 <div class="email-content">
     <p class="greeting">Здравствуйте, <?php echo htmlspecialchars($user_name); ?>!</p>
 
-    <p>Вчера вы блестяще прошли олимпиаду <strong>"<?php echo htmlspecialchars($olympiad_title); ?>"</strong> и заняли <strong><?php echo htmlspecialchars($placement_text); ?></strong> с результатом <strong><?php echo intval($score); ?> из 10</strong>.</p>
+    <p>Вчера вы блестяще прошли олимпиаду <strong>"<?php echo htmlspecialchars($olympiad_title); ?>"</strong> и заняли <strong><?php echo htmlspecialchars($placement_text); ?></strong> с результатом <strong><?php echo intval($score); ?> из <?= $total ?></strong>.</p>
 
     <p>Но вы ещё не оформили диплом. Не упустите возможность подтвердить свой результат официальным документом!</p>
 
@@ -28,7 +47,7 @@ ob_start();
         <span class="badge badge-orange">Диплом не оформлен</span>
         <h3><?php echo htmlspecialchars($olympiad_title); ?></h3>
         <div class="competition-details">
-            <p><strong>Результат:</strong> <?php echo intval($score); ?> из 10, <?php echo htmlspecialchars($placement_text); ?></p>
+            <p><strong>Результат:</strong> <?php echo intval($score); ?> из <?= $total ?>, <?php echo htmlspecialchars($placement_text); ?></p>
         </div>
         <div class="price-tag"><?php echo number_format($olympiad_price, 0, ',', ' '); ?> &#8381;</div>
     </div>

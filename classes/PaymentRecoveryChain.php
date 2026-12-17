@@ -89,47 +89,35 @@ class PaymentRecoveryChain {
      * @return array ['sent'=>int, 'failed'=>int, 'skipped'=>int]
      */
     public function processPending(): array {
+        $results = ['sent' => 0, 'failed' => 0, 'skipped' => 0];
+        if ((defined('EMAIL_SENDING_ENABLED') && !EMAIL_SENDING_ENABLED)
+            || in_array('--dry-run', $_SERVER['argv'] ?? [], true)) {
+            return $results;
+        }
         require_once BASE_PATH . '/includes/email-helper.php';
+        require_once __DIR__ . '/PaymentRecoveryH10.php';
+        if (is_file(__DIR__ . '/EmailGrowthExperiment.php')) {
+            require_once __DIR__ . '/EmailGrowthExperiment.php';
+        }
+        $experiment = class_exists('EmailGrowthExperiment', false) && EmailGrowthExperiment::enabled(10);
 
+        // Отмена может прийти гораздо позже создания заказа. Ждём после последнего
+        // изменения failed-заказа, не занимая свежими отказами лимит пачки.
         $pending = $this->db->query(
-            "SELECT prl.*, o.order_number, o.final_amount, o.created_at AS order_created_at,
-                    u.full_name
+            "SELECT prl.*, o.updated_at AS order_updated_at
              FROM payment_recovery_email_log prl
              JOIN orders o ON prl.order_id = o.id
-             JOIN users u ON prl.user_id = u.id
              WHERE prl.status = 'pending'
                AND prl.attempts < ?
+               AND (o.payment_status <> 'failed' OR o.updated_at <= NOW() - INTERVAL 30 MINUTE)
              ORDER BY prl.created_at ASC
              LIMIT ?",
             [self::MAX_ATTEMPTS, self::BATCH_SIZE]
         );
 
-        $results = ['sent' => 0, 'failed' => 0, 'skipped' => 0];
-        $orderObj = new Order($this->pdo);
-
         foreach ($pending as $row) {
-            // Перепроверяем статус заказа — мог измениться между scheduleNewCandidates и processPending.
-            $order = $this->db->queryOne(
-                "SELECT payment_status FROM orders WHERE id = ?",
-                [$row['order_id']]
-            );
-            if (!$order || $order['payment_status'] !== 'failed') {
-                $this->updateStatus($row['order_id'], 'skipped', 'Order no longer failed');
-                $results['skipped']++;
-                continue;
-            }
-
-            // Не отправляем, если пользователь успел оплатить любой другой заказ позже.
-            $hasSucceeded = $this->db->queryOne(
-                "SELECT 1 AS x FROM orders WHERE user_id = ? AND payment_status = 'succeeded' AND created_at >= ?",
-                [$row['user_id'], $row['order_created_at']]
-            );
-            if (!empty($hasSucceeded)) {
-                $this->updateStatus($row['order_id'], 'skipped', 'User has succeeded order in window');
-                $results['skipped']++;
-                continue;
-            }
-
+            $orderId = (int)$row['order_id'];
+            $userId = (int)$row['user_id'];
             if ($this->isUnsubscribed($row['email'])) {
                 $this->updateStatus($row['order_id'], 'skipped', 'User unsubscribed');
                 $results['skipped']++;
@@ -147,31 +135,37 @@ class PaymentRecoveryChain {
                 continue;
             }
 
-            $items = $orderObj->getOrderItems($row['order_id']);
-            $items = $this->filterRestorableItems($items);
-            if (empty($items)) {
-                $this->updateStatus($row['order_id'], 'skipped', 'No restorable items');
+            $order = PaymentRecoveryH10::forDelivery($this->pdo, $row);
+            $variant = $experiment && $order ? EmailGrowthExperiment::variant($this->pdo, 10, $userId, $orderId) : null;
+            if ($variant !== null) {
+                // Пока назначалась группа, заказ могли оплатить с другого устройства.
+                $order = PaymentRecoveryH10::forDelivery($this->pdo, $row, $order);
+            }
+            if (!$order) {
+                $this->updateStatus($orderId, 'skipped', 'Нельзя восстановить весь заказ');
+                if ($variant !== null) {
+                    EmailGrowthExperiment::event($this->pdo, 10, $userId, 'skipped', $orderId);
+                }
                 $results['skipped']++;
                 continue;
             }
 
-            $orderData = [
-                'order_id'      => (int)$row['order_id'],
-                'order_number'  => $row['order_number'],
-                'final_amount'  => (float)$row['final_amount'],
-                'items'         => $items,
-                'user_id'       => (int)$row['user_id'],
-                'email'         => $row['email'],
-                'full_name'     => $row['full_name'],
-            ];
+            $order['order_id'] = $orderId;
+            $order['review_cart'] = $variant === 'B';
 
-            $sent = $this->sendRecoveryEmail($orderData);
+            $sent = $variant === 'B'
+                ? $this->sendRecoveryEmail($order, 'payment_recovery_h10',
+                    'Оплату не удалось завершить. Проверьте статус заказа', 'payment_recovery')
+                : $this->sendRecoveryEmail($order);
             if ($sent['ok']) {
                 $this->markSent($row['order_id'], $sent['message_id']);
                 $results['sent']++;
             } else {
                 $this->incrementAttempts($row['order_id'], $sent['error']);
                 $results['failed']++;
+            }
+            if ($variant !== null) {
+                EmailGrowthExperiment::event($this->pdo, 10, $userId, $sent['ok'] ? 'sent' : 'failed', $orderId);
             }
         }
 
@@ -187,14 +181,22 @@ class PaymentRecoveryChain {
      * @return array ['sent'=>int, 'failed'=>int, 'skipped'=>int]
      */
     public function processSecondTouch(): array {
+        $results = ['sent' => 0, 'failed' => 0, 'skipped' => 0];
+        if ((defined('EMAIL_SENDING_ENABLED') && !EMAIL_SENDING_ENABLED)
+            || in_array('--dry-run', $_SERVER['argv'] ?? [], true)) {
+            return $results;
+        }
+
         require_once BASE_PATH . '/includes/email-helper.php';
+        require_once __DIR__ . '/PaymentRecoveryH19.php';
+        if (is_file(__DIR__ . '/EmailGrowthExperiment.php')) {
+            require_once __DIR__ . '/EmailGrowthExperiment.php';
+        }
+        $experiment = class_exists('EmailGrowthExperiment', false) && EmailGrowthExperiment::enabled(19);
 
         $pending = $this->db->query(
-            "SELECT prl.*, o.order_number, o.final_amount, o.created_at AS order_created_at,
-                    u.full_name
+            "SELECT prl.order_id, prl.user_id, prl.email
              FROM payment_recovery_email_log prl
-             JOIN orders o ON prl.order_id = o.id
-             JOIN users u ON prl.user_id = u.id
              WHERE prl.status = 'sent'
                AND prl.touch2_status IS NULL
                AND prl.touch2_attempts < ?
@@ -205,30 +207,7 @@ class PaymentRecoveryChain {
             [self::MAX_ATTEMPTS, self::BATCH_SIZE]
         );
 
-        $results = ['sent' => 0, 'failed' => 0, 'skipped' => 0];
-        $orderObj = new Order($this->pdo);
-
         foreach ($pending as $row) {
-            $order = $this->db->queryOne(
-                "SELECT payment_status FROM orders WHERE id = ?",
-                [$row['order_id']]
-            );
-            if (!$order || $order['payment_status'] !== 'failed') {
-                $this->updateTouch2Status($row['order_id'], 'skipped', 'Order no longer failed');
-                $results['skipped']++;
-                continue;
-            }
-
-            $hasSucceeded = $this->db->queryOne(
-                "SELECT 1 AS x FROM orders WHERE user_id = ? AND payment_status = 'succeeded' AND created_at >= ?",
-                [$row['user_id'], $row['order_created_at']]
-            );
-            if (!empty($hasSucceeded)) {
-                $this->updateTouch2Status($row['order_id'], 'skipped', 'User has succeeded order in window');
-                $results['skipped']++;
-                continue;
-            }
-
             if ($this->isUnsubscribed($row['email'])) {
                 $this->updateTouch2Status($row['order_id'], 'skipped', 'User unsubscribed');
                 $results['skipped']++;
@@ -245,28 +224,28 @@ class PaymentRecoveryChain {
                 continue;
             }
 
-            $items = $orderObj->getOrderItems($row['order_id']);
-            $items = $this->filterRestorableItems($items);
-            if (empty($items)) {
-                $this->updateTouch2Status($row['order_id'], 'skipped', 'No restorable items');
+            $orderId = (int)$row['order_id'];
+            $userId = (int)$row['user_id'];
+            $orderData = PaymentRecoveryH19::loadOrder($this->db, $orderId, $userId, $row['email']);
+            $variant = null;
+            if ($orderData !== null && $experiment) {
+                $variant = EmailGrowthExperiment::variant($this->pdo, 19, $userId, $orderId);
+                // За время назначения могла пройти оплата или измениться доступность документа.
+                $orderData = PaymentRecoveryH19::loadOrder($this->db, $orderId, $userId, $row['email']);
+            }
+            if ($orderData === null) {
+                $this->updateTouch2Status($orderId, 'skipped', 'Заказ или его позиции недоступны для повторной оплаты');
+                if ($variant !== null) {
+                    EmailGrowthExperiment::event($this->pdo, 19, $userId, 'skipped', $orderId);
+                }
                 $results['skipped']++;
                 continue;
             }
 
-            $orderData = [
-                'order_id'      => (int)$row['order_id'],
-                'order_number'  => $row['order_number'],
-                'final_amount'  => (float)$row['final_amount'],
-                'items'         => $items,
-                'user_id'       => (int)$row['user_id'],
-                'email'         => $row['email'],
-                'full_name'     => $row['full_name'],
-            ];
-
             $sent = $this->sendRecoveryEmail(
                 $orderData,
-                'payment_recovery_2',
-                'Напоминаю про неоплаченный заказ на fgos.pro',
+                $variant === 'B' ? 'payment_recovery_2_h19' : 'payment_recovery_2',
+                $variant === 'B' ? 'Нужна помощь с оплатой заказа на fgos.pro?' : 'Напоминаю про неоплаченный заказ на fgos.pro',
                 'payment_recovery_2'
             );
             if ($sent['ok']) {
@@ -275,6 +254,9 @@ class PaymentRecoveryChain {
             } else {
                 $this->incrementTouch2Attempts($row['order_id'], $sent['error']);
                 $results['failed']++;
+            }
+            if ($variant !== null) {
+                EmailGrowthExperiment::event($this->pdo, 19, $userId, $sent['ok'] ? 'sent' : 'failed', $orderId);
             }
         }
 
@@ -297,7 +279,9 @@ class PaymentRecoveryChain {
 
     private function sendRecoveryEmail(array $order, string $template = 'payment_recovery', ?string $subject = null, string $touchpointCode = 'payment_recovery'): array {
         try {
-            $recoveryUrl = generateRecoveryUrl($order['order_id'], $order['user_id']);
+            $recoveryUrl = isset($order['review_cart'])
+                ? generateRecoveryUrl($order['order_id'], $order['user_id'], cartScope: PaymentRecoveryH10::scope($order, $order['review_cart']))
+                : generateRecoveryUrl($order['order_id'], $order['user_id']);
 
             $unsubscribeToken = $this->generateUnsubscribeToken($order['email']);
             $unsubscribeUrl = SITE_URL . '/pages/unsubscribe.php?token=' . urlencode($unsubscribeToken);

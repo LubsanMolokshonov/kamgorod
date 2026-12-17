@@ -81,7 +81,7 @@ class WebinarQuiz {
      * Принять и проверить ответы теста
      *
      * @param array $data [webinar_id, user_id, registration_id, answers => {question_id: selected_index}]
-     * @return array Результат: success, score, total, passed, message
+     * @return array Результат: success, result_id, score, total, passed, message
      */
     public function submitQuiz($data) {
         $webinarId = $data['webinar_id'];
@@ -116,7 +116,7 @@ class WebinarQuiz {
         $passed = $score >= self::PASS_THRESHOLD;
 
         // Сохранить результат
-        $this->db->insert('webinar_quiz_results', [
+        $resultId = $this->db->insert('webinar_quiz_results', [
             'webinar_id' => $webinarId,
             'user_id' => $userId,
             'registration_id' => $registrationId,
@@ -134,6 +134,7 @@ class WebinarQuiz {
 
         return [
             'success' => true,
+            'result_id' => (int)$resultId,
             'score' => $score,
             'total' => $total,
             'passed' => $passed,

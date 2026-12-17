@@ -175,6 +175,16 @@ function fulfillOrderItems(PDO $pdo, int $orderId, string $source = 'webhook', ?
         throw $e;
     }
 
+    // Назначение группы не должно задерживать выдачу документов при ошибке эксперимента.
+    if ($source !== 'local' && $source !== 'subscription' && !empty($_ENV['EMAIL_GROWTH_EXPERIMENTS'])) {
+        try {
+            require_once __DIR__ . '/../classes/EmailGrowthDocuments.php';
+            EmailGrowthDocuments::onPaid($pdo, $order, $orderItems);
+        } catch (Throwable $e) {
+            $log('WARNING', 'Не удалось подключить рекомендации после покупки');
+        }
+    }
+
     // ============ После коммита: отмена email-цепочек (best-effort) ============
     try {
         require_once BASE_PATH . '/classes/EmailJourney.php';

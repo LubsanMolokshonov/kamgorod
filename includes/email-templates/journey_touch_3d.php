@@ -1,8 +1,6 @@
 <?php
 /**
- * Touch 3: 3 дня после регистрации — личный тон, _personal_layout.
- * При наличии $discount_rate показываем персональную скидку
- * (создаётся в EmailJourney через EmailCampaignDiscount::upsert, применяется в корзине).
+ * Третий день. Одного discount_rate недостаточно для обещания скидки.
  */
 $utm = 'utm_source=email&utm_medium=chain&utm_campaign=competition-touch-3d';
 $footer_reason = $footer_reason ?? 'оставили заявку на участие в конкурсе на fgos.pro';
@@ -18,6 +16,7 @@ ob_start();
 
 <p>Несколько дней назад вы оставили заявку на конкурс «<?php echo htmlspecialchars($competition_title); ?>», но не завершили оформление. Заявка ещё активна.</p>
 
+<?php if (empty($h23Variant)): ?>
 <?php if ($discountPercent > 0): ?>
 <p>Чтобы было проще решиться, я закрепила за вами персональную скидку <strong><?php echo $discountPercent; ?>%</strong><?php if ($discountDays > 0): ?> на ближайшие <?php echo $discountDays; ?> дня<?php endif; ?> — она применится в корзине автоматически.</p>
 <?php endif; ?>
@@ -25,6 +24,19 @@ ob_start();
 <p><a href="<?php echo htmlspecialchars($pay_link); ?>">Дооформить заявку на конкурс</a><?php if ($discountPercent > 0): ?> со скидкой<?php endif; ?>.</p>
 
 <p>Диплом приходит в личный кабинет сразу после оплаты. Если вопрос отпал — ничего делать не нужно, либо просто ответьте на это письмо.</p>
+<?php else: ?>
+<?php if (!empty($singleWorkOffer)): ?>
+<p>За одну работу<?php if ($singleWorkOffer['percent']): ?> со скидкой <?= (int)$singleWorkOffer['percent'] ?>%<?php endif; ?> — <strong><?= htmlspecialchars($singleWorkOffer['amount'], ENT_QUOTES, 'UTF-8') ?> ₽</strong>.
+<?php if ($singleWorkOffer['percent']): ?>
+Скидка применится в корзине автоматически и действует до <?= htmlspecialchars($singleWorkOffer['until'], ENT_QUOTES, 'UTF-8') ?> (мск).
+<?php endif; ?>
+</p>
+<?php endif; ?>
+
+<p><a href="<?= htmlspecialchars($pay_link, ENT_QUOTES, 'UTF-8') ?>">Дооформить заявку на конкурс</a>. Перед оплатой проверьте состав корзины и итоговую сумму.</p>
+
+<p>Если в корзине нет вашей работы или платёж не проходит, ответьте на это письмо. Поможем разобраться. Если участие уже неактуально, ничего делать не нужно.</p>
+<?php endif; ?>
 <?php
 $content = ob_get_clean();
 include __DIR__ . '/_personal_layout.php';

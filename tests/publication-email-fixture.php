@@ -63,7 +63,8 @@ function publicationTestSchema(PDO $db): Closure {
             redirect_to_slug VARCHAR(255) NULL,published_at DATETIME NULL,moderated_at DATETIME NULL,moderation_comment TEXT,created_at TIMESTAMP);
         CREATE TABLE publication_certificates(id INT PRIMARY KEY,user_id INT,publication_id INT,author_name VARCHAR(255) DEFAULT 'Тест',
             status VARCHAR(32) DEFAULT 'pending',price INT DEFAULT 499,template_id INT DEFAULT 1);
-        CREATE TABLE order_items(order_id INT,certificate_id INT,course_enrollment_id INT NULL);
+        CREATE TABLE order_items(order_id INT,certificate_id INT,course_enrollment_id INT NULL,
+            price DECIMAL(10,2) DEFAULT 499,is_free_promotion INT DEFAULT 0,covered_by_subscription INT DEFAULT 0);
         CREATE TABLE orders(id INT PRIMARY KEY,user_id INT,payment_status VARCHAR(20), final_amount INT DEFAULT 499,
             created_at TIMESTAMP,subscription_plan_id INT);
         CREATE TABLE email_unsubscribes(id INT AUTO_INCREMENT PRIMARY KEY,email VARCHAR(255),user_id INT);

@@ -15,6 +15,7 @@ class OlympiadEmailChain {
     private $pdo;
     private const MAX_ATTEMPTS = 3;
     private const BATCH_SIZE = 50;
+    private const MAX_DELAY = 6 * 3600;
 
     public function __construct($pdo) {
         $this->pdo = $pdo;
@@ -115,208 +116,385 @@ class OlympiadEmailChain {
         return $result;
     }
 
-    /**
-     * Обработка очереди писем (вызывается из cron)
-     */
-    public function processPendingEmails() {
-        require_once BASE_PATH . '/includes/email-helper.php';
+    public function processPendingEmails(bool $dryRun = true): array {
+        return $this->processQueue(false, $dryRun);
+    }
 
-        $now = date('Y-m-d H:i:s');
+    public function processQuizEmails(bool $dryRun = true): array {
+        return $this->processQueue(true, $dryRun);
+    }
 
-        $pendingEmails = $this->db->query(
-            "SELECT oel.*,
-                    t.email_subject, t.email_template, t.code as touchpoint_code,
-                    r.olympiad_id, r.olympiad_result_id, r.placement, r.score, r.has_supervisor, r.supervisor_name,
-                    u.full_name,
-                    o.title as olympiad_title, o.slug as olympiad_slug, o.diploma_price
-             FROM olympiad_email_log oel
-             JOIN olympiad_email_touchpoints t ON oel.touchpoint_id = t.id
-             JOIN olympiad_registrations r ON oel.olympiad_registration_id = r.id
-             JOIN users u ON oel.user_id = u.id
-             JOIN olympiads o ON r.olympiad_id = o.id
-             WHERE oel.status = 'pending'
-               AND oel.scheduled_at <= ?
-               AND r.status = 'pending'
-               AND oel.attempts < ?
-             ORDER BY oel.scheduled_at ASC
-             LIMIT ?",
-            [$now, self::MAX_ATTEMPTS, self::BATCH_SIZE]
-        );
-
-        $results = ['sent' => 0, 'failed' => 0, 'skipped' => 0];
-
-        foreach ($pendingEmails as $email) {
-            // Перепроверка статуса регистрации
-            $registration = $this->db->queryOne(
-                "SELECT status FROM olympiad_registrations WHERE id = ?",
-                [$email['olympiad_registration_id']]
-            );
-
-            if (!$registration || $registration['status'] !== 'pending') {
-                $this->updateEmailStatus($email['id'], 'skipped', 'Registration already paid or deleted');
-                $results['skipped']++;
-                continue;
-            }
-
-            // Защита от дублирующих регистраций на тот же olympiad_result_id:
-            // если у пользователя уже есть оплаченная/готовая регистрация на этот результат,
-            // не дёргать его напоминаниями оплатить «дубль» (alert #87, май 2026).
-            $paidSibling = $this->db->queryOne(
-                "SELECT id FROM olympiad_registrations
-                 WHERE olympiad_result_id = ?
-                   AND user_id = ?
-                   AND id != ?
-                   AND status IN ('paid','diploma_ready')
-                 LIMIT 1",
-                [$email['olympiad_result_id'], $email['user_id'], $email['olympiad_registration_id']]
-            );
-            if ($paidSibling) {
-                $this->updateEmailStatus($email['id'], 'skipped', 'Diploma already paid on another registration for the same result');
-                $results['skipped']++;
-                continue;
-            }
-
-            if ($this->isUnsubscribed($email['email'])) {
-                $this->updateEmailStatus($email['id'], 'skipped', 'User unsubscribed');
-                $results['skipped']++;
-                continue;
-            }
-
-            // Per-recipient throttle: оставляем pending, обработаем в следующем кроне.
-            if (recipientRecentlyEmailed($this->pdo, $email['email'], CHAIN_MIN_INTERVAL_MINUTES)) {
-                $results['skipped']++;
-                continue;
-            }
-
-            if (recipientReachedDailyCap($this->pdo, $email['email'], CHAIN_DAILY_CAP_PER_RECIPIENT)) {
-                $results['skipped']++;
-                continue;
-            }
-
-            // Для финальной скидки (14d): пользователи с loyalty уже получают 25% —
-            // не дразним их скидкой 15%, которая не применится.
-            if (($email['touchpoint_code'] ?? '') === 'olymp_pay_14d'
-                && LoyaltyDiscount::isEligible($this->pdo, (int)$email['user_id'])) {
-                $this->updateEmailStatus($email['id'], 'skipped', 'User has loyalty discount — 14d offer not applicable');
-                $results['skipped']++;
-                continue;
-            }
-
-            $success = $this->sendChainEmail($email);
-
-            if ($success) {
-                $this->updateEmailStatus($email['id'], 'sent');
-                $results['sent']++;
-            } else {
-                $this->incrementAttempts($email['id']);
-                if ($email['attempts'] + 1 >= self::MAX_ATTEMPTS) {
-                    $this->updateEmailStatus($email['id'], 'failed', 'Max attempts reached');
-                }
-                $results['failed']++;
-            }
-        }
-
-        $this->log("PROCESS | Sent: {$results['sent']}, Failed: {$results['failed']}, Skipped: {$results['skipped']}");
-        return $results;
+    /** За один проход обеих очередей адрес получает не более одного письма. */
+    public function processQueues(bool $dryRun = true): array {
+        $blocked = [];
+        $slots = $this->globalSlots();
+        $diplomas = $this->processQueue(false, $dryRun, $blocked, $slots);
+        $quizzes = $this->processQueue(true, $dryRun, $blocked, $slots);
+        return ['diplomas' => $diplomas, 'quizzes' => $quizzes];
     }
 
     /**
-     * Отправить одно письмо цепочки через Unisender Go.
+     * Лимит относится к попыткам отправки. Отложенные адреса и закрытые задания
+     * не занимают места в партии. Курсор не сдвигается при изменении статусов.
      */
-    private function sendChainEmail($emailData) {
-        try {
-            $unsubscribeToken = $this->getOrCreateUnsubscribeToken($emailData['email'], $emailData['user_id']);
-            $unsubscribeUrl = SITE_URL . '/pages/unsubscribe.php?token=' . $unsubscribeToken;
+    private function processQueue(bool $quiz, bool $dryRun, array &$blocked = [], ?int &$globalSlots = null): array {
+        require_once BASE_PATH . '/includes/email-helper.php';
+        $table = $quiz ? 'olympiad_quiz_email_log' : 'olympiad_email_log';
+        $counts = ['sent' => 0, 'failed' => 0, 'skipped' => 0, 'expired' => 0, 'deferred' => 0, 'ready' => 0];
+        $now = date('Y-m-d H:i:s');
+        $cursor = null;
+        $remaining = self::BATCH_SIZE;
+        $globalSlots ??= $this->globalSlots();
 
-            $placement = $emailData['placement'] ?? '';
-            $placementText = '';
-            if ($placement == '1') $placementText = '1 место';
-            elseif ($placement == '2') $placementText = '2 место';
-            elseif ($placement == '3') $placementText = '3 место';
+        do {
+            $after = $cursor ? 'AND (scheduled_at > ? OR (scheduled_at = ? AND id > ?))' : '';
+            $page = $this->db->query(
+                "SELECT id, scheduled_at, attempts, email FROM {$table}
+                 WHERE status = 'pending' AND scheduled_at <= ? {$after}
+                 ORDER BY scheduled_at, id LIMIT " . self::BATCH_SIZE,
+                $cursor ? [$now, $cursor['scheduled_at'], $cursor['scheduled_at'], $cursor['id']] : [$now]
+            );
 
-            $templateData = [
-                'user_name' => $emailData['full_name'],
-                'user_email' => $emailData['email'],
-                'user_id' => $emailData['user_id'],
-                'olympiad_title' => $emailData['olympiad_title'],
-                'olympiad_slug' => $emailData['olympiad_slug'],
-                'olympiad_price' => $emailData['diploma_price'] ?? 229,
-                'score' => $emailData['score'] ?? 0,
-                'placement' => $placement,
-                'placement_text' => $placementText,
-                'has_supervisor' => $emailData['has_supervisor'] ?? false,
-                'supervisor_name' => $emailData['supervisor_name'] ?? '',
-                'payment_url' => generateMagicUrl($emailData['user_id'], '/pages/cart.php', 7, [
-                    'utm_source'   => 'email',
-                    'utm_medium'   => 'trigger',
-                    'utm_campaign' => 'olympiad_chain',
-                    'utm_content'  => $emailData['touchpoint_code'] ?? '',
-                ]),
-                'olympiad_url' => SITE_URL . '/olimpiady/' . $emailData['olympiad_slug'],
-                'diploma_url' => SITE_URL . '/olimpiada-diplom/' . ($emailData['olympiad_result_id'] ?? ''),
-                'unsubscribe_url' => $unsubscribeUrl,
-                'site_url' => SITE_URL,
-                'site_name' => 'ФГОС-Практикум',
-                'touchpoint_code' => $emailData['touchpoint_code'],
-                'footer_reason' => 'прошли олимпиаду на нашем портале'
-            ];
-
-            // 14d: выписать персональную скидку 15% на 48 часов. Скидка применяется
-            // автоматически в корзине через EmailCampaignDiscount::getActive().
-            if (($emailData['touchpoint_code'] ?? '') === 'olymp_pay_14d') {
-                $discountRate = 0.15;
-                $discountHours = 48;
-                try {
-                    EmailCampaignDiscount::upsert(
-                        $this->pdo,
-                        'olymp_final_14d',
-                        (int)$emailData['user_id'],
-                        $emailData['email'],
-                        $discountRate,
-                        date('Y-m-d H:i:s', time() + $discountHours * 3600)
-                    );
-                    $this->log("DISCOUNT_UPSERT | User {$emailData['user_id']} | olymp_final_14d | rate={$discountRate} | expires +{$discountHours}h");
-                } catch (\Exception $e) {
-                    $this->log("DISCOUNT_ERROR | User {$emailData['user_id']} | " . $e->getMessage());
+            foreach ($page as $row) {
+                $cursor = $row;
+                $address = strtolower(trim($row['email']));
+                $variant = null;
+                if ((int)$row['attempts'] >= self::MAX_ATTEMPTS) {
+                    $status = 'failed';
+                } elseif (strtotime($row['scheduled_at']) <= time() - self::MAX_DELAY) {
+                    $status = 'expired';
+                } elseif (!($email = $this->currentEmail($quiz, $row))) {
+                    $status = 'skipped';
+                } elseif ($email['not_due']) {
+                    $status = 'deferred';
+                } elseif ($globalSlots <= 0 || isset($blocked[$address]) || $this->recipientBlocked($address)) {
+                    $status = 'deferred';
+                    $blocked[$address] = true;
+                } else {
+                    if (!$dryRun && $quiz && $email['email_type'] === 'quiz_success_reminder_24h') {
+                        $variant = $this->reminderVariant($email);
+                    }
+                    $status = $dryRun ? 'ready' : $this->deliver($quiz, $email, $variant);
+                    if ($status !== 'skipped') {
+                        $blocked[$address] = true;
+                    }
+                    if ($status === 'ready' || $status === 'sent') {
+                        $globalSlots--;
+                    }
+                    if ($status !== 'skipped' && $status !== 'deferred') {
+                        $remaining--;
+                    }
                 }
-                $templateData['discount_rate'] = $discountRate;
-                $templateData['discount_hours'] = $discountHours;
+
+                $counts[$status]++;
+                if (!$dryRun && $status !== 'deferred') {
+                    $this->finishEmail($table, $row, $status);
+                    if ($variant !== null) {
+                        $this->recordReminderOutcome($email, $status);
+                    }
+                }
+                if ($remaining === 0) {
+                    break 2;
+                }
             }
+        } while (count($page) === self::BATCH_SIZE);
 
-            require_once __DIR__ . '/CourseEmailChain.php';
-            $sender = \CourseEmailChain::pickPersonalSender($emailData['email']);
-            $templateData['_sender_name'] = \CourseEmailChain::extractFirstName($sender['from_name']);
-            $templateData['sender_signature'] = $sender['from_name'];
+        return $counts;
+    }
 
-            $htmlBody = $this->renderTemplate($emailData['email_template'], $templateData);
-            $subject  = $this->interpolateSubject($emailData['email_subject'], $templateData);
+    private function globalSlots(): int {
+        if (defined('EMAIL_SENDING_ENABLED') && !EMAIL_SENDING_ENABLED) {
+            return 0;
+        }
+        if (!defined('EMAIL_CAP_GLOBAL_HOUR') || EMAIL_CAP_GLOBAL_HOUR <= 0) {
+            return 2 * self::BATCH_SIZE;
+        }
+        $used = $this->db->queryOne(
+            "SELECT COUNT(*) AS n FROM email_events
+             WHERE delivery_status = 'sent' AND sent_at >= NOW() - INTERVAL 1 HOUR"
+        );
+        return EMAIL_CAP_GLOBAL_HOUR - (int)$used['n'];
+    }
 
-            $dispatch = EmailDispatcher::send([
-                'to_email'        => $emailData['email'],
-                'to_name'         => $emailData['full_name'],
-                'subject'         => $subject,
-                'html'            => $htmlBody,
-                'from_name'       => $sender['from_name'],
-                'reply_to'        => $sender['reply_to'],
-                'reply_to_name'   => $sender['reply_to_name'],
-                'unsubscribe_url' => $unsubscribeUrl,
-                'meta'            => [
-                    'email_type'      => 'olympiad',
-                    'touchpoint_code' => $emailData['touchpoint_code'],
-                    'chain_log_id'    => $emailData['id'],
-                    'chain_log_table' => 'olympiad_email_log',
-                    'user_id'         => $emailData['user_id'] ?? null,
-                ],
-            ]);
-
-            $this->log("SENT | {$emailData['email']} | {$emailData['touchpoint_code']} | OlympiadRegistration {$emailData['olympiad_registration_id']} | mid={$dispatch['message_id']} | unisender_id={$dispatch['unisender_id']}");
+    private function recipientBlocked(string $address): bool {
+        $daily = CHAIN_DAILY_CAP_PER_RECIPIENT;
+        if (defined('EMAIL_CAP_RECIPIENT_DAY') && EMAIL_CAP_RECIPIENT_DAY > 0) {
+            $daily = $daily > 0 ? min($daily, EMAIL_CAP_RECIPIENT_DAY) : EMAIL_CAP_RECIPIENT_DAY;
+        }
+        if (recipientRecentlyEmailed($this->pdo, $address, CHAIN_MIN_INTERVAL_MINUTES)
+            || recipientReachedDailyCap($this->pdo, $address, $daily)) {
             return true;
-
-        } catch (\Throwable $e) {
-            $this->log("ERROR | {$emailData['email']} | {$emailData['touchpoint_code']} | " . $e->getMessage());
-            $this->updateEmailStatus($emailData['id'], 'pending', $e->getMessage());
+        }
+        if (!defined('EMAIL_CAP_RECIPIENT_HOUR') || EMAIL_CAP_RECIPIENT_HOUR <= 0) {
             return false;
         }
+        $used = $this->db->queryOne(
+            'SELECT COUNT(*) AS n FROM email_events WHERE recipient_email = ? AND sent_at >= NOW() - INTERVAL 1 HOUR',
+            [$address]
+        );
+        return (int)$used['n'] >= EMAIL_CAP_RECIPIENT_HOUR;
+    }
+
+    /** Повторяем проверку после рендера, в том числе при отмене из webhook. */
+    private function currentEmail(bool $quiz, array $row): ?array {
+        $table = $quiz ? 'olympiad_quiz_email_log' : 'olympiad_email_log';
+        $source = $quiz
+            ? "SELECT l.*, res.score, res.placement, res.total_questions,
+                      COALESCE(res.completed_at, l.created_at) AS origin_at,"
+            : "SELECT l.*, t.email_subject, t.email_template, t.code AS touchpoint_code, t.delay_hours,
+                      r.olympiad_id, r.olympiad_result_id, r.placement, r.score, r.has_supervisor,
+                      r.supervisor_name, r.created_at AS origin_at,";
+        $joins = $quiz
+            ? "JOIN olympiads o ON o.id = l.olympiad_id
+               LEFT JOIN olympiad_results res ON res.id = l.olympiad_result_id
+                    AND res.user_id = l.user_id AND res.olympiad_id = l.olympiad_id"
+            : "JOIN olympiad_email_touchpoints t ON t.id = l.touchpoint_id AND t.is_active = 1
+               JOIN olympiad_registrations r ON r.id = l.olympiad_registration_id
+                    AND r.user_id = l.user_id AND r.status = 'pending'
+                    AND NOT EXISTS (SELECT 1 FROM dismissed_pending_items d WHERE d.user_id = r.user_id
+                        AND d.item_type = 'olympiad_registration' AND d.item_id = r.id)
+                    AND (r.olympiad_result_id IS NULL OR EXISTS (SELECT 1 FROM olympiad_results res
+                        WHERE res.id = r.olympiad_result_id AND res.user_id = r.user_id AND res.olympiad_id = r.olympiad_id))
+               JOIN olympiads o ON o.id = r.olympiad_id";
+        $email = $this->db->queryOne(
+            "{$source} u.full_name, u.email AS current_email, o.title AS olympiad_title,
+                    o.slug AS olympiad_slug, o.diploma_price, NOW() AS db_now
+             FROM {$table} l
+             JOIN users u ON u.id = l.user_id
+             {$joins}
+             WHERE l.id = ? AND l.status = 'pending' AND l.sent_at IS NULL
+               AND l.scheduled_at = ? AND l.attempts = ? AND o.is_active = 1
+               AND NOT EXISTS (SELECT 1 FROM email_unsubscribes WHERE email = l.email)
+               AND NOT EXISTS (SELECT 1 FROM email_events e WHERE e.user_id = l.user_id
+                    AND e.chain_log_table = ? AND e.chain_log_id = l.id AND e.delivery_status = 'sent')",
+            [$row['id'], $row['scheduled_at'], $row['attempts'], $table]
+        );
+        if (!$email || !trim($email['email']) || strcasecmp((string)$email['current_email'], $email['email']) !== 0
+            || $email['email'] !== $row['email']) {
+            return null;
+        }
+
+        // scheduled_at мог быть перенесён при разборе завала. Проверяем и исходный срок
+        // по часам БД, в которых читаются поля TIMESTAMP.
+        $delay = $quiz ? match ($email['email_type']) {
+            'reg_reminder_1h' => 1,
+            'quiz_success_reminder_24h' => 24,
+            default => 0,
+        } : (int)$email['delay_hours'];
+        $overdue = strtotime($email['db_now']) - strtotime($email['origin_at']) - $delay * 3600;
+        unset($email['db_now']);
+        $email['not_due'] = $overdue < 0;
+        if ($overdue >= self::MAX_DELAY || strtotime($email['scheduled_at']) <= time() - self::MAX_DELAY
+            || ($quiz && $email['email_type'] === 'reg_welcome' && $overdue >= 3600)) {
+            return null;
+        }
+        if ($quiz) {
+            return $this->quizRelevant($email) ? $email : null;
+        }
+
+        // В том числе оплата дубля и подтверждённый заказ до выдачи диплома.
+        $paid = $this->db->queryOne(
+            "SELECT r.id FROM olympiad_registrations r
+             WHERE r.user_id = ? AND (r.id = ? OR r.olympiad_result_id = ?)
+               AND (r.status IN ('paid','diploma_ready') OR EXISTS (
+                   SELECT 1 FROM order_items i JOIN orders o ON o.id = i.order_id
+                   WHERE i.olympiad_registration_id = r.id AND o.payment_status IN ('succeeded','refunded','processing')
+               )) LIMIT 1",
+            [$email['user_id'], $email['olympiad_registration_id'], $email['olympiad_result_id']]
+        );
+        if ($paid || ($email['touchpoint_code'] === 'olymp_pay_14d'
+            && LoyaltyDiscount::isEligible($this->pdo, (int)$email['user_id']))) {
+            return null;
+        }
+        return $email;
+    }
+
+    private function quizRelevant(array $email): bool {
+        $ids = [$email['user_id'], $email['olympiad_id']];
+        $latest = $this->db->queryOne(
+            'SELECT id FROM olympiad_results WHERE user_id = ? AND olympiad_id = ?
+             ORDER BY completed_at DESC, id DESC LIMIT 1', $ids
+        );
+        $type = $email['email_type'];
+        if (in_array($type, ['reg_welcome', 'reg_reminder_1h'], true)) {
+            return !$latest && !$email['olympiad_result_id'];
+        }
+        if (!$latest || (int)$latest['id'] !== (int)$email['olympiad_result_id']
+            || !$email['total_questions'] || $email['score'] > $email['total_questions']) {
+            return false;
+        }
+        if ($type === 'quiz_fail') {
+            return $email['placement'] === null;
+        }
+        if (!in_array($type, ['quiz_success', 'quiz_success_reminder_24h'], true)
+            || !in_array($email['placement'], ['1', '2', '3'], true)) {
+            return false;
+        }
+        // После оформления напоминания берёт на себя дипломная цепочка.
+        return !$this->db->queryOne(
+            "SELECT r.id FROM olympiad_registrations r WHERE r.user_id = ? AND r.olympiad_id = ?
+             AND (? = 'quiz_success_reminder_24h' OR r.status IN ('paid','diploma_ready') OR EXISTS (
+                 SELECT 1 FROM order_items i JOIN orders o ON o.id = i.order_id
+                 WHERE i.olympiad_registration_id = r.id AND o.payment_status IN ('succeeded','refunded','processing')
+             )) LIMIT 1",
+            [$ids[0], $ids[1], $type]
+        );
+    }
+
+    private function finishEmail(string $table, array $row, string $status): void {
+        $data = match ($status) {
+            'sent' => ['status' => 'sent', 'sent_at' => date('Y-m-d H:i:s'), 'error_message' => null],
+            'failed' => [
+                'status' => $row['attempts'] + 1 >= self::MAX_ATTEMPTS ? 'failed' : 'pending',
+                'attempts' => min(self::MAX_ATTEMPTS, $row['attempts'] + 1),
+                'error_message' => 'Ошибка подготовки или отправки письма',
+            ],
+            'expired' => ['status' => 'skipped', 'error_message' => 'Истёк срок отправки'],
+            'skipped' => ['status' => 'skipped', 'error_message' => 'Письмо больше не актуально или уже отправлено'],
+        };
+        $this->db->update($table, $data, "id = ? AND status = 'pending' AND scheduled_at = ? AND attempts = ?",
+            [$row['id'], $row['scheduled_at'], $row['attempts']]);
+    }
+
+    private function reminderVariant(array $email): ?string {
+        try {
+            $path = __DIR__ . '/EmailGrowthExperiment.php';
+            if (!class_exists(EmailGrowthExperiment::class, false) && is_file($path)) {
+                require_once $path;
+            }
+            if (!class_exists(EmailGrowthExperiment::class, false) || !EmailGrowthExperiment::enabled(15)) {
+                return null;
+            }
+            $userId = (int)$email['user_id'];
+            return EmailGrowthExperiment::assigned($this->pdo, 15, $userId)
+                ?? EmailGrowthExperiment::variant($this->pdo, 15, $userId, (int)$email['olympiad_result_id']);
+        } catch (\Throwable $e) {
+            error_log('H15: не удалось определить вариант напоминания');
+            return null;
+        }
+    }
+
+    private function recordReminderOutcome(array $email, string $status): void {
+        if ($status === 'failed' && $email['attempts'] + 1 < self::MAX_ATTEMPTS) {
+            return;
+        }
+        try {
+            EmailGrowthExperiment::event($this->pdo, 15, (int)$email['user_id'], $status, (int)$email['olympiad_result_id']);
+        } catch (\Throwable $e) {
+            // Сбой аналитики после отправки не должен приводить к повтору.
+            error_log('H15: не удалось записать событие напоминания');
+        }
+    }
+
+    private function deliver(bool $quiz, array $email, ?string $variant): string {
+        try {
+            $params = $quiz ? $this->prepareQuizEmail($email, $variant) : $this->prepareChainEmail($email);
+            if ($this->recipientBlocked($email['email'])) {
+                return 'deferred';
+            }
+            if ($this->currentEmail($quiz, $email) !== $email) {
+                return 'skipped';
+            }
+            EmailDispatcher::send($params);
+            return 'sent';
+        } catch (\PDOException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            // За время подготовки мог сработать общий лимит или рубильник.
+            if (str_starts_with($e->getMessage(), 'EmailDispatcher: кап на получателя')
+                || str_starts_with($e->getMessage(), 'EmailDispatcher: общий кап')
+                || str_starts_with($e->getMessage(), 'EmailDispatcher: отправка выключена')) {
+                return 'deferred';
+            }
+            $this->log("ERROR | " . ($quiz ? 'quiz' : 'diploma') . " | id={$email['id']} | " . get_class($e));
+            return 'failed';
+        }
+    }
+
+    private function prepareChainEmail(array $emailData): array {
+        $unsubscribeToken = $this->getOrCreateUnsubscribeToken($emailData['email'], $emailData['user_id']);
+        $unsubscribeUrl = SITE_URL . '/pages/unsubscribe.php?token=' . rawurlencode($unsubscribeToken);
+
+        $placement = $emailData['placement'] ?? '';
+        $placementText = '';
+        if ($placement == '1') $placementText = '1 место';
+        elseif ($placement == '2') $placementText = '2 место';
+        elseif ($placement == '3') $placementText = '3 место';
+
+        $templateData = [
+            'user_name' => $emailData['full_name'],
+            'user_email' => $emailData['email'],
+            'user_id' => $emailData['user_id'],
+            'olympiad_title' => $emailData['olympiad_title'],
+            'olympiad_slug' => $emailData['olympiad_slug'],
+            'olympiad_price' => $emailData['diploma_price'] ?? 229,
+            'score' => $emailData['score'] ?? 0,
+            'placement' => $placement,
+            'placement_text' => $placementText,
+            'has_supervisor' => $emailData['has_supervisor'] ?? false,
+            'supervisor_name' => $emailData['supervisor_name'] ?? '',
+            'payment_url' => generateMagicUrl($emailData['user_id'], '/pages/cart.php', 7, [
+                'utm_source'   => 'email',
+                'utm_medium'   => 'trigger',
+                'utm_campaign' => 'olympiad_chain',
+                'utm_content'  => $emailData['touchpoint_code'] ?? '',
+            ]),
+            'olympiad_url' => SITE_URL . '/olimpiady/' . $emailData['olympiad_slug'],
+            'diploma_url' => SITE_URL . '/olimpiada-diplom/' . ($emailData['olympiad_result_id'] ?? ''),
+            'unsubscribe_url' => $unsubscribeUrl,
+            'site_url' => SITE_URL,
+            'site_name' => 'ФГОС-Практикум',
+            'touchpoint_code' => $emailData['touchpoint_code'],
+            'footer_reason' => 'прошли олимпиаду на нашем портале'
+        ];
+
+        // 14d: выписать персональную скидку 15% на 48 часов. Скидка применяется
+        // автоматически в корзине через EmailCampaignDiscount::getActive().
+        if (($emailData['touchpoint_code'] ?? '') === 'olymp_pay_14d') {
+            $discountRate = 0.15;
+            $discountHours = 48;
+            try {
+                EmailCampaignDiscount::upsert(
+                    $this->pdo,
+                    'olymp_final_14d',
+                    (int)$emailData['user_id'],
+                    $emailData['email'],
+                    $discountRate,
+                    date('Y-m-d H:i:s', time() + $discountHours * 3600)
+                );
+                $this->log("DISCOUNT_UPSERT | User {$emailData['user_id']} | olymp_final_14d | rate={$discountRate} | expires +{$discountHours}h");
+            } catch (\Exception $e) {
+                $this->log("DISCOUNT_ERROR | User {$emailData['user_id']} | " . $e->getMessage());
+            }
+            $templateData['discount_rate'] = $discountRate;
+            $templateData['discount_hours'] = $discountHours;
+        }
+
+        require_once __DIR__ . '/CourseEmailChain.php';
+        $sender = \CourseEmailChain::pickPersonalSender($emailData['email']);
+        $templateData['_sender_name'] = \CourseEmailChain::extractFirstName($sender['from_name']);
+        $templateData['sender_signature'] = $sender['from_name'];
+
+        $htmlBody = $this->renderTemplate($emailData['email_template'], $templateData);
+        $subject  = $this->interpolateSubject($emailData['email_subject'], $templateData);
+
+        return [
+            'to_email'        => $emailData['email'],
+            'to_name'         => $emailData['full_name'],
+            'subject'         => $subject,
+            'html'            => $htmlBody,
+            'from_name'       => $sender['from_name'],
+            'reply_to'        => $sender['reply_to'],
+            'reply_to_name'   => $sender['reply_to_name'],
+            'unsubscribe_url' => $unsubscribeUrl,
+            'meta'            => [
+                'email_type'      => 'olympiad',
+                'touchpoint_code' => $emailData['touchpoint_code'],
+                'chain_log_id'    => $emailData['id'],
+                'chain_log_table' => 'olympiad_email_log',
+                'user_id'         => $emailData['user_id'] ?? null,
+            ],
+        ];
     }
 
     /**
@@ -355,33 +533,6 @@ class OlympiadEmailChain {
             "SELECT * FROM olympiad_email_touchpoints
              WHERE is_active = 1
              ORDER BY delay_hours ASC"
-        );
-    }
-
-    /**
-     * Обновить статус письма
-     */
-    private function updateEmailStatus($id, $status, $errorMessage = null) {
-        $data = ['status' => $status];
-
-        if ($status === 'sent') {
-            $data['sent_at'] = date('Y-m-d H:i:s');
-        }
-
-        if ($errorMessage) {
-            $data['error_message'] = $errorMessage;
-        }
-
-        return $this->db->update('olympiad_email_log', $data, 'id = ?', [$id]);
-    }
-
-    /**
-     * Инкремент счётчика попыток
-     */
-    private function incrementAttempts($id) {
-        return $this->db->execute(
-            "UPDATE olympiad_email_log SET attempts = attempts + 1 WHERE id = ?",
-            [$id]
         );
     }
 
@@ -530,102 +681,7 @@ class OlympiadEmailChain {
         ]);
     }
 
-    /**
-     * Обработка очереди quiz-писем (вызывается из cron вместе с основной очередью)
-     */
-    public function processQuizEmails() {
-        // Олимпиадные quiz-письма идут через Unisender Go — Яндекс-пауза не действует.
-        require_once BASE_PATH . '/includes/email-helper.php';
-        $now = date('Y-m-d H:i:s');
-
-        $pendingEmails = $this->db->query(
-            "SELECT qel.*,
-                    u.full_name,
-                    o.title as olympiad_title, o.slug as olympiad_slug, o.diploma_price,
-                    res.score, res.placement
-             FROM olympiad_quiz_email_log qel
-             JOIN users u ON qel.user_id = u.id
-             JOIN olympiads o ON qel.olympiad_id = o.id
-             LEFT JOIN olympiad_results res ON qel.olympiad_result_id = res.id
-             WHERE qel.status = 'pending'
-               AND qel.scheduled_at <= ?
-               AND qel.attempts < ?
-             ORDER BY qel.scheduled_at ASC
-             LIMIT ?",
-            [$now, self::MAX_ATTEMPTS, self::BATCH_SIZE]
-        );
-
-        $results = ['sent' => 0, 'failed' => 0, 'skipped' => 0];
-
-        foreach ($pendingEmails as $email) {
-            // Для напоминания о тесте — проверить, не прошёл ли уже тест
-            if ($email['email_type'] === 'reg_reminder_1h') {
-                $hasResult = $this->db->queryOne(
-                    "SELECT id FROM olympiad_results WHERE user_id = ? AND olympiad_id = ?",
-                    [$email['user_id'], $email['olympiad_id']]
-                );
-                if ($hasResult) {
-                    $this->updateQuizEmailStatus($email['id'], 'skipped', 'User already completed quiz');
-                    $results['skipped']++;
-                    continue;
-                }
-            }
-
-            // Для напоминания о дипломе — проверить, не заказал ли уже
-            if ($email['email_type'] === 'quiz_success_reminder_24h') {
-                $hasRegistration = $this->db->queryOne(
-                    "SELECT id FROM olympiad_registrations WHERE user_id = ? AND olympiad_id = ?",
-                    [$email['user_id'], $email['olympiad_id']]
-                );
-                if ($hasRegistration) {
-                    $this->updateQuizEmailStatus($email['id'], 'skipped', 'User already ordered diploma');
-                    $results['skipped']++;
-                    continue;
-                }
-            }
-
-            if ($this->isUnsubscribed($email['email'])) {
-                $this->updateQuizEmailStatus($email['id'], 'skipped', 'User unsubscribed');
-                $results['skipped']++;
-                continue;
-            }
-
-            if (recipientRecentlyEmailed($this->pdo, $email['email'], CHAIN_MIN_INTERVAL_MINUTES)) {
-                $results['skipped']++;
-                continue;
-            }
-
-            if (recipientReachedDailyCap($this->pdo, $email['email'], CHAIN_DAILY_CAP_PER_RECIPIENT)) {
-                $results['skipped']++;
-                continue;
-            }
-
-            $success = $this->sendQuizEmail($email);
-
-            if ($success) {
-                $this->updateQuizEmailStatus($email['id'], 'sent');
-                $results['sent']++;
-            } else {
-                $this->incrementQuizAttempts($email['id']);
-                if ($email['attempts'] + 1 >= self::MAX_ATTEMPTS) {
-                    $this->updateQuizEmailStatus($email['id'], 'failed', 'Max attempts reached');
-                }
-                $results['failed']++;
-            }
-        }
-
-        if ($results['sent'] + $results['failed'] + $results['skipped'] > 0) {
-            $this->log("QUIZ_PROCESS | Sent: {$results['sent']}, Failed: {$results['failed']}, Skipped: {$results['skipped']}");
-        }
-        return $results;
-    }
-
-    /**
-     * Отправить одно quiz-письмо
-     */
-    private function sendQuizEmail($emailData) {
-        require_once BASE_PATH . '/vendor/autoload.php';
-
+    private function prepareQuizEmail(array $emailData, ?string $variant): array {
         $templateMap = [
             'reg_welcome' => ['template' => 'olympiad_reg_welcome', 'subject' => 'Регистрация на олимпиаду «{olympiad_title}»'],
             'reg_reminder_1h' => ['template' => 'olympiad_reg_reminder_1h', 'subject' => 'Олимпиада ждёт вас — начните тест!'],
@@ -635,103 +691,83 @@ class OlympiadEmailChain {
         ];
 
         $emailType = $emailData['email_type'];
-        if (!isset($templateMap[$emailType])) {
-            $this->log("ERROR | Unknown email_type: {$emailType}");
-            return false;
-        }
-
         $tplConfig = $templateMap[$emailType];
+        $unsubscribeToken = $this->getOrCreateUnsubscribeToken($emailData['email'], $emailData['user_id']);
+        $unsubscribeUrl = SITE_URL . '/pages/unsubscribe.php?token=' . rawurlencode($unsubscribeToken);
 
-        try {
-            $unsubscribeToken = $this->getOrCreateUnsubscribeToken($emailData['email'], $emailData['user_id']);
-            $unsubscribeUrl = SITE_URL . '/pages/unsubscribe.php?token=' . $unsubscribeToken;
+        $placement = $emailData['placement'] ?? '';
+        $placementText = '';
+        if ($placement == '1') $placementText = '1 место';
+        elseif ($placement == '2') $placementText = '2 место';
+        elseif ($placement == '3') $placementText = '3 место';
 
-            $placement = $emailData['placement'] ?? '';
-            $placementText = '';
-            if ($placement == '1') $placementText = '1 место';
-            elseif ($placement == '2') $placementText = '2 место';
-            elseif ($placement == '3') $placementText = '3 место';
+        $resultId = $emailData['olympiad_result_id'] ?? '';
+        $diplomaUrl = $resultId ? (SITE_URL . '/olimpiada-diplom/' . $resultId) : SITE_URL . '/olimpiady/' . $emailData['olympiad_slug'];
 
-            $resultId = $emailData['olympiad_result_id'] ?? '';
-            $diplomaUrl = $resultId ? (SITE_URL . '/olimpiada-diplom/' . $resultId) : SITE_URL . '/olimpiady/' . $emailData['olympiad_slug'];
+        $templateData = [
+            'user_name' => $emailData['full_name'],
+            'user_email' => $emailData['email'],
+            'user_id' => $emailData['user_id'],
+            'olympiad_title' => $emailData['olympiad_title'],
+            'olympiad_slug' => $emailData['olympiad_slug'],
+            'olympiad_price' => $emailData['diploma_price'] ?? 229,
+            'score' => $emailData['score'] ?? 0,
+            'placement' => $placement,
+            'placement_text' => $placementText,
+            'olympiad_url' => SITE_URL . '/olimpiady/' . $emailData['olympiad_slug'],
+            'diploma_url' => $diplomaUrl,
+            'result_id' => $resultId,
+            'total_questions' => $emailData['total_questions'],
+            'unsubscribe_url' => $unsubscribeUrl,
+            'site_url' => SITE_URL,
+            'site_name' => 'ФГОС-Практикум',
+        ];
 
-            $templateData = [
-                'user_name' => $emailData['full_name'],
-                'user_email' => $emailData['email'],
-                'user_id' => $emailData['user_id'],
-                'olympiad_title' => $emailData['olympiad_title'],
-                'olympiad_slug' => $emailData['olympiad_slug'],
-                'olympiad_price' => $emailData['diploma_price'] ?? 229,
-                'score' => $emailData['score'] ?? 0,
-                'placement' => $placement,
-                'placement_text' => $placementText,
-                'olympiad_url' => SITE_URL . '/olimpiady/' . $emailData['olympiad_slug'],
-                'diploma_url' => $diplomaUrl,
-                'result_id' => $resultId,
-                'unsubscribe_url' => $unsubscribeUrl,
-                'site_url' => SITE_URL,
-                'site_name' => 'ФГОС-Практикум',
-            ];
-
-            // Рекомендация курсов (ПП → КПК) — только в первом письме цепочки (регистрация).
-            if ($emailType === 'reg_welcome') {
-                require_once BASE_PATH . '/includes/email-course-recommendation.php';
-                $reco = getCourseRecommendationsForEmail(
-                    $this->pdo,
-                    !empty($emailData['user_id']) ? (int)$emailData['user_id'] : null,
-                    'olympiad'
-                );
-                $templateData['pp_course']  = $reco['pp'];
-                $templateData['kpk_course'] = $reco['kpk'];
-            }
-
-            require_once __DIR__ . '/CourseEmailChain.php';
-            $sender = \CourseEmailChain::pickPersonalSender($emailData['email']);
-            $templateData['_sender_name'] = \CourseEmailChain::extractFirstName($sender['from_name']);
-            $templateData['sender_signature'] = $sender['from_name'];
-
-            $htmlBody = $this->renderTemplate($tplConfig['template'], $templateData);
-            $subject  = $this->interpolateSubject($tplConfig['subject'], $templateData);
-
-            $dispatch = EmailDispatcher::send([
-                'to_email'        => $emailData['email'],
-                'to_name'         => $emailData['full_name'],
-                'subject'         => $subject,
-                'html'            => $htmlBody,
-                'from_name'       => $sender['from_name'],
-                'reply_to'        => $sender['reply_to'],
-                'reply_to_name'   => $sender['reply_to_name'],
-                'unsubscribe_url' => $unsubscribeUrl,
-                'meta'            => [
-                    'email_type'      => 'olympiad',
-                    'touchpoint_code' => $emailType,
-                    'chain_log_id'    => $emailData['id'] ?? null,
-                    'chain_log_table' => 'olympiad_quiz_email_log',
-                    'user_id'         => $emailData['user_id'] ?? null,
-                ],
-            ]);
-
-            $this->log("QUIZ_SENT | {$emailData['email']} | {$emailType} | Olympiad {$emailData['olympiad_id']} | mid={$dispatch['message_id']} | unisender_id={$dispatch['unisender_id']}");
-            return true;
-
-        } catch (\Throwable $e) {
-            $this->log("QUIZ_ERROR | {$emailData['email']} | {$emailType} | " . $e->getMessage());
-            return false;
+        if ($variant === 'B' && $emailType === 'quiz_success_reminder_24h') {
+            $tplConfig['subject'] = 'Ваш результат олимпиады сохранён — {placement}';
+            $templateData['h15_result_url'] = generateMagicUrl(
+                (int)$emailData['user_id'], '/olimpiada-rezultat/' . (int)$resultId, 7,
+                ['utm_source' => 'email', 'utm_campaign' => 'olympiad-quiz-24h']
+            );
         }
-    }
 
-    private function updateQuizEmailStatus($id, $status, $errorMessage = null) {
-        $data = ['status' => $status];
-        if ($status === 'sent') $data['sent_at'] = date('Y-m-d H:i:s');
-        if ($errorMessage) $data['error_message'] = $errorMessage;
-        return $this->db->update('olympiad_quiz_email_log', $data, 'id = ?', [$id]);
-    }
+        // Рекомендация курсов (ПП → КПК) — только в первом письме цепочки (регистрация).
+        if ($emailType === 'reg_welcome') {
+            require_once BASE_PATH . '/includes/email-course-recommendation.php';
+            $reco = getCourseRecommendationsForEmail(
+                $this->pdo,
+                !empty($emailData['user_id']) ? (int)$emailData['user_id'] : null,
+                'olympiad'
+            );
+            $templateData['pp_course']  = $reco['pp'];
+            $templateData['kpk_course'] = $reco['kpk'];
+        }
 
-    private function incrementQuizAttempts($id) {
-        return $this->db->execute(
-            "UPDATE olympiad_quiz_email_log SET attempts = attempts + 1 WHERE id = ?",
-            [$id]
-        );
+        require_once __DIR__ . '/CourseEmailChain.php';
+        $sender = \CourseEmailChain::pickPersonalSender($emailData['email']);
+        $templateData['_sender_name'] = \CourseEmailChain::extractFirstName($sender['from_name']);
+        $templateData['sender_signature'] = $sender['from_name'];
+
+        $htmlBody = $this->renderTemplate($tplConfig['template'], $templateData);
+        $subject  = $this->interpolateSubject($tplConfig['subject'], $templateData);
+
+        return [
+            'to_email'        => $emailData['email'],
+            'to_name'         => $emailData['full_name'],
+            'subject'         => $subject,
+            'html'            => $htmlBody,
+            'from_name'       => $sender['from_name'],
+            'reply_to'        => $sender['reply_to'],
+            'reply_to_name'   => $sender['reply_to_name'],
+            'unsubscribe_url' => $unsubscribeUrl,
+            'meta'            => [
+                'email_type'      => 'olympiad',
+                'touchpoint_code' => $emailType,
+                'chain_log_id'    => $emailData['id'] ?? null,
+                'chain_log_table' => 'olympiad_quiz_email_log',
+                'user_id'         => $emailData['user_id'] ?? null,
+            ],
+        ];
     }
 
     /**

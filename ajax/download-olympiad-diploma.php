@@ -71,7 +71,15 @@ try {
     header('Cache-Control: private, max-age=0, must-revalidate');
     header('Pragma: public');
 
-    readfile($pdfPath);
+    $bytes = readfile($pdfPath);
+    if ($bytes > 0 && !empty($_ENV['EMAIL_GROWTH_EXPERIMENTS']) && is_file(__DIR__ . '/../classes/EmailGrowthH07.php')) {
+        require_once __DIR__ . '/../classes/EmailGrowthH07.php';
+        EmailGrowthH07::onDownload($db, 'olympiad_reg', (int)$registrationId, $bytes);
+    }
+    if ($bytes > 0 && !empty($_ENV['EMAIL_GROWTH_EXPERIMENTS']) && is_file(__DIR__ . '/../classes/EmailGrowthH05.php')) {
+        require_once __DIR__ . '/../classes/EmailGrowthH05.php';
+        EmailGrowthH05::onDownload($db, 'olympiad_reg', (int)$registrationId, $bytes);
+    }
     exit;
 
 } catch (Exception $e) {

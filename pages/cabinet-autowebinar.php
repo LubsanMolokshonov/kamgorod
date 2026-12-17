@@ -55,6 +55,13 @@ $quizPassed = $quizResult && $quizResult['passed'];
 // Load certificate data
 $certObj = new WebinarCertificate($db);
 $existingCert = $certObj->getByRegistrationId($registrationId);
+require_once __DIR__ . '/../classes/EmailGrowthH09.php';
+$certificateAction = $quizPassed ? EmailGrowthH09::existingAction($db, $registration, $existingCert) : null;
+$h09 = $quizPassed && !$certificateAction ? EmailGrowthH09::screen($db, $registration, $existingCert) : null;
+$h09B = ($h09['variant'] ?? null) === 'B';
+if ($h09) {
+    $additionalJS[] = '/assets/js/email-growth-h09.js';
+}
 require_once __DIR__ . '/../includes/document-terms.php';
 $certificateOffer = currentDocumentOffer($db, (float)($webinar['certificate_price'] ?? 200));
 $certificateHours = $webinar['certificate_hours'] ?? 2;
@@ -115,6 +122,9 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <!-- Step 2: Quiz -->
+        <?php if ($h09B): ?>
+            <?php include __DIR__ . '/../includes/email-growth-h09-result.php'; ?>
+        <?php else: ?>
         <div class="autowebinar-section autowebinar-quiz">
             <div class="section-step">
                 <span class="step-number <?php echo $quizPassed ? 'step-done' : ''; ?>">2</span>
@@ -157,10 +167,10 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <!-- Step 3: Certificate -->
-        <div class="autowebinar-section autowebinar-certificate <?php echo !$quizPassed ? 'section-locked' : ''; ?>">
+        <div id="lecture-certificate" class="autowebinar-section autowebinar-certificate <?php echo !$quizPassed ? 'section-locked' : ''; ?>">
             <div class="section-step">
-                <span class="step-number <?php echo ($existingCert && in_array($existingCert['status'], ['paid', 'ready'])) ? 'step-done' : ''; ?>">3</span>
-                <h2>Оформите сертификат участника</h2>
+                <span class="step-number <?= $existingCert && in_array($existingCert['status'], ['paid', 'ready'], true) ? 'step-done' : '' ?>">3</span>
+                <h2><?= $certificateAction ? 'Сертификат участника' : 'Оформите сертификат участника' ?></h2>
             </div>
 
             <?php if (!$quizPassed): ?>
@@ -171,35 +181,26 @@ include __DIR__ . '/../includes/header.php';
                     <p>Для получения сертификата необходимо пройти тест по материалам вебинара.</p>
                 </div>
 
-            <?php elseif ($existingCert && $existingCert['status'] === 'ready'): ?>
+            <?php elseif ($certificateAction): ?>
                 <div class="certificate-ready">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
                     </svg>
-                    <h3>Сертификат готов!</h3>
-                    <a href="/ajax/download-webinar-certificate.php?id=<?php echo $existingCert['id']; ?>" class="btn-certificate-download">
-                        Скачать сертификат
-                    </a>
-                </div>
-
-            <?php elseif ($existingCert && $existingCert['status'] === 'paid'): ?>
-                <div class="certificate-ready">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
-                    </svg>
-                    <h3>Сертификат оплачен</h3>
-                    <a href="/ajax/download-webinar-certificate.php?id=<?php echo $existingCert['id']; ?>" class="btn-certificate-download">
-                        Скачать сертификат
+                    <h3><?= htmlspecialchars($certificateAction['title'], ENT_QUOTES, 'UTF-8') ?></h3>
+                    <a href="<?= htmlspecialchars($certificateAction['url'], ENT_QUOTES, 'UTF-8') ?>" class="btn-certificate-download">
+                        <?= htmlspecialchars($certificateAction['label'], ENT_QUOTES, 'UTF-8') ?>
                     </a>
                 </div>
 
             <?php else: ?>
                 <p>Вы успешно прошли тест! Теперь можете оформить именной сертификат участника вебинара на <?php echo $certificateHours; ?> ч.</p>
-                <a href="/pages/webinar-certificate.php?registration_id=<?php echo $registrationId; ?>" class="btn-certificate-order">
+                <a href="/pages/webinar-certificate.php?registration_id=<?php echo $registrationId; ?>" class="btn-certificate-order"
+                   <?php if ($h09): ?>data-h09-token="<?= htmlspecialchars(generateCSRFToken(), ENT_QUOTES, 'UTF-8') ?>"<?php endif; ?>>
                     Оформить сертификат (<?php echo htmlspecialchars($certificateOffer, ENT_QUOTES, 'UTF-8'); ?>)
                 </a>
             <?php endif; ?>
         </div>
+        <?php endif; ?>
 
         <!-- Back to cabinet -->
         <div class="autowebinar-actions">
@@ -662,8 +663,14 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(function(data) {
             if (data.success) {
                 if (data.passed) {
+                    if (data.show_certificate_now) {
+                        history.scrollRestoration = 'manual';
+                        location.reload();
+                        return;
+                    }
                     msgEl.className = 'quiz-form-message success';
-                    msgEl.innerHTML = data.message + '<br><br>Страница обновится через 2 секунды...';
+                    msgEl.textContent = data.message;
+                    msgEl.append(document.createElement('br'), document.createElement('br'), 'Страница обновится через 2 секунды...');
                     msgEl.style.display = 'block';
                     setTimeout(function() { location.reload(); }, 2000);
                 } else {

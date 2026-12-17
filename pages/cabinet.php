@@ -30,7 +30,7 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/installment-helper.php';
 require_once __DIR__ . '/../includes/text-helper.php';
 
-verifiedAccountId($db);
+$cabinetAccountId = verifiedAccountId($db);
 
 // Check if user is logged in
 if (!isset($_SESSION['user_email'])) {
@@ -1463,6 +1463,12 @@ include __DIR__ . '/../includes/header.php';
                     })();
                 </script>
 
+                <?php
+                if ($cabinetAccountId && !empty($_ENV['EMAIL_GROWTH_EXPERIMENTS'])) {
+                    require_once __DIR__ . '/../classes/EmailGrowthDocuments.php';
+                    echo EmailGrowthDocuments::cabinet($db, $cabinetAccountId);
+                }
+                ?>
                 <!-- Actions -->
                 <div class="cabinet-actions">
                     <a href="/konkursy/" class="btn btn-primary">Конкурсы</a>
@@ -1604,7 +1610,8 @@ include __DIR__ . '/../includes/header.php';
                                         <?php elseif ($g['status'] === 'running'): ?>
                                             · ИИ создаёт материал, обычно 30–90 секунд (иногда до 3 минут)
                                         <?php elseif ($g['status'] === 'failed'): ?>
-                                            · сбой<?php if (!empty($g['finished_at'])): ?> в <?php echo date('H:i', strtotime($g['finished_at'])); ?><?php endif; ?>. Токены за неудачную генерацию возвращены на баланс.
+                                            · сбой<?php if (!empty($g['finished_at'])): ?> в <?php echo date('H:i', strtotime($g['finished_at'])); ?><?php endif; ?>.
+                                            <?= htmlspecialchars(MaterialPreviewH22::publicFailure((string)$g['error_message'], $g['mode'] === 'preview')['error'], ENT_QUOTES, 'UTF-8') ?>
                                         <?php endif; ?>
                                     </div>
                                 </div>

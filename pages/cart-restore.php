@@ -33,6 +33,31 @@ if ($decoded === false) {
 $orderId = (int)$decoded['order_id'];
 $userId  = (int)$decoded['user_id'];
 
+// Режим и состав первого напоминания входят в подпись. Отключение опыта
+// не должно менять поведение уже выданной ссылки.
+if (isset($decoded['cart_scope'])) {
+    require_once __DIR__ . '/../classes/PaymentRecoveryH10.php';
+    header('Cache-Control: private, no-store');
+    header('Referrer-Policy: no-referrer');
+    header('X-Robots-Tag: noindex, nofollow');
+    $csrf = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['csrf_token'] ?? '') : null;
+    try {
+        $review = PaymentRecoveryH10::open($db, $decoded, verifiedAccountId($db), is_array($csrf) ? '' : $csrf);
+    } catch (Throwable $e) {
+        error_log('cart-restore: не удалось проверить состав заказа');
+        $review = ['state' => 'unavailable'];
+    }
+    if ($review['state'] === 'restored') {
+        header('Location: /pages/cart.php', true, 303);
+        exit;
+    }
+    if ($review['state'] === 'denied') {
+        http_response_code(403);
+    }
+    include __DIR__ . '/../includes/payment-recovery-h10.php';
+    exit;
+}
+
 $orderObj = new Order($db);
 $order = $orderObj->getById($orderId);
 

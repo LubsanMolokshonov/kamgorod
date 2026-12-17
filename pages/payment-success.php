@@ -343,6 +343,13 @@ include __DIR__ . '/../includes/header.php';
 
             <a href="<?php echo $cabinetUrl; ?>" class="btn-cabinet">Перейти в личный кабинет</a>
 
+            <?php
+            if ($accountId && !empty($_ENV['EMAIL_GROWTH_EXPERIMENTS'])) {
+                require_once __DIR__ . '/../classes/EmailGrowthDocuments.php';
+                echo EmailGrowthDocuments::success($db, $accountId, $order);
+            }
+            ?>
+
             <?php if ($accountId !== null): ?>
             <div class="auto-redirect">
                 Автоматический переход в личный кабинет через <span id="countdown">15</span> секунд...

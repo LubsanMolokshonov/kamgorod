@@ -117,6 +117,12 @@ $previewData = [
 $initialPreview = new CertificatePreview($selectedTemplate, $previewData);
 $initialPreviewUri = $initialPreview->getDataUri();
 
+$h06Preview = false;
+if ($existingCert && !$pmIsSubscriber && !$pmSubscriptionOnly && ($_GET['utm_content'] ?? '') === 'pub_pay_1h') {
+    require_once __DIR__ . '/../classes/EmailGrowthH06.php';
+    $h06Preview = EmailGrowthH06::isPreviewVisit($db, $account, $publication, $existingCert, $_GET);
+}
+
 // Социальное доказательство для блока «поделитесь» на success-экране
 $shareViews = (int)($publication['views_count'] ?? 0);
 
@@ -136,9 +142,16 @@ $noindex = true;
 include __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="diploma-form-wrapper">
+<div class="diploma-form-wrapper<?= $h06Preview ? ' h06-preview' : '' ?>">
     <div class="diploma-form-container">
-        <h1 class="diploma-form-title">Оформите <span class="highlight-blue">свидетельство</span> о публикации</h1>
+        <?php if ($h06Preview): ?>
+            <h1 class="diploma-form-title">Проверьте <span class="highlight-blue">свидетельство</span> перед оплатой</h1>
+            <p class="h06-note">Публикация и просмотр образца бесплатны.
+                Свидетельство можно оформить по желанию за <?= groupFormatMoney($certificatePrice) ?> ₽.
+                <a href="#author_name">Исправить данные</a></p>
+        <?php else: ?>
+            <h1 class="diploma-form-title">Оформите <span class="highlight-blue">свидетельство</span> о публикации</h1>
+        <?php endif; ?>
 
         <div class="diploma-form-content">
             <!-- Left side: Form -->
@@ -168,7 +181,11 @@ include __DIR__ . '/../includes/header.php';
                     <div class="publication-info-block">
                         <div class="pub-info-label">Ваша публикация:</div>
                         <div class="pub-info-title"><?php echo htmlspecialchars($publication['title']); ?></div>
-                        <div class="pub-info-author">Автор: <?php echo htmlspecialchars($publication['author_name'] ?? $userData['full_name'] ?? ''); ?></div>
+                        <?php if ($h06Preview): ?>
+                            <div class="pub-info-author">Проверьте ФИО и место работы. Если исправите данные в форме, образец обновится.</div>
+                        <?php else: ?>
+                            <div class="pub-info-author">Автор: <?php echo htmlspecialchars($publication['author_name'] ?? $userData['full_name'] ?? ''); ?></div>
+                        <?php endif; ?>
                     </div>
 
                     <!-- Form Container -->
@@ -180,6 +197,7 @@ include __DIR__ . '/../includes/header.php';
                         <div class="form-section-title">Данные для свидетельства</div>
 
                         <div class="form-group">
+                            <?php if ($h06Preview): ?><label for="author_name">ФИО автора</label><?php endif; ?>
                             <input type="text"
                                    class="form-control"
                                    id="author_name"
@@ -192,6 +210,7 @@ include __DIR__ . '/../includes/header.php';
                         </div>
 
                         <div class="form-group">
+                            <?php if ($h06Preview): ?><label for="organization">Образовательное учреждение</label><?php endif; ?>
                             <input type="text"
                                    class="form-control"
                                    id="organization"
@@ -203,6 +222,7 @@ include __DIR__ . '/../includes/header.php';
                         </div>
 
                         <div class="form-group">
+                            <?php if ($h06Preview): ?><label for="city">Населённый пункт</label><?php endif; ?>
                             <input type="text"
                                    class="form-control"
                                    id="city"
@@ -212,6 +232,7 @@ include __DIR__ . '/../includes/header.php';
                         </div>
 
                         <div class="form-group">
+                            <?php if ($h06Preview): ?><label for="position">Должность</label><?php endif; ?>
                             <input type="text"
                                    class="form-control"
                                    id="position"
@@ -221,7 +242,7 @@ include __DIR__ . '/../includes/header.php';
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label-small">Дата публикации:</label>
+                            <label class="form-label-small" for="publication_date">Дата публикации:</label>
                             <input type="date"
                                    class="form-control"
                                    id="publication_date"
@@ -249,11 +270,15 @@ include __DIR__ . '/../includes/header.php';
                             </div>
 
                             <button type="submit" class="btn btn-submit">
-                                Добавить в корзину
+                                <?= $h06Preview ? 'Сохранить и перейти в корзину' : 'Добавить в корзину' ?>
                             </button>
 
                             <p class="form-hint">
-                                Свидетельство будет доступно для скачивания в личном кабинете после оформления
+                                <?php if ($h06Preview): ?>
+                                    При сохранении деньги не списываются. Проверьте сумму заказа в корзине.
+                                <?php else: ?>
+                                    Свидетельство будет доступно для скачивания в личном кабинете после оформления
+                                <?php endif; ?>
                             </p>
                         <?php endif; ?>
                     </form>
@@ -268,6 +293,7 @@ include __DIR__ . '/../includes/header.php';
                         <img id="diplomaPreview"
                              src="<?php echo $initialPreviewUri; ?>"
                              alt="Предпросмотр свидетельства">
+                        <?php if ($h06Preview) EmailGrowthExperiment::event($db, 6, $account, 'shown', $publicationId); ?>
                     </div>
 
                     <!-- Template Gallery - Vertical on the right -->
@@ -303,6 +329,29 @@ include __DIR__ . '/../includes/header.php';
 </div>
 
 <style>
+.h06-preview .h06-note {
+    margin: 0 auto 18px;
+    max-width: 640px;
+    text-align: center;
+    line-height: 1.5;
+    color: #374151;
+}
+.h06-preview .form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 14px;
+}
+.h06-preview #author_name { scroll-margin-top: 120px; }
+.h06-preview .price-block { flex-wrap: wrap; gap: 4px 12px; }
+.h06-preview .price-value { white-space: nowrap; }
+.h06-preview .form-hint { color: #4b5563; }
+.h06-preview .h06-note a { color: #0056a6; text-decoration: underline; white-space: nowrap; }
+@media (max-width: 1200px) {
+    .h06-preview .diploma-form-right { order: -1; min-width: 0; }
+    .h06-preview .diploma-preview-main { width: 100%; box-sizing: border-box; }
+    .h06-preview .diploma-preview-main img { max-height: 550px !important; }
+}
+
 /* Publication Certificate specific styles */
 .publication-info-block {
     background: #f0f9ff;

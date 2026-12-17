@@ -166,6 +166,15 @@ class UserTokens
             $txnId = $this->logTransaction($userId, $amount, $reason, $meta);
 
             if ($ownTransaction) $this->db->commit();
+            if ($reason === 'purchase' && !empty($meta['payment_id']) && (float)($meta['amount_paid'] ?? 0) > 0) {
+                // Вебхук и сверка сходятся здесь. Разблокировка бонусными токенами не является покупкой.
+                try {
+                    require_once __DIR__ . '/MaterialPreviewH22.php';
+                    MaterialPreviewH22::event($this->pdo, $userId, 'paid', $txnId);
+                } catch (Throwable $e) {
+                    error_log('H22: не удалось учесть покупку токенов');
+                }
+            }
             return $txnId;
         } catch (Throwable $e) {
             if ($ownTransaction && $this->pdo->inTransaction()) {

@@ -118,7 +118,7 @@ try {
     // Горячий сигнал брошенной корзины — запланировать дожим preview_abandon
     try {
         require_once __DIR__ . '/../classes/MaterialTokenEmailChain.php';
-        (new MaterialTokenEmailChain($db))->schedulePreviewAbandon($userId);
+        (new MaterialTokenEmailChain($db))->schedulePreviewAbandon($userId, $materialId);
     } catch (Throwable $ee) {
         error_log('unlock schedulePreviewAbandon: ' . $ee->getMessage());
     }

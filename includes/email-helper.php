@@ -110,6 +110,22 @@ function boughtCourseIdsFromOrder(array $order): array {
     return array_values(array_unique($ids));
 }
 
+/** H05 меняет только подборки в двух письмах по первой оплате документа. */
+function paymentCourseRecommendations(PDO $pdo, int $userId, array $order): array {
+    try {
+        if (is_file(__DIR__ . '/../classes/EmailGrowthH05.php')) {
+            require_once __DIR__ . '/../classes/EmailGrowthH05.php';
+            if (EmailGrowthH05::replacesCollections($pdo, $userId, (int)($order['id'] ?? 0))) {
+                return [];
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('H05: сохраняем штатные рекомендации');
+    }
+    require_once __DIR__ . '/email-course-recommendation.php';
+    return getCourseRecommendationsForEmail($pdo, $userId, 'payment', boughtCourseIdsFromOrder($order));
+}
+
 /**
  * Транзакционка: подтверждение успешной оплаты заказа (magic-link на ЛК).
  * PDF-вложения не используются — все документы доступны в кабинете.
@@ -134,8 +150,7 @@ function sendPaymentSuccessEmail($userId, $orderId) {
 
         // Кросс-сейл: индивидуально подобранные под аудиторию педагога курсы (ПП + КПК),
         // исключая курсы, купленные в этом же заказе.
-        require_once __DIR__ . '/email-course-recommendation.php';
-        $reco = getCourseRecommendationsForEmail($db, (int)$userId, 'payment', boughtCourseIdsFromOrder($order));
+        $reco = paymentCourseRecommendations($db, (int)$userId, $order);
 
         $htmlBody = buildSuccessEmailBody($order, $user, $cabinetUrl, $reco);
 
@@ -212,8 +227,7 @@ function sendLifetimeDiscountGrantedEmail($userId, $orderId) {
 
         // Кросс-сейл: индивидуально подобранные под аудиторию педагога курсы (ПП + КПК),
         // исключая курсы, купленные в этом же заказе.
-        require_once __DIR__ . '/email-course-recommendation.php';
-        $reco = getCourseRecommendationsForEmail($db, (int)$user['id'], 'payment', boughtCourseIdsFromOrder($order));
+        $reco = paymentCourseRecommendations($db, (int)$user['id'], $order);
 
         $htmlBody = buildLifetimeDiscountEmailBody($order, $user, $cabinetUrl, $unsubscribeUrl, $cartPct, $coursePct, $reco);
 

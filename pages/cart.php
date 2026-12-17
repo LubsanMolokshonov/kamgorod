@@ -26,6 +26,32 @@ $accountId = verifiedAccountId($db);
 refreshCheckoutCart($accountId);
 $documents = loadCartDocuments($db, $accountId);
 $openOrders = CartPaymentRetry::openOrders($db, $accountId);
+$h20 = null;
+if (array_key_exists('h20_group', $_GET)) {
+    require_once __DIR__ . '/../classes/EmailGrowthH20.php';
+    header('Cache-Control: private, no-store');
+    header('Referrer-Policy: no-referrer');
+    try {
+        $h20 = EmailGrowthH20::scope($db, $accountId, $_GET['h20_group'], $documents, $openOrders);
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['h20_restore'])) {
+            EmailGrowthH20::restore($h20, $_POST['csrf_token'] ?? null);
+            header('Location: /korzina/?h20_group=' . rawurlencode($h20['batch']), true, 303);
+            return;
+        }
+        $documents = $h20['documents'];
+        $openOrders = $h20['orders'];
+    } catch (DomainException $e) {
+        http_response_code(404);
+        header('X-Robots-Tag: noindex');
+        echo '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Групповая заявка</title>';
+        echo '<p>' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>';
+        if ($accountId === null && EmailGrowthH20::validBatch($_GET['h20_group'])) {
+            echo '<a href="/vhod/?return=' . rawurlencode('/korzina/?h20_group=' . $_GET['h20_group']) . '">Войти по почте</a> · ';
+        }
+        echo '<a href="/korzina/">Открыть корзину</a></html>';
+        return;
+    }
+}
 $available = CartPaymentRetry::unreservedItems($documents, $openOrders);
 $groups = !$accountId ? cartOwnerGroups($available) : [];
 $groupKey = is_string($_GET['for'] ?? null) ? $_GET['for'] : '';
@@ -48,7 +74,7 @@ $hasCampaignDiscount = $campaignDiscount > 0;
 $campaignRatePercent = (int)round(($quote['campaign']['rate'] ?? 0) * 100);
 $campaignExpiresAt = $quote['campaign']['expires_at'] ?? null;
 $isEmpty = !$allItems;
-if ($isEmpty && !$openOrders) {
+if (!$h20 && $isEmpty && !$openOrders) {
     // Smart redirect: если пользователь пришёл по ссылке из устаревшего письма-напоминания
     // («оплатите диплом»), а заказ уже оплачен, не показываем пустую корзину —
     // ведём в кабинет. Это снимает жалобы вида «ссылки не работают / просят оплатить
@@ -76,7 +102,7 @@ if ($isEmpty && !$openOrders) {
 }
 
 // Page metadata
-$pageTitle = 'Корзина | ' . SITE_NAME;
+$pageTitle = ($h20 ? 'Групповая заявка' : 'Корзина') . ' | ' . SITE_NAME;
 $pageDescription = 'Ваша корзина покупок';
 $cacheBust = filemtime(__DIR__ . '/../assets/css/cart.css');
 $additionalCSS = ['/assets/css/cart.css?v=' . $cacheBust];
@@ -90,7 +116,9 @@ include __DIR__ . '/../includes/header.php';
 <div class="container">
     <div class="cart-container">
         <div class="cart-header">
-            <?php if (!$isEmpty && $pmSubscriptionOnly): ?>
+            <?php if ($h20): ?>
+                <?php include __DIR__ . '/../includes/email-growth-h20.php'; ?>
+            <?php elseif (!$isEmpty && $pmSubscriptionOnly): ?>
                 <?php
                 // Падеж счётчика документов для варианта B.
                 $docN = count($allItems);
@@ -135,12 +163,14 @@ include __DIR__ . '/../includes/header.php';
         <?php foreach ($openOrders as $openOrder): ?>
             <section class="price-summary">
                 <h2>Заказ <?= htmlspecialchars($openOrder['order_number'], ENT_QUOTES, 'UTF-8') ?></h2>
+                <?php if (!$h20): ?>
                 <ul>
                 <?php foreach ($openOrder['items'] as $line): ?>
                     <li><?= htmlspecialchars($line['competition_title'] ?? $line['publication_title'] ?? $line['webinar_title']
                         ?? $line['olympiad_title'] ?? 'Документ', ENT_QUOTES, 'UTF-8') ?></li>
                 <?php endforeach; ?>
                 </ul>
+                <?php endif; ?>
                 <form action="/ajax/create-payment.php" method="post" class="cart-checkout-form">
                     <input type="hidden" name="resume_order_id" value="<?= (int)$openOrder['id'] ?>">
                     <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
@@ -156,7 +186,7 @@ include __DIR__ . '/../includes/header.php';
                 </form>
             </section>
         <?php endforeach; ?>
-        <?php if ($isEmpty && !$openOrders): ?>
+        <?php if (!$h20 && $isEmpty && !$openOrders): ?>
             <!-- Empty Cart -->
             <div class="empty-cart">
                 <div class="empty-cart-icon">🛒</div>
@@ -197,6 +227,7 @@ include __DIR__ . '/../includes/header.php';
             <?php endif; // !$pmSubscriptionOnly — скидочные баннеры неактуальны в варианте B ?>
 
             <!-- All Cart Items -->
+            <?php if ($h20): ?><details><summary>Посмотреть позиции в корзине</summary><?php endif; ?>
             <div class="cart-items">
                 <?php foreach ($allItems as $item): ?>
                     <div class="cart-item <?php echo $item['is_free'] ? 'free-item' : ''; ?>">
@@ -236,6 +267,7 @@ include __DIR__ . '/../includes/header.php';
                     </div>
                 <?php endforeach; ?>
             </div>
+            <?php if ($h20): ?></details><?php endif; ?>
 
             <?php if (!$pmSubscriptionOnly): ?>
             <!-- Price Summary -->
@@ -297,6 +329,9 @@ include __DIR__ . '/../includes/header.php';
                             <input type="hidden" name="cart_group" value="<?= htmlspecialchars($groupKey, ENT_QUOTES, 'UTF-8') ?>">
                         <?php endif; ?>
                         <input type="hidden" name="cart_revision" value="<?= $quote['revision'] ?>">
+                        <?php if ($h20): ?>
+                            <input type="hidden" name="h20_group" value="<?= htmlspecialchars($h20['batch'], ENT_QUOTES, 'UTF-8') ?>">
+                        <?php endif; ?>
                         <button type="submit" class="btn btn-danger payment-btn">
                             <?= $pmIsSubscriber ? 'Получить документы за 0 ₽' : 'Перейти к оплате (' . groupFormatMoney($grandTotal) . ' ₽)' ?>
                         </button>
@@ -308,7 +343,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
             </div>
 
-            <?php if (!$pmSubscriptionOnly && !$pmIsSubscriber && count($groups) <= 1): // Подписчику не предлагаем платные документы. ?>
+            <?php if (!$h20 && !$pmSubscriptionOnly && !$pmIsSubscriber && count($groups) <= 1): // Подписчику не предлагаем платные документы. ?>
             <!-- Promotion Banner -->
             <?php if ($promotionApplied): ?>
                 <div class="promotion-banner">
@@ -347,7 +382,7 @@ include __DIR__ . '/../includes/header.php';
             </div>
             <?php endif; ?>
 
-            <?php if (!$pmSubscriptionOnly): ?>
+            <?php if (!$h20 && !$pmSubscriptionOnly): ?>
             <!-- Add More Button -->
             <div class="add-more-section">
                 <a href="/?from=cart" class="add-more-btn add-more-btn-secondary">
@@ -453,7 +488,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(response => response.json())
             .then(data => {
                 if (data.refresh_cart) {
-                    window.location.replace('/korzina/?updated=1');
+                    window.location.replace(<?= json_encode('/korzina/?updated=1' . ($h20 ? '&h20_group=' . rawurlencode($h20['batch']) : '')) ?>);
                     return;
                 }
                 if (data.requires_subscription && data.redirect_url) {

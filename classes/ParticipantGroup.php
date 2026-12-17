@@ -63,19 +63,48 @@ class ParticipantGroup {
         return $row ? (int)$row['discount_percent'] : 0;
     }
 
-    /**
-     * Недавняя группа того же учителя на тот же продукт того же размера
-     * (dedup-гард от двойного сабмита). $withinMinutes — окно в минутах.
-     */
-    public function findRecentDuplicate(int $userId, string $productType, int $productId, int $size, int $withinMinutes = 30): ?array {
-        $row = $this->db->queryOne(
-            "SELECT * FROM participant_groups
-             WHERE user_id = ? AND product_type = ? AND product_id = ? AND size = ?
-               AND created_at >= (NOW() - INTERVAL ? MINUTE)
-             ORDER BY created_at DESC
-             LIMIT 1",
-            [$userId, $productType, $productId, $size, $withinMinutes]
+    /** Две группы одинакового размера могут оформляться в соседних вкладках. */
+    public function findRecentDuplicate(int $userId, string $productType, int $productId, array $participants,
+                                        array $data, ?array $guestBatches): ?array {
+        if ($guestBatches === []) return null;
+        $competition = $productType === 'competition';
+        $table = $competition ? 'registrations' : 'olympiad_registrations';
+        $product = $competition ? 'competition_id' : 'olympiad_id';
+        $organization = $competition ? 'participant_organization' : 'organization';
+        $city = $competition ? 'participant_city' : 'city';
+        $work = $competition ? 'r.work_title' : 'NULL';
+        $nomination = $competition ? 'AND r.nomination = ?' : '';
+        $since = $this->db->getPDO()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite'
+            ? "datetime('now', '-30 minutes')" : 'NOW() - INTERVAL 30 MINUTE';
+        $params = [$userId, $productType, $productId, count($participants), $data['supervisor_name'],
+            $data['organization'], $data['city'] ?? '', $data['participation_date'], (int)$data['template_id'],
+            ($data['competition_type'] ?? '') ?: ($competition ? '' : 'всероссийская')];
+        if ($competition) $params[] = $data['nomination'];
+        $allowed = '';
+        if ($guestBatches !== null) {
+            $allowed = 'AND g.id IN (' . implode(',', array_fill(0, count($guestBatches), '?')) . ')';
+            array_push($params, ...$guestBatches);
+        }
+        $rows = $this->db->query(
+            "SELECT g.id, g.size, g.discount_percent, r.participant_name, r.placement, $work AS work_title
+             FROM participant_groups g JOIN $table r
+               ON r.group_batch_id = g.id AND r.user_id = g.user_id AND r.$product = g.product_id
+             WHERE g.user_id = ? AND g.product_type = ? AND g.product_id = ? AND g.size = ?
+               AND g.created_at >= $since AND r.supervisor_name = ? AND r.$organization = ?
+               AND COALESCE(r.$city, '') = ? AND r.participation_date = ? AND r.diploma_template_id = ?
+               AND COALESCE(r.competition_type, '') = ? $nomination $allowed
+             ORDER BY g.created_at DESC, g.id, r.id",
+            $params
         );
-        return $row ?: null;
+        $expected = array_map(static fn(array $p): array =>
+            [$p['fio'], $p['placement'], $competition ? $p['work_title'] : null], $participants);
+        $lists = [];
+        foreach ($rows as $row) {
+            $lists[$row['id']][] = [$row['participant_name'], (string)$row['placement'], $row['work_title']];
+            if ($lists[$row['id']] === $expected) {
+                return ['id' => $row['id'], 'size' => $row['size'], 'discount_percent' => $row['discount_percent']];
+            }
+        }
+        return null;
     }
 }

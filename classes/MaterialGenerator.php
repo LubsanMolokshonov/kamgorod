@@ -21,6 +21,7 @@ require_once __DIR__ . '/renderers/PdfRenderer.php';
 require_once __DIR__ . '/renderers/DocxRenderer.php';
 require_once __DIR__ . '/renderers/PptxRenderer.php';
 require_once __DIR__ . '/YandexArtService.php';
+require_once __DIR__ . '/MaterialPreviewH22.php';
 require_once __DIR__ . '/../includes/text-helper.php';
 
 class MaterialGenerator
@@ -174,13 +175,15 @@ class MaterialGenerator
             return;
         }
 
+        // Не запускаем платный запрос по устаревшему бесплатному предпросмотру из очереди.
+        if ($row['mode'] === 'preview' && strtotime($row['started_at']) - strtotime($row['created_at']) > 3600) {
+            $this->markFailed($generationId, 'preview_expired');
+            return;
+        }
+
         $type = $this->typeObj->getById((int)$row['material_type_id']);
         if (!$type) {
-            $this->db->update('material_generations', [
-                'status' => 'failed',
-                'error_message' => 'Тип материала не найден (id=' . (int)$row['material_type_id'] . ')',
-                'finished_at' => date('Y-m-d H:i:s'),
-            ], 'id = ?', [$generationId]);
+            $this->markFailed($generationId, 'Тип материала не найден (id=' . (int)$row['material_type_id'] . ')');
             return;
         }
 
@@ -216,6 +219,9 @@ class MaterialGenerator
         $typeSlug = (string)($type['slug'] ?? '');
 
         try {
+            if ($isPreview && (new MaterialPreviewH22($this->pdo))->paused()) {
+                throw new RuntimeException(MaterialPreviewH22::PAUSED);
+            }
             // 3. Сформировать промпт
             $prompt = $this->typeObj->renderPrompt($typeId, $params);
             if ($prompt === null || $prompt === '') {
@@ -258,7 +264,7 @@ class MaterialGenerator
                         $selfCheckTokensOut = (int)($checked['tokens_out'] ?? 0);
                     }
                 } catch (Throwable $scError) {
-                    error_log('MaterialGenerator: self-check failed (non-fatal): ' . $scError->getMessage());
+                    error_log('MaterialGenerator: ошибка самопроверки ' . MaterialPreviewH22::failure($scError));
                 }
             }
 
@@ -302,6 +308,13 @@ class MaterialGenerator
             // Рабочий лист и тест — это бланки ученика: на странице/в превью показываем БЕЗ
             //    ключей (они уходят в раздел «Ключи для учителя» только в скачиваемом файле).
             $studentBlank = in_array($typeSlug, ['rabochiy-list', 'test-kontrolnaya'], true);
+            $content = (new \MaterialHtmlRenderer())->render($aiData, !$studentBlank);
+            if ($isPreview && MaterialPreviewH22::sample([
+                'title' => $title, 'slug' => $slug, 'content' => $content,
+                'ai_output_json' => json_encode($aiData, JSON_UNESCAPED_UNICODE),
+            ]) === null) {
+                throw new OpenRouterAIServiceException('ИИ вернул пустое превью');
+            }
 
             // 7. Создаём Material. Любая генерация сразу PUBLISHED — материал попадает
             //    в общий каталог (/materialy/katalog/) и sitemap без действий пользователя
@@ -315,7 +328,7 @@ class MaterialGenerator
                 'title' => $title,
                 'slug' => $slug,
                 'description' => mb_substr(strip_tags((string)($aiData['intro'] ?? $aiData['title'] ?? '')), 0, 500),
-                'content' => (new \MaterialHtmlRenderer())->render($aiData, !$studentBlank),
+                'content' => $content,
                 'ai_output' => $aiData,
                 'material_type_id' => $typeId,
                 'file_path' => $renderResult['file_path'] ?? null,
@@ -354,19 +367,42 @@ class MaterialGenerator
             //     Обложку (YandexART, +10–40с) генерируем уже ПОСЛЕ done — иначе её
             //     задержка раздувала общее время и фронт ловил ложный 5-минутный таймаут
             //     на длинных презентациях. Материал доступен сразу; обложка дорисуется фоном.
-            $this->db->update(
-                'material_generations',
-                [
-                    'status' => 'done',
-                    'output_material_id' => $materialId,
-                    'ai_tokens_in' => ($aiResponse['tokens_in'] ?? 0) + $selfCheckTokensIn,
-                    'ai_tokens_out' => ($aiResponse['tokens_out'] ?? 0) + $selfCheckTokensOut,
-                    'ai_model_used' => $aiResponse['model'] ?? null,
-                    'finished_at' => date('Y-m-d H:i:s'),
-                ],
-                'id = ?',
-                [$generationId]
+            // created_at, started_at и операции с токенами используют часы БД.
+            $this->db->execute(
+                "UPDATE material_generations SET status = 'done', output_material_id = ?,
+                    ai_tokens_in = ?, ai_tokens_out = ?, ai_model_used = ?, finished_at = NOW()
+                  WHERE id = ? AND status = 'running'",
+                [$materialId, ($aiResponse['tokens_in'] ?? 0) + $selfCheckTokensIn,
+                    ($aiResponse['tokens_out'] ?? 0) + $selfCheckTokensOut, $aiResponse['model'] ?? null, $generationId]
             );
+
+            // Почта не должна отменять результат или влиять на списание.
+            if ($isPreview) {
+                try {
+                    $owner = $userId;
+                    if ($owner === null && $funnelSessionId !== null && strlen($funnelSessionId) === 32) {
+                        // Вход мог привязать задачу до появления самого материала.
+                        $row = $this->db->queryOne(
+                            "SELECT user_id FROM material_generations
+                              WHERE id = ? AND output_material_id = ? AND funnel_session_id = ? AND status = 'done'",
+                            [$generationId, $materialId, $funnelSessionId]
+                        );
+                        $owner = (int)($row['user_id'] ?? 0);
+                        if ($owner > 0) {
+                            $this->db->execute(
+                                'UPDATE materials SET user_id = ? WHERE id = ? AND user_id IS NULL AND funnel_session_id = ?',
+                                [$owner, $materialId, $funnelSessionId]
+                            );
+                        }
+                    }
+                    if ($owner > 0) {
+                        require_once __DIR__ . '/MaterialTokenEmailChain.php';
+                        (new MaterialTokenEmailChain($this->pdo))->schedulePreviewAbandon($owner, $materialId);
+                    }
+                } catch (Throwable $mailError) {
+                    error_log('MaterialGenerator: ошибка планирования писем ' . get_class($mailError));
+                }
+            }
 
             // 8. Обложка через YandexART — best-effort, НЕ должна валить генерацию.
             //     Пропускаем для:
@@ -418,19 +454,18 @@ class MaterialGenerator
                 }
             }
 
-            $this->db->update(
-                'material_generations',
-                [
-                    'status' => 'failed',
-                    'error_message' => mb_substr($e->getMessage(), 0, 65000),
-                    'finished_at' => date('Y-m-d H:i:s'),
-                ],
-                'id = ?',
-                [$generationId]
-            );
-
+            $this->markFailed($generationId, MaterialPreviewH22::failure($e));
             throw $e;
         }
+    }
+
+    private function markFailed(int $generationId, string $reason): void
+    {
+        $this->db->execute(
+            "UPDATE material_generations SET status = 'failed', error_message = ?, finished_at = NOW()
+              WHERE id = ? AND status = 'running'",
+            [$reason, $generationId]
+        );
     }
 
     /**

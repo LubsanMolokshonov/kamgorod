@@ -74,6 +74,23 @@ $webinarDate = date('d.m.Y', $webinarTime);
 $certificatePrice = $registration['certificate_price'] ?? 200;
 $certificateHours = $registration['certificate_hours'] ?? 2;
 
+$h09 = null;
+if (($webinarData['status'] ?? null) === 'videolecture') {
+    require_once __DIR__ . '/../classes/EmailGrowthH09.php';
+    if (EmailGrowthH09::existingAction($db, $registration, $existingCert)) {
+        header('Location: /kabinet/videolektsiya/' . $registrationId . '/#lecture-certificate');
+        exit;
+    }
+    $h09 = EmailGrowthH09::screen($db, $registration, $existingCert);
+    if ($h09) {
+        $additionalJS[] = '/assets/js/email-growth-h09.js';
+    }
+    if (($h09['variant'] ?? null) === 'B') {
+        $registration = array_replace($registration, $h09['fields'], ['full_name' => $h09['full_name']]);
+        $certificateHours = $h09['hours'];
+    }
+}
+
 // A/B-тест: в варианте B сертификат выдаётся только по подписке (не-подписчику).
 require_once __DIR__ . '/../classes/SubscriptionService.php';
 require_once __DIR__ . '/../classes/PricingMode.php';
@@ -97,7 +114,7 @@ include __DIR__ . '/../includes/header.php';
 
 <div class="diploma-form-wrapper">
     <div class="diploma-form-container">
-        <h1 class="diploma-form-title">Оформите <span class="highlight-blue">сертификат</span> участника вебинара</h1>
+        <h1 class="diploma-form-title">Оформите <span class="highlight-blue">сертификат</span> участника <?= isset($h09['offer']) ? 'видеолекции' : 'вебинара' ?></h1>
 
         <div class="diploma-form-content">
             <!-- Left side: Form -->
@@ -129,7 +146,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php else: ?>
                     <!-- Webinar info card -->
                     <div class="webinar-info-block">
-                        <div class="webinar-info-label">Ваш вебинар:</div>
+                        <div class="webinar-info-label"><?= isset($h09['offer']) ? 'Ваша видеолекция' : 'Ваш вебинар:' ?></div>
                         <div class="webinar-info-title"><?php echo htmlspecialchars($registration['webinar_title']); ?></div>
                         <div class="webinar-info-meta">
                             <?php if (!empty($registration['speaker_name'])): ?>
@@ -196,8 +213,12 @@ include __DIR__ . '/../includes/header.php';
                             ?>
                         <?php else: ?>
                             <div class="price-block">
-                                <span class="price-label">Сертификат</span>
-                                <span class="price-value"><?php echo htmlspecialchars(documentOfferLabel((float)$certificatePrice, $pmIsSubscriber, $pmSubscriptionOnly), ENT_QUOTES, 'UTF-8'); ?></span>
+                                <?php if (isset($h09['offer'])): ?>
+                                    <strong class="h09-form-offer"><?= htmlspecialchars($h09['offer'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                <?php else: ?>
+                                    <span class="price-label">Сертификат</span>
+                                    <span class="price-value"><?= htmlspecialchars(documentOfferLabel((float)$certificatePrice, $pmIsSubscriber, $pmSubscriptionOnly), ENT_QUOTES, 'UTF-8') ?></span>
+                                <?php endif; ?>
                             </div>
 
                             <button type="submit" class="btn btn-submit">
@@ -343,6 +364,12 @@ include __DIR__ . '/../includes/header.php';
     font-size: 24px;
     font-weight: 700;
     color: #059669;
+}
+
+.h09-form-offer {
+    font-size: 17px;
+    line-height: 1.4;
+    color: #065f46;
 }
 
 .form-hint {
@@ -586,6 +613,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const btn = this.querySelector('button[type="submit"]');
         const overlay = document.getElementById('loadingOverlay');
+        if (!btn) return;
 
         btn.disabled = true;
         btn.textContent = 'Обработка...';
@@ -600,6 +628,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(response => response.json())
         .then(data => {
             if (data.success && data.redirect_url) {
+                <?php if ($h09): ?>form.dispatchEvent(new Event('h09-submitted'));<?php endif; ?>
                 // E-commerce: Add to cart event
                 if (data.ecommerce) {
                     window.dataLayer = window.dataLayer || [];
@@ -622,6 +651,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Delay redirect to allow dataLayer to send
                 setTimeout(function() { window.location.href = data.redirect_url; }, 300);
             } else {
+                <?php if ($h09): ?>form.dispatchEvent(new Event('h09-failed'));<?php endif; ?>
                 alert(data.message || 'Произошла ошибка');
                 btn.disabled = false;
                 btn.textContent = 'ПЕРЕЙТИ В КОРЗИНУ';
@@ -629,6 +659,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         })
         .catch(err => {
+            <?php if ($h09): ?>form.dispatchEvent(new Event('h09-failed'));<?php endif; ?>
             alert('Ошибка при обработке запроса');
             btn.disabled = false;
             btn.textContent = 'ПЕРЕЙТИ В КОРЗИНУ';

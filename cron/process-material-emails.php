@@ -3,14 +3,15 @@
 /**
  * Cron Script: Email-цепочки генератора материалов ФОП
  *
- * Треки: onboarding (новички), balance (низкий/нулевой баланс), reactivation (простаивающие).
+ * Треки: onboarding, balance, reactivation и preview_abandon.
  * Планировщики сканеров (balance/reactivation) запускаются раз в сутки (гейт по дате-файлу),
  * рассылка очереди — каждый прогон.
  *
- * Crontab: every 5 minutes — php /path/to/cron/process-material-emails.php
+ * Каждые 5 минут с --send. Без флага только чтение текущей пачки.
  */
 
 if (php_sapi_name() !== 'cli') {
+    http_response_code(403);
     die('CLI only');
 }
 
@@ -23,32 +24,22 @@ require_once BASE_PATH . '/config/database.php';
 require_once BASE_PATH . '/classes/MaterialTokenEmailChain.php';
 require_once BASE_PATH . '/classes/TelegramNotifier.php';
 
-TelegramNotifier::registerFatalHandler('process-material-emails');
-
-$lockFile = '/tmp/material_email_chain_cron.lock';
-
-if (file_exists($lockFile)) {
-    $lockAge = time() - filemtime($lockFile);
-    if ($lockAge > 600) {
-        unlink($lockFile);
-        echo date('Y-m-d H:i:s') . " - Removed stale lock.\n";
-        TelegramNotifier::instance($db)->alert(
-            'cron_stale_lock_material_emails',
-            '[Cron] Удалён зависший lock: material_emails',
-            ['lock_file' => $lockFile, 'age_sec' => $lockAge],
-            'warning'
-        );
-    } else {
-        echo date('Y-m-d H:i:s') . " - Another instance running. Exit.\n";
-        exit(0);
-    }
+$chain = new MaterialTokenEmailChain($db);
+if (array_slice($argv, 1) !== ['--send'] || (defined('EMAIL_SENDING_ENABLED') && !EMAIL_SENDING_ENABLED)) {
+    $results = $chain->processPendingEmails();
+    echo "Без отправки. Подходят: {$results['eligible']}, пропущено: {$results['skipped']}\n";
+    exit(0);
 }
 
-file_put_contents($lockFile, getmypid());
+TelegramNotifier::registerFatalHandler('process-material-emails');
+$lock = fopen('/tmp/material_email_chain_cron.lock', 'c');
+if (!$lock) exit(1);
+if (!flock($lock, LOCK_EX | LOCK_NB)) {
+    echo "Обработка писем материалов уже запущена.\n";
+    exit(0);
+}
 
 try {
-    $chain = new MaterialTokenEmailChain($db);
-
     // Сканеры balance/reactivation — раз в сутки (гейт по дате в /tmp)
     $planMarker = '/tmp/material_email_plan_date.txt';
     $today = date('Y-m-d');
@@ -60,7 +51,7 @@ try {
         echo date('Y-m-d H:i:s') . " - Planned: balance {$balPlanned}, reactivation {$rePlanned}\n";
     }
 
-    $results = $chain->processPendingEmails();
+    $results = $chain->processPendingEmails(true);
     echo date('Y-m-d H:i:s') . " - Done. Sent: {$results['sent']}, Failed: {$results['failed']}, Skipped: {$results['skipped']}\n";
 
     TelegramNotifier::instance($db)->checkEmailFailureThreshold(
@@ -80,7 +71,6 @@ try {
     );
 
 } finally {
-    if (file_exists($lockFile)) {
-        unlink($lockFile);
-    }
+    flock($lock, LOCK_UN);
+    fclose($lock);
 }

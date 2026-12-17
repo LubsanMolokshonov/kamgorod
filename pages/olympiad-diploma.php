@@ -48,25 +48,6 @@ if (!in_array($result['placement'], ['1', '2', '3'], true)) {
     exit;
 }
 
-// ---------------------------------------------------------------------------
-// 2. Load diploma templates from DB
-// ---------------------------------------------------------------------------
-
-$templates = $db->query(
-    "SELECT * FROM diploma_templates WHERE is_active = 1 AND type = 'participant' ORDER BY display_order ASC"
-)->fetchAll(PDO::FETCH_ASSOC);
-
-// ---------------------------------------------------------------------------
-// 3. Pre-fill user data
-// ---------------------------------------------------------------------------
-
-$userData = [];
-if ($userId) {
-    $userStmt = $db->prepare("SELECT * FROM users WHERE id = ?");
-    $userStmt->execute([$userId]);
-    $userData = $userStmt->fetch(PDO::FETCH_ASSOC) ?: [];
-}
-
 // Placement label
 $placementLabels = [
     '1' => '1 место (Победитель)',
@@ -86,18 +67,50 @@ $pmIsSubscriber     = (new SubscriptionService($db))->coversCertificates((int)$u
 $pmSubscriptionOnly = PricingMode::isSubscriptionOnly() && !$pmIsSubscriber;
 $diplomaCtaLabel = olympiadDiplomaCta($diplomaPrice, $pmIsSubscriber, $pmSubscriptionOnly, true);
 
+require_once __DIR__ . '/../classes/EmailGrowthH21.php';
+$h21Enabled = EmailGrowthH21::enabled();
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['h21_action'])) {
+    $accepted = $h21Enabled && EmailGrowthH21::record($db, $result, $diplomaPrice, $pmSubscriptionOnly, $_POST);
+    http_response_code($accepted ? 204 : 409);
+    return;
+}
+
 // CSRF token
 $csrfToken = generateCSRFToken();
+$h21View = $h21Enabled && $_SERVER['REQUEST_METHOD'] === 'GET'
+    ? EmailGrowthH21::view($db, $result, $diplomaPrice, $pmSubscriptionOnly, true) : null;
 
 // ---------------------------------------------------------------------------
-// 4. Page metadata
+// Метаданные страницы
 // ---------------------------------------------------------------------------
 
 $pageTitle       = 'Оформить диплом олимпиады: ' . htmlspecialchars($result['olympiad_title']) . ' | ' . PUBLIC_SITE_NAME;
 $pageDescription = 'Заявка на диплом олимпиады';
 $additionalCSS   = ['/assets/css/form.css?v=' . filemtime(__DIR__ . '/../assets/css/form.css')];
-$additionalJS    = ['/assets/js/form-validation.js?v=' . filemtime(__DIR__ . '/../assets/js/form-validation.js')];
 $noindex = true;
+
+if ($h21View !== null) {
+    header('Cache-Control: private, no-store');
+    header('Referrer-Policy: no-referrer');
+    $additionalJS = [];
+    include __DIR__ . '/../includes/header.php';
+    include __DIR__ . '/../includes/olympiad-diploma-h21.php';
+    include __DIR__ . '/../includes/footer.php';
+    return;
+}
+
+// Шаблоны и профиль нужны только для формы.
+$additionalJS = ['/assets/js/form-validation.js?v=' . filemtime(__DIR__ . '/../assets/js/form-validation.js')];
+$templates = $db->query(
+    "SELECT * FROM diploma_templates WHERE is_active = 1 AND type = 'participant' ORDER BY display_order ASC"
+)->fetchAll(PDO::FETCH_ASSOC);
+
+$userData = [];
+if ($userId) {
+    $userStmt = $db->prepare("SELECT * FROM users WHERE id = ?");
+    $userStmt->execute([$userId]);
+    $userData = $userStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+}
 
 // Include header
 include __DIR__ . '/../includes/header.php';
@@ -622,8 +635,16 @@ document.addEventListener('DOMContentLoaded', function () {
     var form     = document.getElementById('olympiadDiplomaForm');
     var overlay  = document.getElementById('loadingOverlay');
 
+    <?php if ($h21Enabled): ?>
+    // При возврате из корзины браузер может восстановить отправленную форму из памяти.
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted && form.dataset.saved) window.location.reload();
+    });
+    <?php endif; ?>
+
     form.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (overlay.classList.contains('active') || form.dataset.saved) return;
         clearErrors();
 
         var currentTab = currentTabInput.value;
@@ -720,12 +741,16 @@ document.addEventListener('DOMContentLoaded', function () {
         var formData = new FormData(form);
 
         // UTM-атрибуция первого клика: передаём метки из sessionStorage
-        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function(key) {
-            var val = sessionStorage.getItem('_fgos_' + key);
-            if (val) formData.append(key, val);
-        });
-        var visitId = sessionStorage.getItem('_fgos_visit_id');
-        if (visitId) formData.append('visit_id', visitId);
+        try {
+            ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function(key) {
+                var val = sessionStorage.getItem('_fgos_' + key);
+                if (val) formData.append(key, val);
+            });
+            var visitId = sessionStorage.getItem('_fgos_visit_id');
+            if (visitId) formData.append('visit_id', visitId);
+        } catch (e) {
+            // Ограничения хранилища мобильного браузера не должны блокировать отправку.
+        }
 
         // AJAX request
         var xhr = new XMLHttpRequest();
@@ -742,6 +767,20 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             if (response.success) {
+                <?php if ($h21Enabled): ?>
+                form.dataset.saved = '1';
+                if (navigator.sendBeacon && response.registration_id) {
+                    var assignment = new FormData();
+                    assignment.append('h21_action', 'assign');
+                    assignment.append('registration_id', response.registration_id);
+                    assignment.append('csrf_token', formData.get('csrf_token'));
+                    try {
+                        navigator.sendBeacon('/olimpiada-diplom/' + resultId + '/', assignment);
+                    } catch (e) {
+                        // При возврате к заявке сервер повторит назначение.
+                    }
+                }
+                <?php endif; ?>
                 if (response.ecommerce) {
                     window.dataLayer = window.dataLayer || [];
                     window.dataLayer.push({

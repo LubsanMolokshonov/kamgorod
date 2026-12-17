@@ -171,7 +171,9 @@ class CourseEmailChain {
 
             $success = $this->sendChainEmail($email);
 
-            if ($success) {
+            if ($success === null) {
+                $results['skipped']++;
+            } elseif ($success) {
                 $this->updateEmailStatus($email['id'], 'sent');
                 $results['sent']++;
 
@@ -196,8 +198,10 @@ class CourseEmailChain {
     //  Отправка письма
     // ──────────────────────────────────────────────
 
-    private function sendChainEmail($emailData) {
+    /** null — осознанный пропуск, без повторной попытки и смены стадии в CRM. */
+    private function sendChainEmail($emailData): ?bool {
         require_once BASE_PATH . '/classes/EmailDispatcher.php';
+        require_once __DIR__ . '/CourseGrowthMessages.php';
 
         try {
             $sender = self::pickPersonalSender($emailData['email']);
@@ -270,13 +274,30 @@ class CourseEmailChain {
             ];
 
             $templateData['_sender_name'] = self::extractFirstName($sender['from_name']);
-            $htmlBody = $this->renderTemplate($emailData['email_template'], $templateData);
             $subject  = $this->interpolateSubject($emailData['email_subject'], $templateData);
+            $message = CourseGrowthMessages::prepare(
+                $this->pdo, $emailData, $templateData, $subject,
+                fn($name, $data) => $this->renderTemplate($name, $data)
+            );
+            if (empty($message['skip'])) {
+                $htmlBody = $message['html'] ?? $this->renderTemplate($emailData['email_template'], $templateData);
+                $message['skip'] = !CourseGrowthMessages::canSend($this->pdo, $emailData);
+            }
+            if ($message['skip']) {
+                // За время подготовки другой процесс мог уже завершить это задание.
+                $changed = $this->db->update('course_email_log', [
+                    'status' => 'skipped', 'error_message' => 'Пропуск по условию эксперимента',
+                ], "id = ? AND status = 'pending'", [$emailData['id']]);
+                if ($changed) {
+                    CourseGrowthMessages::record($this->pdo, $emailData, $message, 'skipped');
+                }
+                return null;
+            }
 
-            EmailDispatcher::send([
+            $result = EmailDispatcher::send([
                 'to_email'        => $emailData['email'],
                 'to_name'         => $emailData['full_name'],
-                'subject'         => $subject,
+                'subject'         => $message['subject'] ?? $subject,
                 'html'            => $htmlBody,
                 'from_name'       => $sender['from_name'],
                 'reply_to'        => $sender['reply_to'],
@@ -291,6 +312,10 @@ class CourseEmailChain {
                 ],
             ]);
 
+            if (empty($result['ok'])) {
+                throw new RuntimeException('Отправка письма не подтверждена');
+            }
+            CourseGrowthMessages::record($this->pdo, $emailData, $message, 'sent');
             $this->log("SENT | {$emailData['email']} | {$emailData['touchpoint_code']} | Enrollment #{$emailData['enrollment_id']}");
             return true;
 
@@ -476,6 +501,8 @@ class CourseEmailChain {
             $unsubscribeToken = $this->generateUnsubscribeToken($enrollment['email']);
             $unsubscribeUrl   = SITE_URL . '/pages/unsubscribe.php?token=' . urlencode($unsubscribeToken);
 
+            require_once __DIR__ . '/EmailGrowthH11.php';
+            $h11 = EmailGrowthH11::prepare($this->pdo, $enrollment);
             $templateData = [
                 'user_name'           => $enrollment['full_name'],
                 'course_title'        => $enrollment['course_title'],
@@ -483,23 +510,26 @@ class CourseEmailChain {
                 'course_program_type' => $enrollment['course_program_type'],
                 'program_label'       => $programLabel,
                 'document_label'      => $documentLabel,
-                'monthly_payment'     => $monthly,
-                'total_amount'        => $total,
-                'months'              => $months,
+                'h11_schedule'        => ($h11['variant'] ?? null) === 'B',
+                'monthly_payment'     => $h11['monthly'] ?? $monthly,
+                'total_amount'        => $h11['total'] ?? $total,
+                'months'              => $h11['months'] ?? $months,
                 'course_url'          => SITE_URL . '/kursy/' . $enrollment['course_slug'] . '/',
                 'cabinet_url'         => $cabinetUrl,
                 'unsubscribe_url'     => $unsubscribeUrl,
                 'site_url'            => SITE_URL,
                 'site_name'           => defined('SITE_NAME') ? SITE_NAME : 'ФГОС-Практикум',
-                'footer_reason'       => 'Вы получили это письмо, потому что подали заявку на рассрочку по курсу на портале fgos.pro',
+                'footer_reason'       => 'подали заявку на рассрочку по курсу на портале fgos.pro',
                 '_sender_name'        => self::extractFirstName($sender['from_name']),
             ];
 
             $htmlBody = $this->renderTemplate('course_installment_requested', $templateData);
 
-            $subject = 'Заявка на рассрочку принята — напишите менеджеру в Max для ускорения';
+            $subject = $templateData['h11_schedule']
+                ? 'Мы получили заявку на рассрочку — график и следующий шаг'
+                : 'Заявка на рассрочку принята — напишите менеджеру в Max для ускорения';
 
-            EmailDispatcher::send([
+            $result = EmailDispatcher::send([
                 'to_email'        => $enrollment['email'],
                 'to_name'         => $enrollment['full_name'],
                 'subject'         => $subject,
@@ -515,6 +545,12 @@ class CourseEmailChain {
                 ],
             ]);
 
+            if (empty($result['ok'])) {
+                throw new RuntimeException('Почтовый сервис не подтвердил отправку письма о рассрочке');
+            }
+            if ($h11 !== null) {
+                EmailGrowthH11::record($this->pdo, $enrollment, 'sent');
+            }
             $this->log("INSTALLMENT_CONFIRM | {$enrollment['email']} | Enrollment #{$enrollmentId}");
             return true;
 

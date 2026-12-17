@@ -50,6 +50,7 @@ try {
     $client->setAuth(YOOKASSA_SHOP_ID, YOOKASSA_SECRET_KEY);
 
     if (isset($_POST['resume_order_id'])) {
+        if (array_key_exists('h20_group', $_POST)) throw new DomainException('Обновите страницу заявки.');
         $resumeId = filter_var($_POST['resume_order_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (!$resumeId) throw new DomainException('Некорректный заказ.');
         echo json_encode(CartPaymentRetry::resume($db, $resumeId, $accountId, $client, isset($_POST['check_only'])), JSON_UNESCAPED_UNICODE);
@@ -63,6 +64,18 @@ try {
     refreshCheckoutCart($accountId);
     $documents = loadCartDocuments($db, $accountId);
     $openOrders = CartPaymentRetry::openOrders($db, $accountId);
+    $h20 = null;
+    if (array_key_exists('h20_group', $_POST)) {
+        require_once __DIR__ . '/../classes/EmailGrowthH20.php';
+        $h20 = EmailGrowthH20::scope($db, $accountId, $_POST['h20_group'], $documents, $openOrders);
+        $documents = $h20['documents'];
+        $openOrders = $h20['orders'];
+        if (!$documents) {
+            $db->rollBack();
+            echo json_encode(['success' => false, 'refresh_cart' => true]);
+            return;
+        }
+    }
     $available = CartPaymentRetry::unreservedItems($documents, $openOrders);
     if ($documents && !$available && count($openOrders) === 1 && is_string($_POST['cart_revision'] ?? null)) {
         $shown = quoteCart($db, $documents, $accountId);
@@ -92,6 +105,7 @@ try {
     }
     $allItems = $quote['items'];
     if (!$allItems) throw new DomainException('Корзина пуста. Обновите страницу.');
+    if ($h20) EmailGrowthExperiment::event($db, 20, $h20['owner'], 'clicked', $h20['entity']);
     $grandTotal = $quote['total'];
     $subscriber = $quote['subscriber'];
     $userId = (int)$allItems[0]['raw_data']['user_id'];

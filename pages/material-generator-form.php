@@ -398,7 +398,7 @@ $presets = [
                               window.location.href = d.redirect_url;
                           } else if (d.status === 'failed') {
                               clearInterval(pollTimer); pollTimer = null;
-                              showError((d.error || 'Не удалось сгенерировать материал.') + ' Токены за неудачную генерацию возвращены. Попробуйте ещё раз — статус всегда виден в <a href="/kabinet/?tab=materials">личном кабинете</a>.');
+                              showError(d.error || 'Не удалось подготовить материал. Попробуйте позже.');
                           }
                           // pending/running — ждём следующего тика
                       })
