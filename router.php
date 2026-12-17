@@ -16,6 +16,10 @@ if ($resolvedFile && preg_match('~^' . preg_quote(__DIR__, '~') . '/uploads/(?:d
     http_response_code(403);
     exit;
 }
+if ($resolvedFile && preg_match('~^' . preg_quote(__DIR__, '~') . '/(?:editorial|includes/fgos-content)(?:/|$)~i', $resolvedFile)) {
+    http_response_code(403);
+    exit;
+}
 if ($path !== '' && (is_file($file) || is_dir($file))) {
     return false;
 }
@@ -62,6 +66,8 @@ $routes = [
     ["#^og-image/ad/([a-z]+)/([a-z0-9-]+)\.jpg$#", 'api/og-image.php', ['type', 'slug'], ['mode' => 'ad']],
     ["#^og-image/([a-z]+)/([a-z0-9-]+)\.jpg$#", 'api/og-image.php', ['type', 'slug']],
     ["#^feeds/(competitions-ad|competitions|olympiads-ad|olympiads|courses-ad|courses|retraining-ad|webinars)\.yml$#", 'api/feeds/yml.php', ['type']],
+
+    ["#^fgos(?:/.*)?$#", 'pages/fgos.php', []],
 
     // Homepage
     ["#^$#", 'index.php', []],

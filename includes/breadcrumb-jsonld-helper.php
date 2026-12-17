@@ -39,6 +39,13 @@ function pageBreadcrumbs(PDO $pdo, string $path, string $canonical, string $labe
         'material'=>'Материалы','materialy'=>'Материалы','material-generator'=>'Генератор материалов', 'svedeniya'=>'Сведения об организации'];
     $parentSection = ['vebinar'=>'vebinary','publikaciya'=>'publikacii','material'=>'materialy'][$section] ?? $section;
     if (isset($hubs[$section]) && $path !== '/' . $parentSection . '/') $parents['/' . $parentSection . '/'] = $hubs[$section];
+    if ($section === 'fgos') {
+        require_once __DIR__ . '/fgos-guide.php';
+        $pages = fgosGuidePages();
+        $label = $pages[$path]['label'] ?? $label;
+        if ($path !== '/fgos/') $parents['/fgos/'] = $pages['/fgos/']['label'];
+        if (str_starts_with($path, '/fgos/do/')) $parents['/fgos/do/'] = $pages['/fgos/do/']['label'];
+    }
     if (str_starts_with($path, '/konkursy/federalnye/')) {
         $parents['/konkursy/federalnye/'] = 'Федеральные конкурсы';
         $label = match ($path) {

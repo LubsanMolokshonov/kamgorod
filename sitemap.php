@@ -11,6 +11,7 @@ require_once __DIR__ . '/includes/federal-competitions.php';
 require_once __DIR__ . '/includes/url-helper.php';
 require_once __DIR__ . '/classes/Publication.php';
 require_once __DIR__ . '/classes/NewsFeed.php';
+require_once __DIR__ . '/includes/fgos-guide.php';
 
 header('Content-Type: application/xml; charset=UTF-8');
 
@@ -52,7 +53,7 @@ function sitemapUrl($loc, $priority = '0.5', $changefreq = 'monthly', $lastmod =
     echo "    <url>\n";
     echo "        <loc>" . htmlspecialchars($loc) . "</loc>\n";
     // Технический updated_at не доказывает содержательное изменение.
-    $lastmod = seoEditorialDate($contentDates[$path] ?? null, $publishedAt);
+    $lastmod = seoEditorialDate($contentDates[$path] ?? fgosGuidePages()[$path]['updated'] ?? null, $publishedAt);
     if ($lastmod) {
         echo "        <lastmod>" . $lastmod . "</lastmod>\n";
     }
@@ -66,6 +67,9 @@ function fileLastmod($absPath) {
     return null;
 }
 
+foreach (array_keys(fgosGuidePages()) as $guidePath) {
+    sitemapUrl($baseUrl . $guidePath);
+}
 foreach (array_keys(seoCatalogArchive()['landings']) as $archivePath) {
     sitemapUrl($baseUrl . $archivePath, '0.6', 'weekly');
 }

@@ -358,6 +358,46 @@
           "evidence_file": "../../assets/docs/razreshenie-skolkovo-068.pdf"
         }
       ]
+    },
+    {
+      "id": "FGOS-DO-2022",
+      "title": "ФГОС дошкольного образования, приказ Минобрнауки России от 17.10.2013 № 1155",
+      "url": "https://do.tgl.ru/files/standart/fgos2022.pdf",
+      "status_url": "https://fgosreestr.edsoo.ru/federal-standard/28",
+      "edition": "08.11.2022",
+      "checked_at": "2026-12-14",
+      "raw_file": "raw/fgos-do-2022.pdf",
+      "raw_sha256": "5f7d792a3dd3dc0709cc0f5b93dbd20b174e8c2e3f692fefb3112a6ccc3508ea",
+      "claims": [
+        {
+          "id": "programme",
+          "point": "пункт 2.10",
+          "scope": "Дошкольное образование",
+          "excerpt": "Объем обязательной части Программы должен соответствовать федеральной программе и быть не менее 60% от общего объема Программы; части, формируемой участниками образовательных отношений, не более 40%.",
+          "evidence_file": "evidence/fgos-do-2022.md"
+        }
+      ]
+    },
+    {
+      "id": "FOP-DO-2022",
+      "title": "Федеральная образовательная программа дошкольного образования, приказ Минпросвещения России от 25.11.2022 № 1028",
+      "url": "https://edu.tatar.ru/upload/storage/org6680/files/%D0%A4%D0%9E%D0%9F%20%D0%94%D0%9E.pdf",
+      "status_url": "https://publication.pravo.gov.ru/document/0001202212280044",
+      "edition": "25.11.2022",
+      "checked_at": "2026-12-14",
+      "raw_file": "raw/fop-do-2022.pdf",
+      "raw_sha256": "870ba4ebb2e0a70cdeba49ccd3671c1c8bc590e254ad4a8289a229ec6c4e5f23",
+      "tables_url": "https://www.garant.ru/products/ipo/prime/doc/405942493/",
+      "tables_sha256": "ac52dc28d2decb0e3be0304f3191651af00ac255d6a3e2653d0bffb96e5478ff",
+      "claims": [
+        {
+          "id": "rpps",
+          "point": "пункт 31.3",
+          "scope": "Дошкольное образование",
+          "excerpt": "Федеральная программа не выдвигает жестких требований к организации РППС и оставляет за ДОО право самостоятельного проектирования РППС.",
+          "evidence_file": "evidence/fop-do-2022.md"
+        }
+      ]
     }
   ]
 }

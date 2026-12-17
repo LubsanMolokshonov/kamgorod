@@ -479,8 +479,10 @@ RewriteRule ^team/?$ pages/team.php [L,QSA]
 RewriteRule ^komanda/?$ /team/ [R=301,L]
 
 # ================================================
-# БЛОГ
+# Справочник ФГОС и ФОП и блог
 # ================================================
+
+RewriteRule ^fgos(?:/.*)?$ pages/fgos.php [END]
 
 RewriteRule ^blog(?:/page/[^/]+)?/?$ pages/blog.php [L,QSA]
 RewriteRule ^blog/([a-z0-9-]+)/?$ pages/blog-post.php?slug=$1 [L,QSA]

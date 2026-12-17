@@ -309,6 +309,12 @@ include __DIR__ . '/../includes/header-redesign.php';
           <div class="pub-body pub-body--empty"><p>Содержание статьи недоступно для просмотра.</p></div>
         <?php endif; ?>
 
+        <?php
+        require_once __DIR__ . '/../includes/fgos-guide.php';
+        $guidePath = fgosBlogLinks()[$publication['slug']] ?? null;
+        if ($guidePath): ?>
+          <p class="pub-annotation"><a href="<?= htmlspecialchars($guidePath, ENT_QUOTES, 'UTF-8') ?>">Справочник воспитателя — <?= fgosEscape(fgosGuidePages()[$guidePath]['h1']) ?></a></p>
+        <?php endif; ?>
         <?php if ($hasEditorialRecommendations): ?>
           <section class="pub-body catalog-choice" data-blog-course-recommendation="<?= catalogChoiceEscape($articleSlug) ?>">
             <?php if ($isClassroomArticle): ?>

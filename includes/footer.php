@@ -5,6 +5,7 @@
             <div class="footer-container">
                 <div class="footer-column">
                     <h4>О портале</h4>
+                    <a href="/fgos/">ФГОС и ФОП — справочник и ИИ-помощник</a>
                     <p><?php
 if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(403); die('CLI only'); } echo PUBLIC_SITE_NAME; ?> - платформа для проведения всероссийских и международных конкурсов для педагогов и школьников.</p>
                 </div>
@@ -131,7 +132,7 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
 
     <?php
     // ИИ-консультант: не подключаем на админке, ajax, api-эндпоинтах
-    $aiConsultantSkip = preg_match('#^/(admin|ajax|api)(/|$)#', $_SERVER['REQUEST_URI'] ?? '');
+    $aiConsultantSkip = !empty($fgosGuideActive) || preg_match('#^/(admin|ajax|api)(/|$)#', $_SERVER['REQUEST_URI'] ?? '');
     if (!$aiConsultantSkip):
     ?>
     <link rel="stylesheet" href="<?= assetUrl('/assets/css/ai-consultant.css') ?>">

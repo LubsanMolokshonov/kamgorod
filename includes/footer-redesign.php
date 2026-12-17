@@ -30,6 +30,7 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
       <a href="/vebinary/predstoyashchie/">Ближайшие</a>
       <a href="/vebinary/zapisi/">Архив записей</a>
       <h5 style="margin-top:24px;">Материалы ФОП</h5>
+      <a href="/fgos/">ФГОС и ФОП — справочник и ИИ-помощник</a>
       <a href="/materialy/fop-do/">ФОП ДО для воспитателя</a>
       <a href="/materialy/katalog/">Каталог готовых материалов</a>
       <a href="/material-generator/">ИИ-генератор материалов</a>
@@ -92,7 +93,7 @@ if (php_sapi_name() !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ===
 <?php endif; ?>
 
 <?php
-$aiConsultantSkip = preg_match('#^/(admin|ajax|api)(/|$)#', $_SERVER['REQUEST_URI'] ?? '');
+$aiConsultantSkip = !empty($fgosGuideActive) || preg_match('#^/(admin|ajax|api)(/|$)#', $_SERVER['REQUEST_URI'] ?? '');
 if (!$aiConsultantSkip):
 ?>
 <link rel="stylesheet" href="<?= assetUrl('/assets/css/ai-consultant.css') ?>">

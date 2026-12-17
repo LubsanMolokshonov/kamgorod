@@ -74,7 +74,7 @@ $canonicalUrl = $canonicalUrl ?? (rtrim(SITE_URL, '/') . (parse_url($_SERVER['RE
 $breadcrumbPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $pageBreadcrumbs = [];
 $useSharedBreadcrumbs = isset($db) && http_response_code() < 400 && (
-    preg_match('~^/(kursy|konkursy|olimpiady|vebinary|vebinar|publikaciya|publikacii|zhurnal|blog|novosti|material|materialy|material-generator|material-adapter|opublikovat|podpiska|team|redakciya|o-portale|svedeniya|dou|spo|nachalnaya-shkola|srednyaya-starshaya-shkola)(/|$)~', $breadcrumbPath)
+    preg_match('~^/(fgos|kursy|konkursy|olimpiady|vebinary|vebinar|publikaciya|publikacii|zhurnal|blog|novosti|material|materialy|material-generator|material-adapter|opublikovat|podpiska|team|redakciya|o-portale|svedeniya|dou|spo|nachalnaya-shkola|srednyaya-starshaya-shkola)(/|$)~', $breadcrumbPath)
     || $breadcrumbPath === '/pages/contacts.php');
 if ($useSharedBreadcrumbs) {
     require_once __DIR__ . '/breadcrumb-jsonld-helper.php';
@@ -173,7 +173,7 @@ if ($useSharedBreadcrumbs) {
             clickmap:true,
             trackLinks:true,
             accurateTrackBounce:true,
-            webvisor:true,
+            webvisor:<?= !empty($fgosGuideActive) ? 'false' : 'true' ?>,
             ecommerce:"dataLayer"
        });
        // A/B-тест моделей оплаты: помечаем визит вариантом для сегментации отчётов.
@@ -274,8 +274,10 @@ $isLoggedIn = isset($_SESSION['user_email']);
         </div>
       </div>
       <div class="rd-nav-item rd-has-dd">
-        <a class="rd-nav-link<?php echo $rdActivePage === 'materialy' ? ' active' : ''; ?>" href="/materialy/">Материалы ФОП</a>
+        <a class="rd-nav-link<?php echo in_array($rdActivePage, ['materialy', 'fgos'], true) ? ' active' : ''; ?>" href="/fgos/">ФГОС и ФОП</a>
         <div class="rd-nav-dd">
+          <a class="rd-sd-item" href="/fgos/"><div class="ico">📖</div><div><div class="t">Справочник ФГОС и ФОП</div><div class="s">Дошкольное образование и ИИ-помощник</div></div></a>
+          <a class="rd-sd-item" href="/materialy/"><div class="ico">📑</div><div><div class="t">Материалы ФОП</div><div class="s">Все инструменты для педагога</div></div></a>
           <a class="rd-sd-item" href="/material-generator/"><div class="ico">⚡</div><div><div class="t">ИИ-генератор материалов</div><div class="s">Бесплатный предпросмотр перед скачиванием</div></div></a>
           <a class="rd-sd-item" href="/material-adapter/"><div class="ico">🔄</div><div><div class="t">Адаптировать материал</div><div class="s">Подогнать под ОВЗ / другой класс</div></div></a>
           <a class="rd-sd-item" href="/materialy/katalog/"><div class="ico">🗂️</div><div><div class="t">Каталог материалов</div><div class="s">Готовые техкарты, конспекты, тесты, презентации</div></div></a>
@@ -352,6 +354,7 @@ $isLoggedIn = isset($_SESSION['user_email']);
     <a class="rd-mm-link rd-mm-sub" href="/publikacii/">— Работы педагогов</a>
     <a class="rd-mm-link rd-mm-sub" href="/blog/">— Редакционный блог</a>
     <a class="rd-mm-link rd-mm-sub" href="/opublikovat/">— Опубликовать материал</a>
+    <a class="rd-mm-link" href="/fgos/">ФГОС и ФОП — справочник и ИИ-помощник</a>
     <a class="rd-mm-link" href="/materialy/">Материалы ФОП</a>
     <a class="rd-mm-link rd-mm-sub" href="/materialy/fop-do/">— ФОП ДО для воспитателя</a>
     <a class="rd-mm-link rd-mm-sub" href="/material-generator/">— ИИ-генератор</a>
