@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/Database.php';
+require_once __DIR__ . '/Registration.php';
 require_once __DIR__ . '/EmailDispatcher.php';
 require_once __DIR__ . '/EmailCampaignDiscount.php';
 require_once __DIR__ . '/../includes/magic-link-helper.php';
@@ -100,12 +101,13 @@ class EmailJourney {
         require_once BASE_PATH . '/includes/email-helper.php';
         $now = date('Y-m-d H:i:s');
 
+        $price = Registration::competitionPriceSql($this->pdo);
         $pendingEmails = $this->db->query(
             "SELECT ejl.*,
                     t.email_subject, t.email_template, t.code as touchpoint_code,
                     r.competition_id, r.nomination, r.work_title,
                     u.full_name,
-                    c.title as competition_title, c.price as competition_price, c.slug as competition_slug
+                    c.title as competition_title, {$price} as competition_price, c.slug as competition_slug
              FROM email_journey_log ejl
              JOIN email_journey_touchpoints t ON ejl.touchpoint_id = t.id
              JOIN registrations r ON ejl.registration_id = r.id

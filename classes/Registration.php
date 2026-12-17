@@ -47,11 +47,34 @@ class Registration {
     }
 
     /**
+     * Единый расчёт для корзины и напоминаний. Псевдонимы r и c обозначают
+     * заявку и конкурс. До миграции 210 у всех заявок действует цена каталога.
+     */
+    public static function competitionPriceSql(PDO $pdo): string {
+        static $ready;
+        $ready ??= new WeakMap();
+        if (!isset($ready[$pdo])) {
+            $check = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                ? "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'competition_registration_prices'"
+                : "SELECT 1 FROM information_schema.tables
+                   WHERE table_schema = DATABASE() AND table_name = 'competition_registration_prices'";
+            if (!$pdo->query($check)->fetchColumn()) {
+                return 'c.price';
+            }
+            $ready[$pdo] = true;
+        }
+
+        return 'COALESCE((SELECT p.price FROM competition_registration_prices p
+                          WHERE p.registration_id = r.id AND p.competition_id = c.id), c.price)';
+    }
+
+    /**
      * Get registration by ID
      */
     public function getById($id) {
+        $price = self::competitionPriceSql($this->db->getPDO());
         return $this->db->queryOne(
-            "SELECT r.*, c.title as competition_title, c.price as competition_price, c.category
+            "SELECT r.*, c.title as competition_title, {$price} as competition_price, c.category
              FROM registrations r
              JOIN competitions c ON r.competition_id = c.id
              WHERE r.id = ?",
@@ -63,9 +86,10 @@ class Registration {
      * Get user's registrations
      */
     public function getUserRegistrations($userId, $status = null) {
+        $price = self::competitionPriceSql($this->db->getPDO());
         if ($status) {
             return $this->db->query(
-                "SELECT r.*, c.title as competition_title, c.price as competition_price
+                "SELECT r.*, c.title as competition_title, {$price} as competition_price
                  FROM registrations r
                  JOIN competitions c ON r.competition_id = c.id
                  WHERE r.user_id = ? AND r.status = ?
@@ -74,7 +98,7 @@ class Registration {
             );
         } else {
             return $this->db->query(
-                "SELECT r.*, c.title as competition_title, c.price as competition_price
+                "SELECT r.*, c.title as competition_title, {$price} as competition_price
                  FROM registrations r
                  JOIN competitions c ON r.competition_id = c.id
                  WHERE r.user_id = ?
